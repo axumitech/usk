@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
+import uploadLimits from './support/upload-limits.mjs';
 
 const require = createRequire(import.meta.url);
 async function load(path) {
@@ -14,7 +15,8 @@ async function load(path) {
     const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText;
     vm.runInNewContext(output, { module, exports: module.exports, route: (name, value) => `/route/${name}?${typeof value === 'object' ? new URLSearchParams(value) : `id=${value}`}`, URLSearchParams, crypto: { randomUUID: () => 'operation-key' }, require(name) {
         if (name.endsWith('.css')) return {};
-        if (name === '@inertiajs/react') return { Head: () => null, Link: ({ children, ...props }) => React.createElement('a', props, children), useForm: data => ({ data, errors: {}, processing: false }) };
+        if (name === '@/lib/uploadLimits') return uploadLimits;
+        if (name === '@inertiajs/react') return { Head: () => null, Link: ({ children, ...props }) => React.createElement('a', props, children), useForm: data => ({ data, errors: {}, processing: false }), usePage: () => ({ props: {} }) };
         if (name === '@/components/layouts/Dashboard/Dashboard') return { default: ({ children }) => React.createElement('div', {}, children) };
         if (name === '@/components/admin/Pagination') return { default: () => null };
         if (name === '@/lib/scheduleDates') return { localDate: () => '2026-11-14' };
@@ -33,6 +35,14 @@ const MyEnrollments = (await load('pages/dashboard/studentAcademic/MyEnrollments
 const Landing = (await load('components/student/ModuleLanding.tsx')).default;
 const Scolarite = (await load('components/student/StudentSchoolServices.tsx')).default;
 const entry = { id: 7, year: '2026-2027', level: 'Niveau 1', status: 'confirmed', matricule: 'PERMANENT', faculty: 'Faculté', program: 'Programme historique', curriculum: 'V1', promotion: 'Promotion annuelle', group: 'Groupe A', requirements: ['Contrôle administratif à terminer.'], renewal: null };
+
+test('L’inscription en attente donne accès aux frais du contexte concerné', () => {
+    const html = renderToStaticMarkup(React.createElement(MyEnrollments, {
+        entries: { data: [{ ...entry, status: 'pending_confirmation' }, { ...entry, id: 12 }] }, changes: { data: [] },
+    }));
+    assert.match(html, /href="\/route\/dashboard\.student\.index\?section=fees&amp;academic=7#finance-first-installment">Suivre la première tranche<\/a>/);
+    assert.doesNotMatch(html, /section=fees&amp;academic=12/);
+});
 
 test('L’entrée Inscriptions ouvre la page annuelle et les changements utilisent les demandes existantes', () => {
     const administration = navigation.studentModules.find(item => item.id === 'services');

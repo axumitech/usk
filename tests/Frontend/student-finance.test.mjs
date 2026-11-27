@@ -6,18 +6,21 @@ import vm from 'node:vm';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
+import uploadLimits from './support/upload-limits.mjs';
 
 const require = createRequire(import.meta.url);
-const module = { exports: {} };
-const source = await readFile(new URL('../../resources/js/components/student/StudentFinance.tsx', import.meta.url), 'utf8');
-vm.runInNewContext(
-    ts.transpileModule(source, {
+async function loadStudentFinanceComponent(name, imports = {}) {
+    const module = { exports: {} };
+    const source = await readFile(new URL(`../../resources/js/components/student/${name}.tsx`, import.meta.url), 'utf8');
+    const { outputText } = ts.transpileModule(source, {
         compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
-    }).outputText,
-    {
+    });
+    vm.runInNewContext(outputText, {
         module,
         exports: module.exports,
         require(name) {
+            if (name === '@/lib/uploadLimits') return uploadLimits;
+            if (name in imports) return imports[name];
             if (name === '@inertiajs/react') {
                 return {
                     Link: ({ children, ...props }) => React.createElement('a', props, children),
@@ -28,16 +31,23 @@ vm.runInNewContext(
             if (name === '@/lib/studentEnrollment') return { formatDate: (date) => date };
             if (name === '@/components/admin/Pagination') return { default: () => null };
             if (name === './navigation') return { studentHref: (section, academic) => `/app/dashboard/student/${section}?academic=${academic}` };
-            if (name === './types') return { labels: {}, money: (cents, currency) => `${(cents / 100).toFixed(2)} ${currency}` };
+            if (name === './types') return { labels: { confirmed: 'Confirmée' }, money: (cents, currency) => `${(cents / 100).toFixed(2)} ${currency}` };
             if (name.endsWith('.css')) return {};
             return require(name);
         },
-    },
-);
+    });
+    return module.exports;
+}
+const installmentDetails = await loadStudentFinanceComponent('FirstInstallmentDetails');
+const proofHistory = await loadStudentFinanceComponent('PaymentProofHistory');
+const StudentFinance = (await loadStudentFinanceComponent('StudentFinance', {
+    './FirstInstallmentDetails': installmentDetails,
+    '@/components/student/PaymentProofHistory': proofHistory,
+})).default;
 
 const renderFinance = (extra) =>
     renderToStaticMarkup(
-        React.createElement(module.exports.default, {
+        React.createElement(StudentFinance, {
             section: 'fees',
             academic: { id: 7, level: 'L3 Informatique', year: '2026-2027' },
             balance: {
@@ -56,6 +66,112 @@ const renderFinance = (extra) =>
             ...extra,
         }),
     );
+
+test('Le suivi isole la première tranche des versements en attente et des autres frais', () => {
+    const html = renderFinance({
+        academic: { id: 7, level: 'L3 Informatique', year: '2026-2027', enrollment_status: 'pending_confirmation' },
+        first_installment: {
+            status: 'due', currency: 'USD', amount_cents: 8000, paid_cents: 1200, waived_cents: 800, remaining_cents: 6000, due_at: '2026-12-10',
+        },
+        payment_proofs: {
+            submissions: [
+                { id: 1, status: 'pending', submitted_at: '2026-11-18', kind_label: 'Frais académiques', amount_cents: 2000, currency: 'USD', method: 'bank_transfer' },
+            ],
+        },
+    });
+    assert.match(html, /id="finance-first-installment"/);
+    assert.match(html, /Inscription en attente de confirmation/);
+    assert.match(html, /Montant attendu<\/dt><dd[^>]*>80\.00 USD/);
+    assert.match(html, /Versements validés sur cette tranche<\/dt><dd[^>]*>12\.00 USD/);
+    assert.match(html, /Remises et aides approuvées<\/dt><dd[^>]*>8\.00 USD/);
+    assert.match(html, /Reste dû sur cette tranche<\/dt><dd[^>]*>60\.00 USD/);
+    assert.match(html, /Un justificatif de versement est en cours de vérification/);
+});
+
+test('Le suivi distingue une première tranche couverte de la confirmation annuelle', () => {
+    const academic = { id: 7, level: 'L3 Informatique', year: '2026-2027', enrollment_status: 'pending_confirmation' };
+    const covered = { status: 'covered', currency: 'USD', amount_cents: 8000, paid_cents: 8000, waived_cents: 0, remaining_cents: 0 };
+    assert.match(
+        renderFinance({ academic, section: 'annual-fees', first_installment: covered }),
+        /La première tranche est couverte\. Le service des inscriptions doit encore confirmer votre inscription/,
+    );
+    const confirmed = renderFinance({
+        academic: { ...academic, enrollment_status: 'confirmed' },
+        first_installment: { ...covered, status: 'due', paid_cents: 0, remaining_cents: 8000 },
+        first_installment_review_required: true,
+    });
+    assert.match(confirmed, /Inscription confirmée/);
+    assert.match(confirmed, /La couverture de la première tranche doit être réexaminée/);
+    assert.doesNotMatch(confirmed, /doit encore confirmer votre inscription/);
+});
+
+test('L’activation automatique distingue le seuil de 30 % et la dette restant à payer', () => {
+    const academic = { id: 7, level: 'L1', year: '2026-2027', application_status: 'validated', enrollment_status: 'pending_confirmation' };
+    const installment = {
+        status: 'due', currency: 'USD', amount_cents: 10000, paid_cents: 2000, waived_cents: 0, remaining_cents: 8000,
+        activation: { automatic: true, percentage: 30, base_cents: 10000, required_cents: 3000, remaining_cents: 1000, eligible: false, blocker: 'Seuil initial à atteindre.' },
+    };
+    const waiting = renderFinance({ academic, first_installment: installment });
+    assert.match(waiting, /Admission acceptée/);
+    assert.match(waiting, /Activation initiale en attente/);
+    assert.match(waiting, /Seuil d’activation initiale<\/dt><dd[^>]*>30 %/);
+    assert.match(waiting, /Montant validé nécessaire pour l’activation<\/dt><dd[^>]*>30\.00 USD/);
+    assert.match(waiting, /Reste à valider pour l’activation<\/dt><dd[^>]*>10\.00 USD/);
+    assert.match(waiting, /Reste dû sur cette tranche<\/dt><dd[^>]*>80\.00 USD/);
+    assert.match(waiting, /Faites vérifier vos versements et leur affectation/);
+    assert.doesNotMatch(waiting, /doit encore confirmer votre inscription/);
+
+    const confirmed = renderFinance({
+        academic: { ...academic, enrollment_status: 'confirmed' },
+        first_installment: { ...installment, paid_cents: 3000, remaining_cents: 7000, activation: { ...installment.activation, remaining_cents: 0, eligible: true, blocker: null } },
+    });
+    assert.match(confirmed, /Inscription confirmée\. Le solde financier restant demeure dû/);
+    assert.match(confirmed, /Reste dû sur cette tranche<\/dt><dd[^>]*>70\.00 USD/);
+    assert.doesNotMatch(confirmed, /Activation initiale en attente|doit encore confirmer votre inscription/);
+});
+
+test('Le suivi conserve l’action administrative transmise par le serveur même si un montant reste à payer', () => {
+    const html = renderFinance({
+        academic: { id: 7, enrollment_status: 'pending_confirmation' },
+        first_installment: {
+            status: 'due', currency: 'USD', amount_cents: 10000, paid_cents: 2000, waived_cents: 0, remaining_cents: 8000,
+            activation: { automatic: true, percentage: 30, base_cents: 10000, required_cents: 3000, remaining_cents: 1000, eligible: false,
+                blocker: 'Profil étudiant inactif', action_required: 'Contactez le service des inscriptions pour régulariser votre situation académique.' },
+        },
+    });
+    assert.match(html, /Profil étudiant inactif/);
+    assert.match(html, /Contactez le service des inscriptions pour régulariser votre situation académique/);
+    assert.doesNotMatch(html, /Faites vérifier vos versements/);
+});
+
+test('Le suivi affiche le pourcentage et les montants calculés par le serveur après aides approuvées', () => {
+    const html = renderFinance({
+        academic: { id: 7, enrollment_status: 'pending_confirmation' },
+        first_installment: {
+            status: 'due', currency: 'USD', amount_cents: 8000, paid_cents: 1000, waived_cents: 750, remaining_cents: 6250,
+            activation: { automatic: true, percentage: 40, base_cents: 7250, required_cents: 2900, remaining_cents: 1900, eligible: false, blocker: 'Seuil initial à atteindre.' },
+        },
+    });
+    assert.match(html, /Seuil d’activation initiale<\/dt><dd[^>]*>40 %/);
+    assert.match(html, /Montant validé nécessaire pour l’activation<\/dt><dd[^>]*>29\.00 USD/);
+    assert.match(html, /Reste à valider pour l’activation<\/dt><dd[^>]*>19\.00 USD/);
+    assert.match(html, /Remises et aides approuvées<\/dt><dd[^>]*>7\.50 USD/);
+    assert.match(html, /Le seuil tient compte des aides approuvées/);
+});
+
+test('Une activation confirmée conserve le signalement financier après remboursement sous le seuil', () => {
+    const html = renderFinance({
+        academic: { id: 7, enrollment_status: 'confirmed' },
+        first_installment: {
+            status: 'due', currency: 'USD', amount_cents: 10000, paid_cents: 2000, waived_cents: 0, remaining_cents: 8000,
+            activation: { automatic: true, percentage: 30, base_cents: 10000, required_cents: 3000, remaining_cents: 1000, eligible: false, blocker: 'Seuil initial à atteindre.' },
+        },
+        first_installment_review_required: true,
+    });
+    assert.match(html, /Inscription confirmée/);
+    assert.match(html, /La couverture de la première tranche doit être réexaminée/);
+    assert.doesNotMatch(html, /Activation initiale en attente/);
+});
 
 test('La jauge exclut les versements en attente et les crédits non affectés', () => {
     const html = renderFinance();
@@ -139,6 +255,28 @@ test('Le compte permet le dépôt d’un document et le suivi des décisions', (
     assert.match(html, /Refusé/);
     assert.match(html, /Document illisible/);
     assert.match(html, /href="\/app\/dashboard\/student\/payment-proofs\/5\/file"/);
+});
+
+test('Un justificatif accepté reste accepté lorsque le versement est annulé', () => {
+    const html = renderFinance({
+        payment_proofs: {
+            submit_url: null, methods: [], kinds: [],
+            submissions: [{
+                id: 6, kind_label: 'Frais académiques', amount_cents: 2500, currency: 'USD', method: 'bank_transfer',
+                reference: 'ANNULATION-7', status: 'accepted', proof_status: 'accepted', payment_status: 'cancelled',
+                submitted_at: '2026-11-18T08:00:00Z', review_note: null, download_url: null,
+                history: [
+                    { event: 'proof_submitted', at: '2026-11-18T08:00:00Z' },
+                    { event: 'proof_accepted', at: '2026-11-18T09:00:00Z' },
+                    { event: 'payment_cancelled', at: '2026-11-18T10:00:00Z' },
+                ],
+            }],
+        },
+    });
+    assert.match(html, /Justificatif accepté/);
+    assert.match(html, /Versement annulé/);
+    assert.match(html, /<time dateTime="2026-11-18T10:00:00Z"/);
+    assert.doesNotMatch(html, /Justificatif refusé/);
 });
 
 test('Les frais de bibliothèque affichent leur date limite et entrent dans le reste à payer', () => {

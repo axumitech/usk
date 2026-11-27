@@ -30,11 +30,11 @@ final class AcademicEnrollmentService
         'completed' => [], 'cancelled' => [], 'transferred' => [],
     ];
 
-    public function __construct(private StudentFinanceService $finance, private CurriculumService $curricula) {}
+    public function __construct(private StudentFinanceService $finance, private CurriculumService $curricula, private EnrollmentFinancialConfirmation $confirmation) {}
 
     public static function contextToken(AcademicEnrollment $entry): string
     {
-        return hash('sha256', json_encode($entry->only(['id', 'enrollment_status', 'class_id', 'academic_department_id', 'curriculum_version_id', 'updated_at']), JSON_THROW_ON_ERROR));
+        return hash('sha256', json_encode($entry->only(['id', 'enrollment_status', 'class_id', 'academic_promotion_id', 'academic_department_id', 'curriculum_version_id', 'updated_at']), JSON_THROW_ON_ERROR));
     }
 
     private function assertContext(AcademicEnrollment $entry, array $data): void
@@ -57,12 +57,17 @@ final class AcademicEnrollmentService
             // One lock order for all administrative changes: year, profile, enrollment, group.
             $year = AcademicYear::lockForUpdate()->findOrFail($entry->academic_year_id);
             StudentProfile::lockForUpdate()->findOrFail($entry->student_profile_id);
-            $entry = AcademicEnrollment::lockForUpdate()->findOrFail($entry->id);
+            $entry = AcademicEnrollment::lockForUpdate()->findOrFail($entry->id)->setRelation('academicYear', $year);
             if ($replay = $entry->changes()->where('operation_key', $data['operation_key'])->first()) {
                 if ($replay->request_hash !== $this->fingerprint($data) || $replay->action !== 'transition' || ($replay->after['enrollment_status'] ?? null) !== $data['enrollment_status']) {
                     $this->fail('operation_key', 'Cette référence désigne une autre opération.');
                 }
 
+                return $entry;
+            }
+            if ($entry->enrollment_status === 'confirmed' && $data['enrollment_status'] === 'confirmed'
+                && in_array($data['expected_status'] ?? null, ['pending_confirmation', 'under_review'], true)
+                && ! array_intersect(['academic_department_id', 'class_id', 'student_status', 'service_request_id', 'ends_at'], array_keys($data))) {
                 return $entry;
             }
             $this->assertContext($entry, $data);
@@ -75,7 +80,7 @@ final class AcademicEnrollmentService
             if (in_array($entry->enrollment_status, ['completed', 'cancelled', 'transferred'], true)) {
                 $this->fail('enrollment_status', 'Ce contexte historique est terminal et ne peut plus être modifié.');
             }
-            $before = $entry->only(['enrollment_status', 'class_id', 'academic_department_id']) + ['student_status' => $entry->profile->student_status];
+            $before = $entry->only(['enrollment_status', 'class_id', 'academic_promotion_id', 'academic_department_id']) + ['student_status' => $entry->profile->student_status];
             $next = $data['enrollment_status'];
             if (($data['student_status'] ?? null) === 'graduated' && $entry->profile->student_status !== 'graduated') {
                 $this->fail('student_status', 'La diplomation exige une validation officielle de fin de cursus.');
@@ -87,11 +92,8 @@ final class AcademicEnrollmentService
                 $this->fail('enrollment_status', 'Utilisez la décision de transfert pour conserver le contexte précédent.');
             }
             if ($next === 'confirmed' && $next !== $entry->enrollment_status) {
-                if ($entry->application?->status?->value !== 'validated' || $entry->profile->student_status !== 'active') {
-                    $this->fail('enrollment_status', 'Une admission validée et un dossier actif sont requis.');
-                }
-                if (config('student.enrollment_requires_first_installment') && ! $this->finance->firstTuitionInstallmentCovered($entry)) {
-                    $this->fail('enrollment_status', 'La première tranche doit être couverte selon le module Finance.');
+                if ($blocker = $this->confirmation->blocker($entry, $this->finance->firstTuitionInstallment($entry))) {
+                    $this->fail('enrollment_status', $blocker.'.');
                 }
             }
             if (array_key_exists('academic_department_id', $data)) {
@@ -113,6 +115,9 @@ final class AcademicEnrollmentService
                 app(\App\Modules\Teaching\Application\Services\CourseRegistrationService::class)->closeOutsideAudience($entry, $actor);
             }
             $this->record($entry, $actor, 'transition', $before, $data);
+            if ($next === 'pending_confirmation' && $before['enrollment_status'] !== 'pending_confirmation') {
+                $this->finance->confirmPendingEnrollment($entry, $actor->id);
+            }
 
             return $entry;
         }, 3);
@@ -142,14 +147,20 @@ final class AcademicEnrollmentService
         }
         $group = Classes::lockForUpdate()->findOrFail($id);
         $promotion = $group->promotion;
-        $programId = $entry->promotion?->academic_program_id ?? $entry->admissionCohort?->academic_program_id ?? $entry->curriculumVersion?->academic_program_id;
         if ($group->status !== 'OPEN') {
             $this->fail('class_id', 'Ce groupe est fermé.');
         }
         if ((int) $group->level_id !== (int) $entry->level_id || (int) $group->faculty_id !== (int) $entry->level->faculty_id
             || ($promotion && (! $promotion->is_active || (int) $promotion->academic_year_id !== (int) $entry->academic_year_id
-                || ($programId !== null && (int) $promotion->academic_program_id !== (int) $programId)))) {
+                || (int) $promotion->level_id !== (int) $entry->level_id || (int) $promotion->program->faculty_id !== (int) $group->faculty_id))) {
             $this->fail('class_id', 'Le groupe et sa promotion ne correspondent pas au contexte annuel.');
+        }
+        if ($promotion) {
+            foreach ([$entry->curriculumVersion, $entry->admissionCohort, $entry->promotion] as $context) {
+                if ($context && (int) $context->academic_program_id !== (int) $promotion->academic_program_id) {
+                    $this->fail('class_id', 'Le groupe doit appartenir au même programme que le dossier annuel.');
+                }
+            }
         }
         $occupied = AcademicEnrollment::where('class_id', $id)->where('academic_year_id', $entry->academic_year_id)
             ->whereNotIn('enrollment_status', ['cancelled', 'withdrawn', 'transferred'])->whereKeyNot($entry->id)->count();
@@ -157,6 +168,10 @@ final class AcademicEnrollmentService
             $this->fail('class_id', 'La capacité du groupe est atteinte.');
         }
         $entry->class_id = $id;
+        if ($promotion) {
+            $entry->academic_promotion_id = $promotion->id;
+            $entry->setRelation('promotion', $promotion);
+        }
     }
 
     public function transfer(AcademicEnrollment $entry, User $actor, array $data): AcademicEnrollment
@@ -204,7 +219,7 @@ final class AcademicEnrollmentService
             if ((int) $entry->level_id === (int) $level->id && (int) $entry->curriculumVersion?->academic_program_id === (int) $version->academic_program_id) {
                 $this->fail('curriculum_version_id', 'Un changement de groupe ou de département utilise une transition ; le programme reste identique.');
             }
-            $before = $entry->only(['enrollment_status', 'level_id', 'curriculum_version_id', 'class_id', 'academic_department_id']);
+            $before = $entry->only(['enrollment_status', 'level_id', 'curriculum_version_id', 'class_id', 'academic_promotion_id', 'academic_department_id']);
             $entry->forceFill(['context_slot' => null, 'enrollment_status' => 'transferred'])->save();
             $target = $profile->enrollments()->create([
                 'application_id' => $entry->application_id, 'matricule' => $profile->matricule ?? $entry->matricule,
@@ -233,7 +248,7 @@ final class AcademicEnrollmentService
 
     private function record(AcademicEnrollment $entry, User $actor, string $action, array $before, array $data, ?AcademicEnrollment $target = null): void
     {
-        $after = ($target ?? $entry)->only(['enrollment_status', 'level_id', 'curriculum_version_id', 'class_id', 'academic_department_id']) + ['student_status' => $entry->profile->student_status];
+        $after = ($target ?? $entry)->only(['enrollment_status', 'level_id', 'curriculum_version_id', 'class_id', 'academic_promotion_id', 'academic_department_id']) + ['student_status' => $entry->profile->student_status];
         if (! empty($data['service_request_id'])) {
             $ticket = ServiceRequest::where('academic_enrollment_id', $entry->id)->lockForUpdate()->findOrFail($data['service_request_id']);
             if ($ticket->status !== 'open') {
@@ -247,6 +262,12 @@ final class AcademicEnrollmentService
             'operation_key' => $data['operation_key'], 'request_hash' => $this->fingerprint($data), 'action' => $action, 'before' => $before, 'after' => $after,
             'reason' => $data['reason'], 'effective_at' => now(), 'ends_at' => $data['ends_at'] ?? null, 'created_at' => now(),
         ]);
+        if ($action === 'transition' && $entry->enrollment_status === 'confirmed'
+            && in_array($before['enrollment_status'], ['pending_confirmation', 'under_review'], true)) {
+            $this->confirmation->record($entry, $actor->id, $before['enrollment_status'], $data['reason'], $change);
+
+            return;
+        }
         Audit::record($actor->id, 'academic_enrollment_'.$action, $entry, $data['reason'], ['change_id' => $change->id, 'before' => $before, 'after' => $after]);
         $entry->profile->user->notify(new AcademicEnrollmentChanged([
             'academic_enrollment_id' => ($target ?? $entry)->id, 'action' => $action, 'status' => ($target ?? $entry)->enrollment_status,

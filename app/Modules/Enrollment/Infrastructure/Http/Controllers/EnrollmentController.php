@@ -4,11 +4,11 @@ namespace App\Modules\Enrollment\Infrastructure\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\AcademicStructure\AcademicProgram;
-use App\Models\AcademicYear;
 use App\Models\Faculty;
-use App\Models\Level;
-use App\Modules\Enrollment\Application\UseCases\GetDraftUseCase;
+use App\Modules\Enrollment\Application\Services\AdmissionChoices;
 use App\Modules\Enrollment\Domain\Enums\EnrollmentStatus;
+use App\Modules\Enrollment\Domain\Exceptions\InvalidEnrollmentStateException;
+use App\Modules\Enrollment\Domain\Services\EnrollmentValidator;
 use App\Modules\Student\Application\Services\StudentFinanceService;
 use App\Support\DocumentUploadLimit;
 use Illuminate\Http\Request;
@@ -22,7 +22,8 @@ use Inertia\Inertia;
 class EnrollmentController extends Controller
 {
     public function __construct(
-        private readonly GetDraftUseCase $getDraftUseCase
+        private readonly AdmissionChoices $admissionChoices,
+        private readonly EnrollmentValidator $validator,
     ) {}
 
     public function index(Request $request)
@@ -33,7 +34,7 @@ class EnrollmentController extends Controller
         ]);
         $base = $request->user()->enrollments();
         $counts = (clone $base)->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
-        $query = (clone $base)->with(['level.faculty', 'academicYear', 'academicEnrollment:academic_enrollments.id,academic_enrollments.application_id'])->withCount([
+        $query = (clone $base)->with(['level.faculty', 'academicYear', 'academicEnrollment:academic_enrollments.id,academic_enrollments.application_id,academic_enrollments.enrollment_status'])->withCount([
             'documents',
             'documents as accepted_documents_count' => fn ($q) => $q->where('review_status', 'accepted'),
             'documents as correction_documents_count' => fn ($q) => $q->whereIn('review_status', ['rejected', 'correction_requested']),
@@ -44,13 +45,19 @@ class EnrollmentController extends Controller
         if ($term = trim($filters['q'] ?? '')) {
             $referenceId = preg_match('/^USK-(\d+)$/i', $term, $matches) ? (int) $matches[1] : -1;
             $query->where(fn ($q) => $q->where('id', $referenceId)->orWhere('matricule', 'like', "%{$term}%")
+                ->orWhere('form_snapshot->program', 'like', "%{$term}%")
                 ->orWhereHas('level', fn ($level) => $level->where('title', 'like', "%{$term}%")->orWhereHas('faculty', fn ($faculty) => $faculty->where('name', 'like', "%{$term}%")))
                 ->orWhereHas('academicYear', fn ($year) => $year->where('title', 'like', "%{$term}%")));
         }
         $enrollments = $query->latest()->orderByDesc('id')->paginate(9)->withQueryString();
-        $enrollments->through(function ($entry) {
+        $programs = AcademicProgram::whereIn('id', $enrollments->getCollection()->pluck('form_snapshot.academic_program_id')->filter(fn ($id) => is_numeric($id))->unique())
+            ->pluck('name', 'id');
+        $enrollments->through(function ($entry) use ($programs) {
             $data = Arr::only($entry->toArray(), ['id', 'uuid', 'reference', 'matricule', 'status', 'payment_status', 'created_at', 'enrolled_at', 'level', 'academic_year', 'documents_count', 'accepted_documents_count', 'correction_documents_count']);
             $data['academic_portal_url'] = $entry->academicEnrollment ? '/app/dashboard/student?application='.$entry->uuid : null;
+            $data['academic_enrollment_status'] = $entry->academicEnrollment?->enrollment_status;
+            $programId = $entry->form_snapshot['academic_program_id'] ?? null;
+            $data['requested_program'] = (is_numeric($programId) ? $programs->get((int) $programId) : null) ?? ($entry->form_snapshot['program'] ?? null);
             $data['analysis_started_at'] = $entry->meta['analysis_started_at'] ?? null;
             $data['analysis_completed_at'] = $entry->meta['analysis_completed_at'] ?? null;
             $data['corrections_requested_at'] = $entry->meta['corrections_requested_at'] ?? null;
@@ -67,25 +74,7 @@ class EnrollmentController extends Controller
 
     public function create(Request $request)
     {
-        $faculties = Faculty::with(['levels' => fn ($q) => $q->admissible()])->get();
-        $years = AcademicYear::where('status', 'open')->get();
-
-        // Charger les niveaux groupés par faculté
-        $levelsByFaculty = Level::with(['faculty', 'programs' => fn ($q) => $q->openForAdmission()->select('academic_programs.id', 'academic_programs.name', 'academic_programs.code')])
-            ->admissible()
-            ->get()
-            ->groupBy('faculty_id')
-            ->map(fn ($levels) => $levels->values());
-
-        // Récupérer le brouillon existant si disponible
-        // $draft = $this->getDraftUseCase->execute($request->user()->id);
-
-        return Inertia::render('dashboard/enrollments/Enrollment', [
-            'faculties' => $faculties,
-            'years' => $years,
-            'levelsByFaculty' => $levelsByFaculty,
-            'draft' => null, // Toujours commencer avec un formulaire vide
-        ]);
+        return Inertia::render('dashboard/enrollments/Enrollment', $this->admissionChoices->forCandidate() + ['draft' => null]);
     }
 
     public function edit(Request $request, string $uuid)
@@ -97,23 +86,28 @@ class EnrollmentController extends Controller
             ->where(fn ($query) => $query->whereNull('draft_expires_at')->orWhere('draft_expires_at', '>', now()))
             ->firstOrFail();
 
-        $faculties = Faculty::with(['levels' => fn ($q) => $q->admissible()])->get();
-        $years = AcademicYear::where('status', 'open')->get();
+        $unavailable = null;
+        if ($enrollment->level_id && $enrollment->academic_year_id) {
+            try {
+                $this->validator->available($enrollment);
+            } catch (InvalidEnrollmentStateException $exception) {
+                $unavailable = $exception->getMessage();
+            }
+        }
 
-        $levelsByFaculty = Level::with(['faculty', 'programs' => fn ($q) => $q->openForAdmission()->select('academic_programs.id', 'academic_programs.name', 'academic_programs.code')])
-            ->where(fn ($q) => $q->admissible()->orWhere('id', $enrollment->level_id))
-            ->get()
-            ->groupBy('faculty_id')
-            ->map(fn ($levels) => $levels->values());
-
-        return Inertia::render('dashboard/enrollments/Enrollment', [
-            'faculties' => $faculties,
-            'years' => $years,
-            'levelsByFaculty' => $levelsByFaculty,
+        return Inertia::render('dashboard/enrollments/Enrollment', $this->admissionChoices->forCandidate($enrollment) + [
             'draft' => [
                 'uuid' => $enrollment->uuid,
                 'last_step' => $enrollment->last_step,
                 'form_snapshot' => $enrollment->form_snapshot,
+                'context' => [
+                    'year' => $enrollment->academicYear?->title,
+                    'faculty' => $enrollment->level?->faculty?->name
+                        ?? Faculty::whereKey($enrollment->form_snapshot['faculty_id'] ?? null)->value('name'),
+                    'level' => $enrollment->level?->title,
+                    'program' => AcademicProgram::whereKey($enrollment->form_snapshot['academic_program_id'] ?? null)->value('name'),
+                    'unavailable_reason' => $unavailable,
+                ],
             ],
         ]);
     }
@@ -126,15 +120,16 @@ class EnrollmentController extends Controller
             if ($status === 'cancelled') {
                 return;
             }
-            if (! in_array($status, ['draft', 'submitted', 'pending'], true)) {
-                throw ValidationException::withMessages(['withdrawal' => 'Ce dossier a déjà fait l’objet d’une décision.']);
+            if (! $entry->status->canTransitionTo(EnrollmentStatus::CANCELLED)) {
+                throw ValidationException::withMessages(['withdrawal' => 'Ce dossier a déjà fait l’objet d’une décision.'])
+                    ->redirectTo(route('dashboard.enrollments.show', $uuid));
             }
             $entry->update(['status' => 'cancelled']);
             $entry->events()->create(['event' => 'cancelled', 'actor_id' => $request->user()->id,
                 'payload' => ['from' => $status, 'reason' => 'Retrait demandé par le candidat.'], 'occurred_at' => now()]);
         });
 
-        return back()->with('success', 'Votre candidature a été retirée. Son historique reste accessible.');
+        return to_route('dashboard.enrollments.show', $uuid, 303)->with('success', 'Votre candidature a été retirée. Son historique reste accessible.');
     }
 
     public function show(Request $request, string $uuid)
@@ -154,6 +149,7 @@ class EnrollmentController extends Controller
         }
         $data['selected_document_uuid'] = $selected;
         $data['academic_portal_url'] = $enrollment->academicEnrollment ? '/app/dashboard/student?application='.$enrollment->uuid : null;
+        $data['academic_enrollment_status'] = $enrollment->academicEnrollment?->enrollment_status;
         if ($enrollment->academicEnrollment) {
             $financial = app(StudentFinanceService::class)->balance($enrollment->academicEnrollment);
             $data['payment_status'] = match ($financial['financial_clearance_status']) {
@@ -162,6 +158,8 @@ class EnrollmentController extends Controller
             $data['financial_portal_url'] = '/app/dashboard/student/fees?application='.$enrollment->uuid;
         }
         $data['submitted_at'] = $enrollment->meta['submitted_at'] ?? null;
+        $data['admitted_at'] = $enrollment->meta['validated_at'] ?? $enrollment->enrolled_at?->toDateString();
+        $data['admission_reason'] = $enrollment->meta['validation_reason'] ?? null;
         $data['requested_program'] = AcademicProgram::whereKey($enrollment->form_snapshot['academic_program_id'] ?? null)->value('name') ?? ($enrollment->form_snapshot['program'] ?? null);
         $data['declared_name'] = $enrollment->form_snapshot['name'] ?? null;
         $data['declared_email'] = $enrollment->form_snapshot['email'] ?? null;

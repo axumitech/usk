@@ -2,6 +2,8 @@
 
 namespace App\Modules\Level\Infrastructure\Http\Requests;
 
+use App\Models\AcademicStructure\AcademicProgram;
+use App\Modules\Teaching\Application\Services\TeachingScope;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreLevelRequest extends FormRequest
@@ -11,7 +13,10 @@ class StoreLevelRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        $faculty = $this->integer('faculty_id');
+
+        return $this->user()->can('manage', AcademicProgram::class)
+            && ($faculty < 1 || TeachingScope::allows($this->user(), $faculty));
     }
 
     /**
@@ -40,7 +45,7 @@ class StoreLevelRequest extends FormRequest
           'code.required' => 'Le code du niveau est obligatoire.',
           'code.exists' => 'Le code du niveau n\'existe pas.',
           'image.image' => 'L\'image doit être une image.',
-          'image.max' => 'L\'image doit peser moins de 3 Mo.',
+          'image.max' => 'L’image ne doit pas dépasser 2 Mo.',
         ];
     }
 }

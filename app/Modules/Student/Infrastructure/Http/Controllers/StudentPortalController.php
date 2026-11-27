@@ -115,6 +115,7 @@ class StudentPortalController extends Controller
     {
         $this->requireFeature($entry, 'courses_view');
         $resource = AcademicResource::visible()->forStudent($entry)->with('supplementaryFor:id,kind')->findOrFail($id);
+        abort_if($resource->kind === 'announcement' && ! StudentAnnouncements::withinPublicationWindow($resource), 404);
         abort_unless($this->access->offerings($entry)->whereKey($resource->academic_offering_id)->exists(), 404);
 
         return $resource;
@@ -125,7 +126,7 @@ class StudentPortalController extends Controller
         $entry = $this->context($request);
         $entry->profile->newQuery()->whereKey($entry->student_profile_id)->whereNull('welcome_seen_at')->update(['welcome_seen_at' => now()]);
 
-        return back(303);
+        return to_route('dashboard.student.index', ['academic' => $entry->id], 303);
     }
 
     private function canChooseDepartment(AcademicEnrollment $entry): bool
@@ -349,6 +350,7 @@ class StudentPortalController extends Controller
         $detail = $entry->level->detail;
         $statement = $this->finance->statement($entry);
         $balance = $statement['balance'];
+        $firstInstallment = $financeSection || $section === 'overview' ? $this->finance->firstTuitionInstallment($entry, $statement) : null;
         $financeActivity = app(StudentFinanceActivity::class);
         $financeView = $section === 'transactions' ? ($request->query('view') === 'receipts' ? 'receipts' : 'history') : null;
         $paymentsPage = $financeView !== null ? $financeActivity->transactions($entry, $statement['kind_titles'], $financeView === 'receipts') : null;
@@ -368,6 +370,9 @@ class StudentPortalController extends Controller
 
         $courseResults = $section === 'courses' && $permissions['results_view']['allowed']
             ? app(StudentResultPeriods::class)->publishedCredits($entry) : null;
+        $curriculum = $this->access->curriculumContext($entry);
+        $group = $entry->group;
+        $promotion = $entry->promotion ?? $group?->promotion;
 
         return Inertia::render('dashboard/student/Portal', [
             'lifecycle' => $lifecycle,
@@ -390,7 +395,7 @@ class StudentPortalController extends Controller
             'department_options' => $entry->academic_department_id === null && $this->canChooseDepartment($entry)
                 ? $entry->level->departmentOptions()->where('faculty_id', $entry->level->faculty_id)->where('is_active', true)->orderBy('name')->get(['academic_departments.id', 'name'])->makeHidden('pivot')
                 : [],
-            'curriculum' => $this->access->curriculumContext($entry),
+            'curriculum' => $curriculum,
             'overview' => $section === 'overview' ? app(StudentOverviewService::class)->summary($entry, $permissions, $balance, $scheduleWeek) : null,
             'profile_completion' => $section === 'overview'
                 ? fn () => app(StudentProfileCompletion::class)->summary($entry, $studentChrome['photo_url'] !== null) : null,
@@ -406,9 +411,21 @@ class StudentPortalController extends Controller
             'profile_edit_field' => $section === 'profile' && $request->query('view') === 'personal'
                 ? app(StudentProfileCompletion::class)->editField($request->query('edit')) : null,
             'welcome_pending' => $entry->profile->welcome_seen_at === null,
-            'section' => $section, 'academic' => ['id' => $entry->id, 'application_uuid' => $entry->application->uuid, 'reference' => $entry->application->reference, 'matricule' => $studentChrome['matricule'], 'application_status' => $entry->application->status->value, 'student_status' => $entry->profile->student_status, 'enrollment_status' => $entry->enrollment_status, 'level' => $entry->level->title, 'faculty' => $entry->level->faculty->name, 'year' => $entry->academicYear->title, 'group' => $entry->group?->intake?->name, 'fee_category' => $entry->fee_category, 'name' => $studentChrome['name'], 'email' => $entry->profile->user->email, 'phone' => $entry->profile->personal_details['phone'] ?? null, 'photo_url' => $studentChrome['photo_url']],
+            'section' => $section, 'academic' => [
+                'id' => $entry->id, 'application_uuid' => $entry->application->uuid, 'reference' => $entry->application->reference,
+                'matricule' => $studentChrome['matricule'], 'application_status' => $entry->application->status->value,
+                'student_status' => $entry->profile->student_status, 'enrollment_status' => $entry->enrollment_status,
+                'level' => $entry->level->title, 'faculty' => $entry->level->faculty->name, 'year' => $entry->academicYear->title,
+                'program' => $curriculum['program'] ?? $promotion?->program?->name ?? $entry->admissionCohort?->program?->name,
+                'promotion' => $promotion?->name ?? $curriculum['promotion'] ?? null,
+                'group' => \App\Modules\Teaching\Application\Services\CourseAudience::groupLabel($group),
+                'fee_category' => $entry->fee_category, 'name' => $studentChrome['name'], 'email' => $entry->profile->user->email,
+                'phone' => $entry->profile->personal_details['phone'] ?? null, 'photo_url' => $studentChrome['photo_url'],
+            ],
             'studentChrome' => $studentChrome,
             'finance_schedule' => $financeSection ? collect($statement['schedules'])->flatten(1)->sortBy(fn ($line) => $line['due_at'] ?? '9999-12-31')->values() : [],
+            'first_installment' => $firstInstallment,
+            'first_installment_review_required' => $firstInstallment !== null && $this->finance->firstInstallmentReviewRequired($entry, $firstInstallment),
             'finance_details' => match ($section) {
                 'fees' => fn () => $financeActivity->overview($entry, $statement),
                 'annual-fees' => fn () => $financeActivity->annual($statement),
@@ -429,6 +446,8 @@ class StudentPortalController extends Controller
             'schedule_day' => $scheduleInput['day'] ?? null,
             'schedule_view' => $scheduleInput['view'] ?? 'week',
             'calendar_events' => $calendarEvents,
+            'pedagogical_registration_pending' => fn () => in_array($section, ['courses', 'overview'], true) && $permissions['courses_view']['allowed']
+                ? $this->access->pendingMandatoryRegistrations($entry) : [],
             'courses' => $courses, 'sessions' => $sessions, 'upcoming_sessions' => $sessions->filter(fn ($session) => $session['ends_at']->gte(now()))->values(), 'resources' => $resources, 'work_pagination' => $workPagination, 'activity_filter' => $workFilter['activity'] ?? null,
             'work_id' => isset($workFilter['work']) ? (int) $workFilter['work'] : null, 'assignment_counts' => $assignmentCounts,
             'evaluation_view' => $evaluationView, 'evaluation_counts' => $evaluationCounts,
@@ -659,7 +678,7 @@ class StudentPortalController extends Controller
             $data = $request->validate([
                 'procedure' => ['required', 'string', Rule::in($procedure ? [$procedure['id']] : [])],
                 'body' => 'required|string|min:10|max:6000',
-                'file' => ($procedure['attachment'] ?? false) ? 'nullable|file|extensions:pdf,jpg,jpeg,png,webp|max:'.DocumentUploadLimit::kilobytes() : 'prohibited',
+                'file' => ($procedure['attachment'] ?? false) ? DocumentUploadLimit::proofRules(required: false) : 'prohibited',
                 'appointment_slot' => $appointment ? 'required|date_format:Y-m-d\TH:i' : 'prohibited',
                 'operation_key' => 'nullable|uuid',
             ], messages: [
@@ -667,8 +686,7 @@ class StudentPortalController extends Controller
                 'body.required' => 'Décrivez votre demande.',
                 'body.min' => 'Votre description doit contenir au moins 10 caractères.',
                 'body.max' => 'Votre description ne peut pas dépasser 6 000 caractères.',
-                'file.extensions' => 'Le justificatif doit être un fichier PDF, JPG, PNG ou WebP.',
-                'file.max' => 'Le justificatif dépasse la taille maximale autorisée.',
+                ...DocumentUploadLimit::proofMessages(),
                 'appointment_slot.required' => 'Choisissez un créneau libre.',
                 'appointment_slot.date_format' => 'Choisissez un créneau proposé.',
             ], attributes: ['procedure' => 'démarche', 'body' => 'description', 'file' => 'justificatif', 'appointment_slot' => 'créneau']);

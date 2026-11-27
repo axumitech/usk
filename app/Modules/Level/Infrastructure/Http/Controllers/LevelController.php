@@ -3,6 +3,8 @@
 namespace App\Modules\Level\Infrastructure\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\AcademicStructure\AcademicProgram;
+use App\Modules\Teaching\Application\Services\TeachingScope;
 use App\Modules\Level\Infrastructure\Http\Requests\UpdateLevelRequest;
 use App\Modules\Level\Infrastructure\Http\Requests\StoreLevelRequest;
 use Illuminate\Http\Request;
@@ -14,13 +16,15 @@ use App\Modules\Level\Domain\Exceptions\DuplicateLevelCodeException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Gate;
 
 final class LevelController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         return Inertia::render('dashboard/levels/Index', [
-            'faculties' => \App\Models\Faculty::with('levels')->orderBy('name')->paginate(12)
+            'faculties' => \App\Models\Faculty::with('levels')->when($request->user()->academicFaculties()->exists(),
+                fn ($query) => $query->whereIn('id', $request->user()->academicFaculties()->select('faculties.id')))->orderBy('name')->paginate(12),
         ]);
     }
 
@@ -51,8 +55,10 @@ final class LevelController extends Controller
                 (bool) ($validated['is_active'] ?? true)
             );
 
-            // ✅ Inertia-friendly response
-            return back()->with('success', 'Niveau créé avec succès.');
+            $facultyUrl = route('dashboard.admin.faculties.show', $validated['faculty_id']);
+            $returnUrl = url()->previous() === $facultyUrl ? $facultyUrl : route('dashboard.admin.levels.index');
+
+            return redirect()->to($returnUrl, 303)->with('success', 'Niveau créé avec succès.');
         } catch (DuplicateLevelCodeException $e) {
             return back()->withErrors(['code' => $e->getMessage()])->withInput();
         } catch (\Throwable $e) {
@@ -87,27 +93,29 @@ final class LevelController extends Controller
                 );
             });
 
-            return back()->with('success', 'Niveau mis à jour avec succès.');
+            return redirect()->to($request->administrativeUrl(), 303)->with('success', 'Niveau mis à jour avec succès.');
         } catch (\Illuminate\Validation\ValidationException $e) {
-            throw $e;
+            throw $e->redirectTo($request->administrativeUrl());
         } catch (DuplicateLevelCodeException $e) {
-            return back()->withErrors(['code' => $e->getMessage()])->withInput();
+            return redirect()->to($request->administrativeUrl(), 303)->withErrors(['code' => $e->getMessage()])->withInput();
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException|\DomainException $e) {
-            return back()->withErrors(['general' => 'Niveau introuvable.'])->withInput();
+            return redirect()->to($request->administrativeUrl(), 303)->withErrors(['general' => 'Niveau introuvable.'])->withInput();
         } catch (\Throwable $e) {
             Log::error('Erreur mise à jour niveau:', [
                 'id'      => $id,
                 'message' => $e->getMessage(),
                 'trace'   => $e->getTraceAsString()
             ]);
-            return back()->withErrors(['general' => 'Une erreur est survenue lors de la mise à jour.'])->withInput();
+            return redirect()->to($request->administrativeUrl(), 303)->withErrors(['general' => 'Une erreur est survenue lors de la mise à jour.'])->withInput();
         }
     }
 
 
-    public function destroy(int $id, DeleteLevel $deleteLevel)
+    public function destroy(Request $request, int $id, DeleteLevel $deleteLevel)
     {
-        \App\Models\Level::findOrFail($id);
+        Gate::authorize('manage', AcademicProgram::class);
+        $level = \App\Models\Level::findOrFail($id);
+        abort_unless(TeachingScope::allows($request->user(), (int) $level->faculty_id), 403);
         if (\Illuminate\Support\Facades\DB::table('enrollments')->where('level_id', $id)->exists()) {
             return back()->withErrors(['general' => 'Ce niveau est lié à des inscriptions et ne peut pas être supprimé.']);
         }

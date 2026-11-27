@@ -40,7 +40,7 @@ type Props = {
         promotion?: number;
         group?: number;
     };
-    enrollmentPolicy: { automatic: boolean; firstInstallment: boolean };
+    enrollmentPolicy: { automatic: boolean; firstInstallment: boolean; activationPercentage?: number | null };
     statuses: string[];
     canClose: boolean;
     openRequests: { id: number; subject: string; category: string }[];
@@ -339,6 +339,7 @@ export default function EnrollmentManagement(props: Props) {
                             <TransitionForm
                                 key={`transition-${props.selected.id}-${props.selected.context_token}`}
                                 entry={props.selected}
+                                filters={props.filters}
                                 transitions={props.transitions}
                                 groups={props.groups}
                                 openRequests={props.openRequests}
@@ -387,12 +388,14 @@ export default function EnrollmentManagement(props: Props) {
                     <summary>Conditions institutionnelles de confirmation</summary>
                     <p>
                         {props.enrollmentPolicy.firstInstallment
-                            ? 'La première tranche doit être couverte selon les écritures et aides du module Finance.'
+                            ? props.enrollmentPolicy.activationPercentage != null
+                                ? `Le seuil initial est de ${props.enrollmentPolicy.activationPercentage} % de la première tranche, après les aides approuvées, selon les versements validés et affectés dans Finance. La dette restante est conservée.`
+                                : 'Le service financier doit vérifier le seuil initial applicable à la première tranche.'
                             : 'La confirmation administrative est indépendante du paiement initial.'}
                     </p>
                     <p>
                         {props.enrollmentPolicy.automatic && props.enrollmentPolicy.firstInstallment
-                            ? 'Une inscription en attente peut être confirmée automatiquement lorsque les conditions financières sont remplies.'
+                            ? 'La vérification financière confirme automatiquement les inscriptions admissibles en attente. Aucune confirmation initiale manuelle supplémentaire n’est requise.'
                             : 'La confirmation exige une décision du service des inscriptions.'}
                     </p>
                 </details>
@@ -402,6 +405,7 @@ export default function EnrollmentManagement(props: Props) {
 }
 function TransitionForm({
     entry,
+    filters,
     transitions,
     groups,
     departments,
@@ -409,6 +413,7 @@ function TransitionForm({
 }: {
     entry: Entry;
     transitions: string[];
+    filters: Props['filters'];
     groups: Props['groups'];
     departments: Props['departments'];
     openRequests: Props['openRequests'];
@@ -430,6 +435,7 @@ function TransitionForm({
             className="portal-form"
             onSubmit={(event) => {
                 event.preventDefault();
+                if (form.processing) return;
                 form.transform((data) => ({
                     ...data,
                     class_id: data.class_id ? Number(data.class_id) : null,
@@ -437,9 +443,12 @@ function TransitionForm({
                     ends_at: data.ends_at || null,
                     service_request_id: data.service_request_id || null,
                 }));
-                form.post(route('dashboard.admin.student-academic.transition', entry.id), {
+                form.post(route('dashboard.admin.student-academic.transition', { ...filters, academic: entry.id }), {
                     preserveScroll: true,
-                    onSuccess: () => {
+                    onSuccess: (page) => {
+                        const selected = page.props.selected as Entry | null | undefined;
+                        if (page.component !== 'dashboard/studentAcademic/EnrollmentManagement' || selected?.id !== entry.id
+                            || typeof page.flash?.dashboardAction !== 'string') return;
                         form.reset('reason', 'service_request_id', 'student_response');
                         form.setData('operation_key', crypto.randomUUID());
                     },
@@ -529,6 +538,7 @@ function TransferForm({ entry, versions, openRequests }: { entry: Entry; version
             className="portal-form"
             onSubmit={(event) => {
                 event.preventDefault();
+                if (form.processing) return;
                 form.post(route('dashboard.admin.student-academic.transfer', entry.id));
             }}
         >

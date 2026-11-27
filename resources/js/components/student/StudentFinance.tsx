@@ -1,5 +1,7 @@
 import Pagination from '@/components/admin/Pagination';
+import PaymentProofHistory, { paymentProofStatus, proofPaymentLabel, proofPaymentStatus } from '@/components/student/PaymentProofHistory';
 import { formatDate } from '@/lib/studentEnrollment';
+import { defaultUploadLimits, documentAccept, proofUploadError, proofUploadHelp } from '@/lib/uploadLimits';
 import { Link, useForm } from '@inertiajs/react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
@@ -23,6 +25,7 @@ import {
 } from 'lucide-react';
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import '../../../css/student-finance.css';
+import FirstInstallmentDetails, { EnrollmentActivationStatus } from './FirstInstallmentDetails';
 import { studentHref } from './navigation';
 import {
     labels,
@@ -56,9 +59,9 @@ const paymentStates: Record<string, [string, string]> = {
     cancelled: ['Annulé', 'danger'],
     refunded: ['Remboursé', 'neutral'],
 };
-const proofStates: Record<StudentPaymentProofs['submissions'][number]['status'], [string, string]> = {
+const proofStates: Record<ReturnType<typeof paymentProofStatus>, [string, string]> = {
     pending: ['En vérification', 'warning'],
-    confirmed: ['Confirmé', 'success'],
+    accepted: ['Accepté', 'success'],
     rejected: ['Refusé', 'danger'],
 };
 const methods: Record<string, string> = {
@@ -363,6 +366,32 @@ function coveredAmount(balance: Balance) {
     return Math.max(0, balance.due_cents - balance.balance_cents);
 }
 
+function EnrollmentPaymentSummary({ props }: { props: PortalProps }) {
+    const installment = props.first_installment;
+    if (!installment) return null;
+
+    const { enrollment_status: status } = props.academic;
+    const statusLabel = status === 'pending_confirmation' ? 'en attente de confirmation' : (labels[status] ?? status).toLowerCase();
+    const proofUnderReview = props.payment_proofs?.submissions.some((submission) => submission.status === 'pending');
+
+    return (
+        <section id="finance-first-installment" className="sf-panel scroll-mt-24" aria-label="Première tranche et inscription">
+            <PanelHeading title="Première tranche des frais académiques" description={`Inscription ${statusLabel}`} icon={Wallet} />
+            <EnrollmentActivationStatus installment={installment} status={status} admitted={props.academic.application_status === 'validated'} />
+            <FirstInstallmentDetails installment={installment} />
+            {proofUnderReview && <p>Un justificatif de versement est en cours de vérification par la comptabilité.</p>}
+            {status === 'pending_confirmation' && !installment.activation?.automatic && installment.status === 'covered' && (
+                <p>La première tranche est couverte. Le service des inscriptions doit encore confirmer votre inscription.</p>
+            )}
+            {props.first_installment_review_required && (
+                <p className="portal-alert" role="status">
+                    La couverture de la première tranche doit être réexaminée. Contactez le service financier pour connaître la suite.
+                </p>
+            )}
+        </section>
+    );
+}
+
 function AnnualFees({ props, feesUrl }: { props: PortalProps; feesUrl: string }) {
     const { academic, balance, finance_details: details, finance_schedule: schedule = [] } = props;
     const obligations = details?.obligations ?? [];
@@ -425,7 +454,8 @@ function AnnualFees({ props, feesUrl }: { props: PortalProps; feesUrl: string })
                     </dl>
                 </section>
             </div>
-            {balance.assessed && !obligations.some((line) => line.kind === 'tuition') && (
+            <EnrollmentPaymentSummary props={props} />
+            {!props.first_installment && balance.assessed && !obligations.some((line) => line.kind === 'tuition') && (
                 <div className="sf-notices">
                     <p>
                         <CircleAlert size={18} aria-hidden="true" />
@@ -448,23 +478,45 @@ function AnnualFees({ props, feesUrl }: { props: PortalProps; feesUrl: string })
     );
 }
 
-function ProofForm({ proofs, currency, submitUrl }: { proofs: StudentPaymentProofs; currency: string; submitUrl: string }) {
+function ProofForm({ proofs, currency, submitUrl, academicId }: { proofs: StudentPaymentProofs; currency: string; submitUrl: string; academicId: number }) {
     const defaultKind = proofs.kinds.find((kind) => kind.id === proofs.selected_kind)?.id ?? (proofs.kinds.length === 1 ? proofs.kinds[0].id : '');
     const form = useForm({ kind: defaultKind, amount: '', method: '', reference: '', proof: null as File | null });
     const file = useRef<HTMLInputElement>(null);
-    const [sent, setSent] = useState(false);
-    const size = (proofs.max_kb / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+    const [sent, setSent] = useState<string | null>(null);
+    const [responseError, setResponseError] = useState<string | null>(null);
+    const limits = { document_kb: proofs.max_kb, image_kb: Math.min(proofs.max_kb, defaultUploadLimits.image_kb) };
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (form.processing) return;
-        setSent(false);
+        setSent(null);
+        setResponseError(null);
+        const error = form.data.proof && proofUploadError(form.data.proof, limits);
+        if (error) {
+            form.setError('proof', error);
+            return;
+        }
         form.post(submitUrl, {
             forceFormData: true,
             preserveScroll: true,
-            onSuccess: () => {
+            onSuccess: (page) => {
+                const feedback = page.flash?.studentPaymentProof as { accountId: number; message: string } | undefined;
+                const destination = new URL(page.url, window.location.href);
+                const portal = new URL(route('dashboard.student.index', {}, false), window.location.href);
+                if (
+                    page.component !== 'dashboard/student/Portal'
+                    || destination.origin !== portal.origin
+                    || destination.pathname !== portal.pathname
+                    || destination.searchParams.get('section') !== 'fees'
+                    || destination.searchParams.get('academic') !== String(academicId)
+                    || feedback?.accountId !== academicId
+                    || !feedback.message?.trim()
+                ) {
+                    setResponseError('Le dépôt n’a pas été confirmé. Vérifiez l’historique des justificatifs avant de réessayer.');
+                    return;
+                }
                 form.reset();
                 if (file.current) file.current.value = '';
-                setSent(true);
+                setSent(feedback.message);
             },
         });
     }
@@ -538,13 +590,17 @@ function ProofForm({ proofs, currency, submitUrl }: { proofs: StudentPaymentProo
                         </span>
                         <input
                             type="file"
-                            accept=".pdf,.jpg,.jpeg,.png,.webp"
+                            accept={documentAccept}
                             ref={file}
-                            onChange={(event) => form.setData('proof', event.target.files?.[0] ?? null)}
+                            onChange={(event) => {
+                                form.setData('proof', event.target.files?.[0] ?? null);
+                                form.clearErrors('proof');
+                                setSent(null);
+                            }}
                             aria-invalid={Boolean(form.errors.proof) || undefined}
                             required
                         />
-                        <small>PDF, JPG, PNG ou WebP · {size} Mo maximum</small>
+                        <small>{proofUploadHelp(limits)}</small>
                     </label>
                 </div>
                 {Object.values(form.errors).length > 0 && (
@@ -554,6 +610,7 @@ function ProofForm({ proofs, currency, submitUrl }: { proofs: StudentPaymentProo
                         ))}
                     </ul>
                 )}
+                {responseError && <p className="sf-proof-errors" role="alert">{responseError}</p>}
                 <button className="sf-proof-submit" type="submit">
                     {form.processing ? 'Envoi du justificatif…' : 'Envoyer le justificatif'}
                     <ArrowRight size={17} aria-hidden="true" />
@@ -561,14 +618,14 @@ function ProofForm({ proofs, currency, submitUrl }: { proofs: StudentPaymentProo
             </fieldset>
             {sent && (
                 <p className="sf-proof-success" role="status">
-                    Justificatif envoyé au service financier.
+                    {sent}
                 </p>
             )}
         </form>
     );
 }
 
-function PaymentProofs({ proofs, currency }: { proofs: StudentPaymentProofs; currency: string }) {
+function PaymentProofs({ proofs, currency, academicId }: { proofs: StudentPaymentProofs; currency: string; academicId: number }) {
     return (
         <section id="finance-payment-proofs" className="sf-panel sf-proof-panel" aria-label="Justificatifs de paiement">
             <PanelHeading
@@ -580,14 +637,16 @@ function PaymentProofs({ proofs, currency }: { proofs: StudentPaymentProofs; cur
                 }
                 icon={Upload}
             />
-            {proofs.submit_url && <ProofForm proofs={proofs} currency={currency} submitUrl={proofs.submit_url} />}
+            {proofs.submit_url && <ProofForm proofs={proofs} currency={currency} submitUrl={proofs.submit_url} academicId={academicId} />}
             {proofs.submissions.length > 0 && (
                 <div className="sf-proof-history">
                     <h3>Derniers justificatifs envoyés</h3>
                     <ul className="sf-list">
                         {proofs.submissions.map((submission) => {
-                            const state = proofStates[submission.status];
-                            const Icon = submission.status === 'confirmed' ? Check : submission.status === 'rejected' ? CircleAlert : Clock3;
+                            const proofStatus = paymentProofStatus(submission);
+                            const accountingStatus = proofPaymentStatus(submission);
+                            const state = proofStates[proofStatus];
+                            const Icon = proofStatus === 'accepted' ? Check : proofStatus === 'rejected' ? CircleAlert : Clock3;
                             return (
                                 <li key={submission.id} className="sf-line">
                                     <span className="sf-line-icon" data-tone={state[1]}>
@@ -599,11 +658,17 @@ function PaymentProofs({ proofs, currency }: { proofs: StudentPaymentProofs; cur
                                             Réf. {submission.reference} · {methods[submission.method] ?? submission.method}
                                         </small>
                                         <small>Envoyé le {formatDate(submission.submitted_at)}</small>
-                                        {submission.review_note && <small>Note du service financier · {submission.review_note}</small>}
+                                        {submission.review_note && proofStatus === 'rejected' && (
+                                            <small>Motif du refus · {submission.review_note}</small>
+                                        )}
+                                        <PaymentProofHistory proof={submission} />
                                     </div>
                                     <div className="sf-line-value">
                                         <strong>{money(submission.amount_cents, submission.currency)}</strong>
                                         <Status state={state} />
+                                        {accountingStatus && (
+                                            <Status state={[proofPaymentLabel(submission, accountingStatus), paymentStates[accountingStatus][1]]} />
+                                        )}
                                         {submission.download_url && (
                                             <a href={submission.download_url} aria-label={`Télécharger le justificatif ${submission.reference}`}>
                                                 <Download size={15} aria-hidden="true" /> Justificatif
@@ -681,7 +746,7 @@ export default function StudentFinance(props: PortalProps) {
     const percent = balance.due_cents > 0 ? (balance.balance_cents === 0 ? 100 : Math.min(99, Math.round((covered / balance.due_cents) * 100))) : 0;
     const progressVisible = balance.assessed && balance.due_cents > 0;
     const pending = balance.pending_cents > 0;
-    const tuitionUnbilled = balance.assessed && details && !details.obligations.some((line) => line.kind === 'tuition');
+    const tuitionUnbilled = !props.first_installment && balance.assessed && details && !details.obligations.some((line) => line.kind === 'tuition');
     const recent = details?.recent_payments ?? [];
     const hasReceipt = Boolean(details?.receipt_payments?.length);
     const actions = [
@@ -804,6 +869,7 @@ export default function StudentFinance(props: PortalProps) {
                     )}
                 </section>
             </div>
+            <EnrollmentPaymentSummary props={props} />
             {(tuitionUnbilled || pending || balance.credit_cents > 0 || balance.overdue_cents > 0) && (
                 <div className="sf-notices">
                     {tuitionUnbilled && (
@@ -854,7 +920,7 @@ export default function StudentFinance(props: PortalProps) {
                 ))}
             </nav>
             <InstallmentSchedule schedule={schedule} obligations={details?.obligations ?? []} currency={balance.currency} />
-            {hasProofPanel && <PaymentProofs key={academic.id} proofs={proofs} currency={balance.currency} />}
+            {hasProofPanel && <PaymentProofs key={academic.id} proofs={proofs} currency={balance.currency} academicId={academic.id} />}
             <div className="sf-detail-grid">
                 <section className="sf-panel sf-activity" aria-label="Derniers paiements">
                     <PanelHeading title="Derniers paiements" icon={ReceiptText} />

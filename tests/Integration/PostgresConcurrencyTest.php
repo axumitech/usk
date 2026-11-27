@@ -13,6 +13,7 @@ use App\Models\Student\AcademicAudit;
 use App\Models\Student\StudentPayment;
 use App\Models\Student\StudentProfile;
 use App\Models\User;
+use App\Notifications\AcademicEnrollmentChanged;
 use App\Modules\AcademicStructure\Application\Services\CurriculumService;
 use App\Modules\AcademicStructure\Application\Services\StructureService;
 use App\Modules\Student\Application\Services\StudentAppointmentBooking;
@@ -99,6 +100,48 @@ class PostgresConcurrencyTest extends TestCase
         $this->assertSame(10000, app(StudentFinanceService::class)->balance($entry)['paid_cents']);
     }
 
+    public function test_simultaneous_recording_and_distinct_reference_confirmation_share_the_financial_guards(): void
+    {
+        $student = $this->studentContext();
+        $actor = User::factory()->create()->assignRole(Role::findOrCreate('admin', 'web'));
+        $entry = $student->studentProfile->enrollments()->sole();
+        $entry->obligations()->create(['kind' => 'tuition', 'title' => 'Première tranche', 'installment' => 1, 'amount_cents' => 10000]);
+
+        $ids = $this->race('payment-record', $entry->id, $actor->id);
+        $first = $entry->payments()->sole();
+        $this->assertSame([$first->id, $first->id], $ids);
+        $this->assertSame(1, AcademicAudit::where('action', 'payment_recorded')->count());
+
+        $second = app(StudentFinanceService::class)->record($entry, $actor, [
+            'amount' => '30.00', 'method' => 'bank_transfer', 'reference' => 'RACE-ALT',
+        ]);
+        $results = $this->race('payment', $first->id, $actor->id, $second->id);
+        sort($results);
+
+        $this->assertSame(['confirmed', 'refused'], $results);
+        $this->assertSame(1, $entry->payments()->where('status', 'confirmed')->count());
+        $this->assertSame(3000, app(StudentFinanceService::class)->balance($entry)['paid_cents']);
+    }
+
+    public function test_automatic_and_manual_enrollment_confirmation_share_one_decision_and_notice(): void
+    {
+        $student = $this->studentContext();
+        $actor = User::factory()->create()->assignRole(Role::findOrCreate('admin', 'web'));
+        $entry = $student->studentProfile->enrollments()->sole();
+        $entry->update(['enrollment_status' => 'pending_confirmation']);
+        $entry->obligations()->create(['kind' => 'tuition', 'title' => 'Première tranche', 'installment' => 1, 'amount_cents' => 10000]);
+        $finance = app(StudentFinanceService::class);
+        config(['student.enrollment_auto_confirmation' => false]);
+        $payment = $finance->record($entry, $actor, ['amount' => '30', 'method' => 'bank_transfer', 'reference' => 'CONFIRMATION-RACE']);
+        $finance->transition($payment, $actor, 'confirmed', 'Versement validé avant le test concurrent.');
+
+        $this->assertSame(['confirmed', 'confirmed'], $this->race('enrollment-confirmation', $entry->id, $actor->id, -$entry->id));
+        $this->assertSame('confirmed', $entry->fresh()->enrollment_status);
+        $this->assertSame(7000, $finance->firstTuitionInstallment($entry->fresh())['remaining_cents']);
+        $this->assertSame(1, AcademicAudit::where('action', 'academic_enrollment_confirmed')->where('entity_id', $entry->id)->count());
+        $this->assertSame(1, $student->notifications()->where('type', AcademicEnrollmentChanged::class)->count());
+    }
+
     public function test_two_students_cannot_reserve_the_same_service_at_the_same_time(): void
     {
         $entry = $this->studentContext()->studentProfile->enrollments()->sole();
@@ -126,6 +169,17 @@ class PostgresConcurrencyTest extends TestCase
         $this->assertSame(['booked', 'refused'], $results);
         $this->assertDatabaseCount('student_appointment_reservations', 1);
         $this->assertDatabaseHas('student_appointment_reservations', ['service' => $service, 'starts_at' => $day->copy()->setTime(9, 0)->utc()]);
+    }
+
+    public function test_concurrent_partial_draft_saves_without_a_uuid_reuse_the_same_dossier(): void
+    {
+        $year = AcademicYear::create(['title' => 'Année de test', 'start_date' => '2026-10-01', 'end_date' => '2027-09-30', 'status' => 'open']);
+        $candidate = User::factory()->create();
+        $results = $this->race('admission-save', $year->id, $candidate->id);
+        $this->assertSame($results[0], $results[1]);
+        $this->assertDatabaseCount('enrollments', 1);
+        $this->assertSame(Enrollment::sole()->uuid, $results[0]);
+        $this->assertNull(Enrollment::sole()->level_id);
     }
 
     public function test_concurrent_admission_submissions_and_conflicting_decisions_have_one_effect(): void

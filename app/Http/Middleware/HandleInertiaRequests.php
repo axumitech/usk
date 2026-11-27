@@ -6,7 +6,7 @@ use App\Modules\Site\Application\UseCases\GetSiteInfo;
 use App\Modules\Student\Application\Services\StudentNotifications;
 use App\Modules\Teaching\Application\Services\LearningAccess;
 use App\Notifications\AcademicScheduleNotice;
-use App\Notifications\EnrollmentDocumentReplacement;
+use App\Support\DocumentUploadLimit;
 use Closure;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
@@ -72,6 +72,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'flash' => fn () => ['success' => $request->session()->get('success')],
+            ...($request->is('app/dashboard', 'app/dashboard/*') ? ['uploadLimits' => fn () => DocumentUploadLimit::forForms()] : []),
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
                 'user' => $request->user() ? [
@@ -81,6 +82,8 @@ class HandleInertiaRequests extends Middleware
                     'post_name' => $request->user()->post_name,
                     'email' => $request->user()->email,
                     'roles' => $request->user()->getRoleNames(),
+                    'administration' => $request->user()->hasRole('admin'),
+                    'delegatedAreas' => $request->user()->delegatedAreas(),
                     'permissions' => $request->user()->getAllPermissions()->pluck('name'),
                     'hasAcademicFacultyScope' => $request->user()->hasRole('admin') && $request->user()->academicFaculties()->exists(),
                 ] : null,
@@ -104,14 +107,14 @@ class HandleInertiaRequests extends Middleware
                 if (! $request->user()?->hasRole('admin') || ! $request->user()->can('manage academic access')) {
                     return null;
                 }
-                $query = $request->user()->notifications()->whereIn('type', [\App\Notifications\EnrollmentDocumentReplacement::class, \App\Notifications\AcademicScheduleNotice::class]);
+                $query = app(StudentNotifications::class)->forAdmissionsStaff($request->user());
 
                 return [
                     'unread_count' => (clone $query)->whereNull('read_at')->count(),
                     'items' => $query->orderByRaw('read_at IS NOT NULL')->latest()->limit(15)->get()->map(fn ($notice) => [
                         'id' => $notice->id, 'reference' => $notice->data['reference'], 'student_name' => $notice->data['student_name'] ?? null,
                         'filename' => $notice->data['filename'] ?? '', 'version' => $notice->data['version'] ?? null,
-                        'kind' => $notice->type === \App\Notifications\AcademicScheduleNotice::class ? 'schedule' : 'document', 'status' => $notice->data['status'] ?? null,
+                        'kind' => $notice->type === AcademicScheduleNotice::class ? 'schedule' : 'document', 'status' => $notice->data['status'] ?? null,
                         'created_at' => $notice->created_at->toISOString(), 'read_at' => $notice->read_at?->toISOString(),
                         'open_url' => route('dashboard.admin.notifications.open', $notice->id),
                     ]),
@@ -120,7 +123,7 @@ class HandleInertiaRequests extends Middleware
             'studentNotifications' => function () use ($request) {
                 $user = $request->user();
 
-                return $user && ! $request->is('app/dashboard/teacher', 'app/dashboard/teacher/*')
+                return $user && ! $user->hasRole('super-admin') && ! $request->is('app/dashboard/teacher', 'app/dashboard/teacher/*')
                     ? app(StudentNotifications::class)->summary($user)
                     : null;
             },

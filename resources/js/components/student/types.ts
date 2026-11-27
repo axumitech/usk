@@ -9,6 +9,8 @@ export type Academic = {
     faculty: string;
     level: string;
     year: string;
+    program?: string | null;
+    promotion?: string | null;
     group: string | null;
     application_status: string;
     student_status: string;
@@ -29,6 +31,25 @@ export type Balance = {
     overdue_cents: number;
     credit_cents: number;
     financial_clearance_status: string;
+};
+export type FirstInstallment = {
+    status: 'absent' | 'invalid' | 'due' | 'covered';
+    currency: string;
+    amount_cents: number | null;
+    paid_cents: number | null;
+    waived_cents: number | null;
+    remaining_cents: number | null;
+    due_at?: string | null;
+    activation?: {
+        automatic: boolean;
+        percentage: number | null;
+        base_cents: number | null;
+        required_cents: number | null;
+        remaining_cents: number | null;
+        eligible: boolean;
+        blocker: string | null;
+        action_required?: string | null;
+    } | null;
 };
 export type AssessmentActivity = {
     category: string;
@@ -157,24 +178,36 @@ export type StudentPayment = {
     refunded_cents?: number;
     receipt_url: string | null;
 };
+export type PaymentProofStatus = 'pending' | 'accepted' | 'rejected';
+export type ProofPaymentStatus = 'pending' | 'confirmed' | 'cancelled' | 'refunded';
+export type PaymentProofEvent = {
+    event:
+        'proof_submitted' | 'proof_accepted' | 'proof_rejected' | 'payment_recorded' | 'payment_confirmed' | 'payment_cancelled' | 'refund_executed';
+    at: string | null;
+    amount_cents?: number;
+};
+export type StudentPaymentProof = {
+    id: number;
+    kind_label: string;
+    amount_cents: number;
+    currency: string;
+    method: string;
+    reference: string;
+    status: PaymentProofStatus | 'confirmed';
+    proof_status?: PaymentProofStatus;
+    payment_status?: ProofPaymentStatus | null;
+    history?: PaymentProofEvent[];
+    submitted_at: string;
+    review_note: string | null;
+    download_url: string | null;
+};
 export type StudentPaymentProofs = {
     submit_url: string | null;
     max_kb: number;
     methods: string[];
     kinds: { id: string; label: string; balance_cents?: number; overdue_cents?: number; currency?: string }[];
     selected_kind?: string | null;
-    submissions: {
-        id: number;
-        kind_label: string;
-        amount_cents: number;
-        currency: string;
-        method: string;
-        reference: string;
-        status: 'pending' | 'confirmed' | 'rejected';
-        submitted_at: string;
-        review_note: string | null;
-        download_url: string | null;
-    }[];
+    submissions: StudentPaymentProof[];
 };
 export type Session = {
     id: number;
@@ -210,6 +243,8 @@ export type PortalProps = {
     profile_edit_field?: string | null;
     profile_completion?: StudentProfileCompletion | null;
     finance_schedule?: FinanceDueLine[];
+    first_installment?: FirstInstallment | null;
+    first_installment_review_required?: boolean;
     finance_details?: {
         obligations: FinanceObligation[];
         kinds?: Record<string, Balance>;
@@ -231,6 +266,7 @@ export type PortalProps = {
     } | null;
     lifecycle?: { reference: string; kind: string; status: string; decided_at: string }[];
     course_credits?: { earned: number | null; remaining: number | null; compensated: number | null; planned: number | null } | null;
+    pedagogical_registration_pending?: { id: number; title: string }[];
     progression_credits?: { earned: number; remaining: number; reference: string } | null;
     progression: {
         id: number;

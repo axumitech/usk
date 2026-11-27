@@ -2,8 +2,11 @@ import AdminModal from '@/components/admin/AdminModal';
 import FeedbackToast from '@/components/admin/FeedbackToast';
 import Pagination from '@/components/admin/Pagination';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
-import { labels, money } from '@/components/student/types';
-import { Head, Link, useForm } from '@inertiajs/react';
+import FirstInstallmentDetails, { EnrollmentActivationStatus } from '@/components/student/FirstInstallmentDetails';
+import PaymentProofHistory, { paymentProofStatus, proofPaymentLabel, proofPaymentStatus } from '@/components/student/PaymentProofHistory';
+import { labels, money, type FirstInstallment, type StudentPaymentProof } from '@/components/student/types';
+import type { Page } from '@inertiajs/core';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, CalendarDays, ClipboardCheck, Download, FileCheck2, Landmark, ShieldCheck, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import '../../../../css/dashboard/finance-account.css';
@@ -21,6 +24,7 @@ type Payment = {
     confirmed_at: string | null;
     recorded_at: string | null;
     can_confirm: boolean;
+    requires_distinct_receipt_verification?: boolean;
     note: string | null;
 };
 type Tariff = {
@@ -41,20 +45,13 @@ type Refund = {
     execution_reference: string | null;
     executed_at: string | null;
 };
-type PaymentProof = {
-    id: number;
-    kind_label: string;
-    amount_cents: number;
-    currency: string;
-    method: string;
-    reference: string;
-    status: 'pending' | 'confirmed' | 'rejected';
-    submitted_at: string;
-    review_note: string | null;
-    download_url: string | null;
+type PaymentProof = StudentPaymentProof & {
     review_url: string | null;
     payment_id: number | null;
+    decision_reason?: string | null;
+    requires_distinct_receipt_verification?: boolean;
 };
+type FinancePaymentFlash = { accountId: number; message: string };
 type Paginated<T> = { data: T[]; links: { url: string | null; label: string; active: boolean }[]; total?: number };
 type Props = {
     selected: Entry;
@@ -62,9 +59,17 @@ type Props = {
     filters: { academic?: number; [key: string]: string | number | boolean | undefined };
     accountBackUrl: string;
     accountBackLabel: string;
-    enrollmentConfirmation: { status: string; canConfirm: boolean; blocker: string | null; context: string };
+    enrollmentConfirmation: {
+        status: string;
+        canConfirm: boolean;
+        blocker: string | null;
+        context: string;
+        first_installment?: FirstInstallment | null;
+        first_installment_review_required?: boolean;
+    };
     pendingPaymentCount: number;
     paymentProofs?: PaymentProof[];
+    paymentProofReviewReasons?: Record<'approve' | 'reject', Record<string, string>>;
     dualControl: boolean;
     methods: string[];
     obligations: { id: number; title: string; kind: string; amount_cents: number; due_at: string | null }[];
@@ -81,15 +86,38 @@ type Props = {
     refunds: Paginated<Refund> | null;
     tariffs: Paginated<Tariff>;
 };
-const reason: Field = { name: 'reason', label: 'Justification', required: true, type: 'textarea' };
+const reason: Field = { name: 'reason', label: 'Justification', required: true, type: 'textarea', minLength: 10, help: 'Au moins 10 caractères.' };
 const tariffCategory = (category: string) => ({ national: 'Étudiants nationaux', foreign: 'Étudiants étrangers' })[category] ?? category;
 const paymentMethod = (value: string) => ({ cash: 'Espèces', bank_transfer: 'Virement bancaire', other: 'Autre' })[value] ?? value;
 const paymentDate = new Intl.DateTimeFormat('fr-CD', { dateStyle: 'medium', timeZone: 'Africa/Kinshasa' });
-const proofStatuses: Record<PaymentProof['status'], string> = {
+const proofStatuses: Record<ReturnType<typeof paymentProofStatus>, string> = {
     pending: 'En vérification',
-    confirmed: 'Versement confirmé',
+    accepted: 'Justificatif accepté',
     rejected: 'Justificatif refusé',
 };
+const financeReturnFields = new Set([
+    'q',
+    'year',
+    'faculty',
+    'program',
+    'level',
+    'from_confirmations',
+    'confirmation_q',
+    'confirmation_page',
+    'from_proofs',
+    'page',
+    'payments_page',
+    'refunds_page',
+    'adjustments_page',
+]);
+const distinctReceiptField = (applicable = false): Field => ({
+    name: 'distinct_receipt_verified',
+    type: 'checkbox',
+    label: 'J’ai vérifié qu’il s’agit d’un reçu distinct',
+    help: 'Un autre versement confirmé présente les mêmes caractéristiques. Comparez les reçus avant de poursuivre.',
+    required: true,
+    visibleFor: (_values, errors) => applicable || Boolean(errors.distinct_receipt_verified),
+});
 const statusLabel = (value: string) =>
     labels[value] ||
     ({
@@ -109,10 +137,31 @@ export default function FinanceAccount(props: Props) {
     const [spec, setSpec] = useState<FormSpec | null>(null);
     const [allocating, setAllocating] = useState<Payment | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
+    const [dismissedPaymentFlash, setDismissedPaymentFlash] = useState<FinancePaymentFlash | null>(null);
+    const page = usePage<{ auth?: { user?: { delegatedAreas?: string[] | null } } }>();
+    const paymentFlash = page.flash?.financePayment as FinancePaymentFlash | undefined;
+    const delegatedAreas = page.props?.auth?.user?.delegatedAreas;
+    const feedback = paymentFlash?.accountId === props.selected.id && paymentFlash !== dismissedPaymentFlash ? paymentFlash.message : notice;
     const enrollment = props.enrollmentConfirmation;
+    const pendingEnrollment = enrollment.status === 'pending_confirmation';
     const feeLabel = (kind: string) => props.statement.kind_titles[kind] ?? kind.replaceAll('_', ' ');
     const activeTariffs = props.tariffs.data.filter((tariff) => tariff.status === 'active');
     const paymentProofs = props.paymentProofs ?? [];
+    const financeReturn = {
+        ...Object.fromEntries(Object.entries(props.filters).filter(([key, value]) => financeReturnFields.has(key) && value !== undefined)),
+        finance_return: true,
+    };
+    const acceptsAccountResponse = (page: Page) => {
+        if (page.component !== 'dashboard/finance/Index' || (page.props.selected as Entry | null)?.id !== props.selected.id) {
+            return false;
+        }
+
+        const expected = new URL(route('dashboard.admin.finance.index', {}, false), window.location.href);
+        const actual = new URL(page.url, window.location.href);
+
+        return actual.origin === expected.origin && actual.pathname === expected.pathname
+            && actual.searchParams.get('academic') === String(props.selected.id);
+    };
     const paymentsLabel = props.pendingPaymentCount > 0 ? `À vérifier (${props.pendingPaymentCount})` : 'Voir les versements';
     const paymentsPageUrl = props.payments && props.payments.current_page > 1 ? props.payments.first_page_url + '#paiements' : null;
     const show = (
@@ -121,7 +170,16 @@ export default function FinanceAccount(props: Props) {
         fields: Field[],
         values: FormSpec['values'] = {},
         description = 'Les valeurs officielles sont contrôlées côté serveur et l’opération est auditée.',
-    ) => setSpec({ title, action, fields, values, description, submitLabel: 'Enregistrer après contrôle' });
+    ) => setSpec({
+        title,
+        action,
+        fields,
+        values: { ...financeReturn, ...values },
+        description,
+        submitLabel: 'Enregistrer après contrôle',
+        requireSuccessFlash: true,
+        acceptsResponse: acceptsAccountResponse,
+    });
     const feeKinds = [...new Set(props.obligations.map(({ kind }) => kind))].filter((kind) => kind !== 'unallocated');
     const paymentFeeOptions = feeKinds.map((kind) => {
         const balance = props.statement.kinds[kind];
@@ -162,6 +220,9 @@ export default function FinanceAccount(props: Props) {
             description: `${props.selected.name} · ${props.selected.year} · ${props.statement.balance.currency}. Le solde est mis à jour après confirmation.`,
             action: route('dashboard.admin.student-academic.payments', props.selected.id),
             submitLabel: 'Enregistrer le versement',
+            requireSuccessFlash: true,
+            acceptsResponse: acceptsAccountResponse,
+            values: { ...financeReturn, operation_id: crypto.randomUUID() },
             fields: [
                 {
                     name: 'kind',
@@ -199,19 +260,27 @@ export default function FinanceAccount(props: Props) {
             description: `${props.selected.name} · ${props.selected.year}`,
             action: route('dashboard.admin.finance.confirmations.store', { ...props.filters, academic: props.selected.id }),
             submitLabel: 'Confirmer l’inscription',
+            requireSuccessFlash: true,
+            acceptsResponse: acceptsAccountResponse,
             fields: [{ ...reason, label: 'Motif de confirmation' }],
             values: { return_to_account: true, operation_key: crypto.randomUUID(), expected_context: enrollment.context },
         });
     }
 
-    function confirmPayment(payment: Payment) {
+    function updatePaymentStatus(payment: Payment, status: 'confirmed' | 'cancelled') {
+        const title = status === 'confirmed' ? 'Confirmer le versement' : 'Annuler l’écriture comptable';
         setSpec({
-            title: 'Confirmer le versement',
+            title,
             description: `${props.selected.name} · ${feeLabel(payment.kind)} · ${money(payment.amount_cents, payment.currency)} · ${payment.reference} · ${paymentMethod(payment.method)}`,
             action: route('dashboard.admin.student-academic.payments.status', payment.id),
-            submitLabel: 'Confirmer le versement',
-            fields: [{ ...reason, label: 'Motif après contrôle de la réception du versement' }],
-            values: { status: 'confirmed' },
+            submitLabel: title,
+            fields: [
+                { ...reason, label: status === 'confirmed' ? 'Motif après contrôle de la réception du versement' : 'Motif de l’annulation' },
+                ...(status === 'confirmed' ? [distinctReceiptField(payment.requires_distinct_receipt_verification)] : []),
+            ],
+            values: { ...financeReturn, status },
+            requireSuccessFlash: true,
+            acceptsResponse: acceptsAccountResponse,
         });
     }
 
@@ -219,19 +288,34 @@ export default function FinanceAccount(props: Props) {
         if (!proof.review_url) return;
 
         const title = decision === 'approve' ? 'Valider le justificatif' : 'Refuser le justificatif';
+        const reasons = props.paymentProofReviewReasons?.[decision] ?? {};
         setSpec({
             title,
             description: `${props.selected.name} · ${proof.kind_label} · ${money(proof.amount_cents, proof.currency)} · ${proof.reference}`,
             action: proof.review_url,
             submitLabel: title,
+            requireSuccessFlash: true,
+            acceptsResponse: acceptsAccountResponse,
             fields: [
                 {
-                    ...reason,
+                    name: 'reason_code',
                     label: decision === 'approve' ? 'Motif après vérification du versement reçu' : 'Motif du refus communiqué à l’étudiant',
+                    type: 'select',
+                    required: true,
+                    options: Object.entries(reasons).map(([value, label]) => ({ value, label })),
+                    clears: 'reason',
+                },
+                {
+                    ...reason,
+                    label: 'Précisez le motif',
+                    visibleFor: (values) => values.reason_code === 'other',
+                    minLength: 10,
+                    maxLength: 1000,
                     help: 'Entre 10 et 1 000 caractères.',
                 },
+                ...(decision === 'approve' ? [distinctReceiptField(proof.requires_distinct_receipt_verification)] : []),
             ],
-            values: { decision },
+            values: { ...financeReturn, decision },
         });
     }
 
@@ -254,7 +338,15 @@ export default function FinanceAccount(props: Props) {
     return (
         <Dashboard hideAppsNavigation>
             <Head title={`Compte financier · ${props.selected.name}`} />
-            {notice && <FeedbackToast feedback={{ id: 0, message: notice, tone: 'success' }} onDismiss={() => setNotice(null)} />}
+            {feedback && (
+                <FeedbackToast
+                    feedback={{ id: 0, message: feedback, tone: 'success' }}
+                    onDismiss={() => {
+                        setDismissedPaymentFlash(paymentFlash ?? null);
+                        setNotice(null);
+                    }}
+                />
+            )}
             {spec && (
                 <AcademicForm
                     spec={spec}
@@ -265,7 +357,19 @@ export default function FinanceAccount(props: Props) {
                     }}
                 />
             )}
-            {allocating && <Allocation payment={allocating} obligations={props.obligations} close={() => setAllocating(null)} />}
+            {allocating && (
+                <Allocation
+                    payment={allocating}
+                    obligations={props.obligations}
+                    returnContext={financeReturn}
+                    acceptsResponse={acceptsAccountResponse}
+                    close={() => setAllocating(null)}
+                    onSuccess={(message) => {
+                        setAllocating(null);
+                        setNotice(message);
+                    }}
+                />
+            )}
             <div className="student-portal academic-administration finance-workspace finance-account-workspace">
                 <Link
                     className="finance-focused-back"
@@ -330,25 +434,49 @@ export default function FinanceAccount(props: Props) {
                     </div>
                 )}
                 {paymentProofs.length > 0 && <AccountPaymentProofs proofs={paymentProofs} onReview={reviewProof} paymentsPageUrl={paymentsPageUrl} />}
-                {enrollment.status === 'pending_confirmation' && (
+                {(pendingEnrollment || enrollment.first_installment) && (
                     <section
                         className="portal-panel finance-operational-panel finance-enrollment-decision"
                         aria-labelledby="finance-confirmation-title"
                     >
-                        <div>
-                            <h2 id="finance-confirmation-title">Confirmation de l’inscription</h2>
-                            <p>
-                                {enrollment.blocker ??
-                                    (enrollment.canConfirm
-                                        ? 'Le dossier est prêt à être confirmé.'
-                                        : 'Seul un agent habilité à gérer les inscriptions peut confirmer ce dossier.')}
-                            </p>
+                        <div className="grow">
+                            <h2 id="finance-confirmation-title">
+                                {pendingEnrollment
+                                    ? enrollment.first_installment?.activation?.automatic
+                                        ? 'Activation automatique de l’inscription'
+                                        : 'Confirmation de l’inscription'
+                                    : 'Suivi de l’inscription'}
+                            </h2>
+                            {enrollment.first_installment?.activation?.automatic && (pendingEnrollment || enrollment.status === 'confirmed') ? (
+                                <EnrollmentActivationStatus installment={enrollment.first_installment} status={enrollment.status} />
+                            ) : (
+                                <p>
+                                    {pendingEnrollment
+                                        ? (enrollment.blocker ??
+                                          (enrollment.canConfirm
+                                              ? 'Le dossier est prêt à être confirmé.'
+                                              : 'Seul un agent habilité à gérer les inscriptions peut confirmer ce dossier.'))
+                                        : `Inscription ${(labels[enrollment.status] ?? enrollment.status).toLowerCase()}`}
+                                </p>
+                            )}
+                            {enrollment.first_installment && (
+                                <div className="mt-3">
+                                    <h3 className="mb-2 font-semibold">Première tranche des frais académiques</h3>
+                                    <FirstInstallmentDetails installment={enrollment.first_installment} />
+                                </div>
+                            )}
+                            {enrollment.first_installment_review_required && (
+                                <p role="status">La couverture de la première tranche nécessite un réexamen administratif.</p>
+                            )}
                         </div>
-                        {enrollment.canConfirm && !enrollment.blocker && (
-                            <button type="button" className="portal-primary" onClick={confirmEnrollment}>
-                                <ClipboardCheck size={17} aria-hidden="true" /> Confirmer l’inscription
-                            </button>
-                        )}
+                        {pendingEnrollment &&
+                            !enrollment.first_installment?.activation?.automatic &&
+                            enrollment.canConfirm &&
+                            !enrollment.blocker && (
+                                <button type="button" className="portal-primary" onClick={confirmEnrollment}>
+                                    <ClipboardCheck size={17} aria-hidden="true" /> Confirmer l’inscription
+                                </button>
+                            )}
                     </section>
                 )}
                 <section
@@ -417,7 +545,11 @@ export default function FinanceAccount(props: Props) {
                                             <td>
                                                 <div className="finance-payment-actions">
                                                     {payment.can_confirm && (
-                                                        <button type="button" className="portal-primary" onClick={() => confirmPayment(payment)}>
+                                                        <button
+                                                            type="button"
+                                                            className="portal-primary"
+                                                            onClick={() => updatePaymentStatus(payment, 'confirmed')}
+                                                        >
                                                             Confirmer le versement
                                                         </button>
                                                     )}
@@ -445,15 +577,7 @@ export default function FinanceAccount(props: Props) {
                                                                 <button
                                                                     type="button"
                                                                     className="academic-link-button"
-                                                                    onClick={() =>
-                                                                        show(
-                                                                            'Annuler l’écriture comptable',
-                                                                            route('dashboard.admin.student-academic.payments.status', payment.id),
-                                                                            [reason],
-                                                                            { status: 'cancelled' },
-                                                                            `${payment.reference} · ${money(payment.amount_cents, payment.currency)}`,
-                                                                        )
-                                                                    }
+                                                                    onClick={() => updatePaymentStatus(payment, 'cancelled')}
                                                                 >
                                                                     Annuler l’écriture
                                                                 </button>
@@ -642,12 +766,11 @@ export default function FinanceAccount(props: Props) {
                     ))}
                     <Pagination value={props.refunds} preserveScroll preserveState />
                 </details>
-                <Link
-                    className="finance-account-link"
-                    href={route('dashboard.admin.student-academic.show', { academic: props.selected.id, section: 'Finances' })}
-                >
-                    Dossier étudiant 360° <ArrowRight size={15} aria-hidden="true" />
-                </Link>
+                {(!delegatedAreas || delegatedAreas.includes('student-academic')) && (
+                    <Link className="finance-account-link" href={route('dashboard.admin.student-academic.show', { academic: props.selected.id, section: 'Finances' })}>
+                        Dossier étudiant 360° <ArrowRight size={15} aria-hidden="true" />
+                    </Link>
+                )}
             </div>
         </Dashboard>
     );
@@ -673,7 +796,9 @@ function AccountPaymentProofs({
             </header>
             <ul className="finance-proof-list">
                 {proofs.map((proof) => {
-                    const awaitingConfirmation = proof.status === 'pending' && proof.payment_id !== null;
+                    const proofStatus = paymentProofStatus(proof);
+                    const accountingStatus = proofPaymentStatus(proof);
+                    const reviewNote = proof.decision_reason ?? proof.review_note;
 
                     return (
                         <li className="finance-proof-entry" id={`justificatif-${proof.id}`} key={proof.id}>
@@ -686,12 +811,18 @@ function AccountPaymentProofs({
                                 <p className="finance-proof-meta">
                                     Déposé le <time dateTime={proof.submitted_at}>{paymentDate.format(new Date(proof.submitted_at))}</time>
                                 </p>
-                                {proof.review_note && <p className="finance-proof-review-note">{proof.review_note}</p>}
+                                {reviewNote && <p className="finance-proof-review-note">{reviewNote}</p>}
+                                <PaymentProofHistory proof={proof} />
                             </div>
                             <div className="finance-proof-controls">
-                                <span className="finance-payment-status" data-status={proof.status}>
-                                    {awaitingConfirmation ? 'Versement à confirmer' : proofStatuses[proof.status]}
+                                <span className="finance-payment-status" data-status={proofStatus === 'accepted' ? 'confirmed' : proofStatus}>
+                                    {proofStatuses[proofStatus]}
                                 </span>
+                                {accountingStatus && (
+                                    <span className="finance-payment-status" data-status={accountingStatus}>
+                                        {proofPaymentLabel(proof, accountingStatus)}
+                                    </span>
+                                )}
                                 <div className="finance-proof-actions">
                                     {proof.download_url && (
                                         <a
@@ -722,7 +853,7 @@ function AccountPaymentProofs({
                                             </button>
                                         </>
                                     )}
-                                    {awaitingConfirmation &&
+                                    {accountingStatus === 'pending' &&
                                         (paymentsPageUrl ? (
                                             <Link className="finance-account-link" href={paymentsPageUrl}>
                                                 Voir les versements <ArrowRight size={15} aria-hidden="true" />
@@ -742,8 +873,23 @@ function AccountPaymentProofs({
     );
 }
 
-function Allocation({ payment, obligations, close }: { payment: Payment; obligations: Props['obligations']; close: () => void }) {
+function Allocation({
+    payment,
+    obligations,
+    returnContext,
+    acceptsResponse,
+    close,
+    onSuccess,
+}: {
+    payment: Payment;
+    obligations: Props['obligations'];
+    returnContext: Record<string, string | number | boolean | null>;
+    acceptsResponse: (page: Page) => boolean;
+    close: () => void;
+    onSuccess: (message: string) => void;
+}) {
     const form = useForm({ amounts: Object.fromEntries(obligations.map((o) => [String(o.id), ''])), reason: '' });
+    const [responseError, setResponseError] = useState<string | null>(null);
     return (
         <AdminModal
             title="Affecter le versement confirmé"
@@ -759,13 +905,26 @@ function Allocation({ payment, obligations, close }: { payment: Payment; obligat
                 className="portal-form"
                 onSubmit={(event) => {
                     event.preventDefault();
+                    if (form.processing) return;
+                    setResponseError(null);
                     form.transform((data) => ({
+                        ...returnContext,
                         reason: data.reason,
                         allocations: Object.entries(data.amounts)
                             .filter(([, amount]) => amount !== '')
                             .map(([id, amount]) => ({ obligation_id: Number(id), amount })),
                     }));
-                    form.post(route('dashboard.admin.finance.allocate', payment.id), { onSuccess: close, preserveScroll: true });
+                    form.post(route('dashboard.admin.finance.allocate', payment.id), {
+                        preserveScroll: true,
+                        onSuccess: (page) => {
+                            const message = (page.props.flash as { success?: string } | undefined)?.success;
+                            if (message && acceptsResponse(page)) {
+                                onSuccess(message);
+                            } else {
+                                setResponseError('L’affectation n’a pas été confirmée. Consultez le compte avant de réessayer.');
+                            }
+                        },
+                    });
                 }}
             >
                 {obligations.map((o) => (
@@ -782,6 +941,7 @@ function Allocation({ payment, obligations, close }: { payment: Payment; obligat
                     Justification
                     <textarea required minLength={10} value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)} />
                 </label>
+                {responseError && <p role="alert">{responseError}</p>}
             </form>
         </AdminModal>
     );

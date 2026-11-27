@@ -208,7 +208,20 @@ class AcademicTeachingTest extends TestCase
             'members' => [$manager->id, $secretary->id], 'reason' => self::REASON];
         $this->post($admin.'/rules/'.$rule->id.'/deliberations', $juryForm)->assertSessionHasErrors('rule');
         $this->post($admin.'/rules/'.$rule->id.'/approval', ['reason' => self::REASON])->assertForbidden();
-        $this->actingAs($publisher)->post($admin.'/rules/'.$rule->id.'/approval', ['reason' => self::REASON])->assertStatus(303);
+        $approval = $admin.'/rules/'.$rule->id.'/approval';
+        $ruleWorkspace = $admin.'?rule='.$rule->id;
+        $dean = User::factory()->create();
+        $dean->assignRole('dean');
+        $dean->academicFaculties()->attach($entry->level->faculty_id);
+        $this->actingAs($dean)->get($ruleWorkspace)->assertInertia(fn (Assert $page) => $page
+            ->where('rule.can_approve', true)->where('permissions.assessments', false));
+        $this->get('/app/dashboard/admin/assessments')->assertForbidden();
+        $this->actingAs($publisher)->from('/app/dashboard')->post($approval, [])->assertRedirect($ruleWorkspace)->assertSessionHasErrors('reason');
+        $this->get($ruleWorkspace)->assertInertia(fn (Assert $page) => $page
+            ->where('rule.can_approve', true)->where('permissions.assessments', true)
+            ->where('years.0.id', $version->academic_year_id)->where('years.0.title', $version->academicYear->title));
+        $this->from('/app/dashboard')->post($approval, ['reason' => self::REASON])->assertStatus(303)->assertRedirect($ruleWorkspace)
+            ->assertInertiaFlash('dashboardAction', 'Règlement de résultats approuvé.');
         $this->actingAs($manager)->post($admin.'/rules/'.$rule->id.'/deliberations', $juryForm)->assertStatus(303)->assertSessionHasNoErrors();
         $run = \App\Models\Student\AcademicDeliberation::sole();
         $result = $run->results()->sole();
@@ -224,24 +237,34 @@ class AcademicTeachingTest extends TestCase
             ->where('course_credits.planned', 500)->where('course_credits.earned', null)->where('course_credits.remaining', null));
         $this->get($pdf)->assertNotFound();
         $this->actingAs($manager);
-        $move('open', ['attendance' => [$manager->id]])->assertSessionHasErrors('attendance');
+        $runWorkspace = $admin.'?run='.$run->id;
+        $this->from('/app/dashboard');
+        $move('open', ['attendance' => [$manager->id]])->assertRedirect($runWorkspace)->assertSessionHasErrors('attendance');
         $move('open', ['attendance' => [$manager->id, $secretary->id]])->assertStatus(303)->assertSessionHasNoErrors();
         $move('approve')->assertSessionHasErrors('state');
         $this->post($admin.'/deliberations/'.$run->id.'/results/'.$result->id.'/decision', [
             'revision' => $run->fresh()->revision, 'decision' => 'verified', 'reason' => self::REASON,
-        ])->assertStatus(303)->assertSessionHasNoErrors();
+        ])->assertStatus(303)->assertRedirect($runWorkspace.'&result='.$result->id)->assertSessionHasNoErrors()
+            ->assertInertiaFlash('dashboardAction', 'Décision du jury enregistrée.');
         $move('approve')->assertStatus(303)->assertSessionHasNoErrors();
         $move('publish')->assertForbidden();
         $this->actingAs($publisher);
-        $move('publish', ['notify' => true])->assertStatus(303)->assertSessionHasNoErrors();
+        $move('publish', ['notify' => true])->assertStatus(303)->assertRedirect($runWorkspace)->assertSessionHasNoErrors()
+            ->assertInertiaFlash('dashboardAction', 'Résultats publiés.');
         $move('publish', ['revision' => 1, 'notify' => true])->assertStatus(303);
         $this->assertDatabaseCount('notifications', 1);
         $this->get($admin.'?run='.$run->id.'&result='.$result->id)->assertInertia(fn (Assert $page) => $page
-            ->component('dashboard/results/Administration')->where('run.state', 'published')->where('result.annual', '12.80'));
+            ->component('dashboard/results/Administration')->where('run.state', 'published')->where('run.publisher', $publisher->full_name)
+            ->where('rule.can_approve', false)->where('result.annual', '12.80'));
+        $this->get($admin.'?year='.$entry->academic_year_id.'&state=published')->assertInertia(fn (Assert $page) => $page
+            ->has('versions.data', 1)->has('rules.data', 1)->has('runs.data', 1)->where('runs.data.0.id', $run->id));
+        $this->get($admin.'?year=999999')->assertInertia(fn (Assert $page) => $page
+            ->has('versions.data', 0)->has('rules.data', 0)->has('runs.data', 0));
         $foreign = User::factory()->create();
         $foreign->assignRole('admin')->givePermissionTo('publish official results');
         $foreign->academicFaculties()->attach(DB::table('faculties')->insertGetId(['name' => 'Faculté externe', 'code' => 'EXT']));
         $this->actingAs($foreign)->get($admin.'/certified/'.$result->id)->assertForbidden();
+        $this->get($admin)->assertInertia(fn (Assert $page) => $page->has('years', 0)->has('runs.data', 0));
         $this->get($admin.'?run='.$run->id)->assertNotFound();
         $this->actingAs($publisher);
         $this->get($admin.'/certified/'.$result->id)->assertOk()->assertJsonPath('snapshot.annual', '12.80')
@@ -270,8 +293,16 @@ class AcademicTeachingTest extends TestCase
         $this->assertSame($result->id, $progression->academic_official_result_id);
         $this->assertNull($progression->target_enrollment_id);
 
-        $appealUrl = '/app/dashboard/student/results/official/'.$result->reference.'/appeal?academic='.$entry->id;
-        $this->post($appealUrl, ['target' => 'ec:'.$item->id, 'body' => 'Demande de vérification du report.'])->assertStatus(303)->assertSessionHasNoErrors();
+        $appealUrl = '/app/dashboard/student/results/official/'.$result->reference.'/appeal?academic='.$entry->id.'&semester=1';
+        $resultsReturn = route('dashboard.student.index', [
+            'section' => 'results', 'academic' => $entry->id, 'official' => $result->reference, 'semester' => 1,
+        ]);
+        $this->from(url('/'))->post($appealUrl, ['target' => 'ec:'.$item->id, 'body' => 'Court'])
+            ->assertRedirect($resultsReturn)->assertSessionHasErrors(['body' => 'Saisissez au moins 10 caractères pour expliquer le recours.']);
+        $this->assertSame(0, $entry->serviceRequests()->count());
+        $this->from(url('/'))->post($appealUrl, ['target' => 'ec:'.$item->id, 'body' => 'Demande de vérification du report.'])
+            ->assertStatus(303)->assertRedirect($resultsReturn)->assertSessionHasNoErrors();
+        $this->assertStringStartsWith('Recours enregistré', session('success'));
         $this->post($appealUrl, ['target' => 'ec:'.$item->id, 'body' => 'Demande de vérification du report.'])->assertStatus(303);
         $appeal = \App\Models\Student\ServiceRequest::sole();
         $this->travel(8)->days();
@@ -282,7 +313,8 @@ class AcademicTeachingTest extends TestCase
                 'reason' => self::REASON])->assertStatus(303)->assertSessionHasNoErrors();
         }
         $this->actingAs($publisher)->post($admin.'/appeals/'.$appeal->id, ['action' => 'accept', 'revision' => $appeal->fresh()->result_revision,
-            'reason' => self::REASON])->assertStatus(303)->assertSessionHasNoErrors();
+            'reason' => self::REASON])->assertStatus(303)->assertRedirect($admin.'#recours')->assertSessionHasNoErrors()
+            ->assertInertiaFlash('dashboardAction', 'Décision sur le recours enregistrée.');
         $this->assertSame('accepted', $appeal->fresh()->status);
         $source = $assessments[0]->records()->sole();
         $assessmentCorrections = app(\App\Modules\Assessment\Application\AssessmentCorrections::class);
@@ -317,6 +349,11 @@ class AcademicTeachingTest extends TestCase
             'reason' => self::REASON])->assertStatus(303)->assertSessionHasNoErrors();
         $this->actingAs($student)->get($studentUrl)->assertInertia(fn (Assert $page) => $page
             ->where('official_results.selected.annual', '13.20')->has('official_results.items.data', 2));
+        $this->get($resultsReturn)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('official_results.selected.reference', $result->reference)
+            ->where('official_results.selected.annual', '12.80')
+            ->where('official_results.selected.unmapped_period_keys.0', 'P1')
+            ->where('official_results.semesters.0.reference', null));
         $this->invalid(fn () => $progressions->start($progression, $student->studentProfile), 'progression');
         $progressions->decide($entry, $manager, $destination + ['academic_official_result_id' => $revised->id]);
         $this->assertSame($revised->id, $progression->fresh()->academic_official_result_id);
@@ -425,6 +462,10 @@ class AcademicTeachingTest extends TestCase
             ->where('course_credits.planned', 900)->where('course_credits.earned', 500)->where('course_credits.remaining', 0));
         $this->get($studentUrl.'&semester=2')->assertInertia(fn (Assert $page) => $page
             ->where('official_results.selected_semester', 2)->where('official_results.selected', null));
+        $this->get($studentUrl.'&official='.$result->reference)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('official_results.selected.reference', $result->reference)
+            ->where('official_results.semesters.0.reference', $result->reference)
+            ->where('official_results.selected_semester', 1));
         $this->get('/app/dashboard/student/results/official/'.$result->reference.'/transcript?academic='.$entry->id)->assertNotFound();
     }
 
@@ -478,9 +519,106 @@ class AcademicTeachingTest extends TestCase
         $wrong = AcademicYear::create(['title' => '2027-2028', 'start_date' => '2027-10-01', 'end_date' => '2028-09-30', 'status' => 'draft']);
         $this->post('/app/dashboard/admin/teaching', array_replace($base, ['academic_year_id' => $wrong->id]))->assertSessionHasErrors('academic_semester_id');
         $this->invalid(fn () => $offer->update(['class_id' => null]), 'offering');
-        $this->assign($offer, $admin, $this->teacher(), 'lead');
-        $this->post('/app/dashboard/admin/teaching/'.$offer->id.'/status', ['action' => 'publish', 'reason' => self::REASON])->assertStatus(303);
+        $workspace = route('dashboard.admin.teaching.index', [
+            'offering' => $offer->id, 'year' => $entry->academic_year_id, 'program' => $program->id, 'version' => $version->id,
+        ]);
+        $this->from(route('dashboard.admin.teaching.index'))->post(route('dashboard.admin.teaching.team', $offer->id), [
+            'professor_id' => $this->teacher()->id, 'role' => 'lead', 'action' => 'assign', 'reason' => self::REASON,
+        ])->assertStatus(303)->assertRedirect($workspace)->assertSessionHasNoErrors();
+        $this->post('/app/dashboard/admin/teaching/'.$offer->id.'/status', ['action' => 'publish', 'reason' => self::REASON])
+            ->assertStatus(303)->assertRedirect($workspace);
         $this->assertTrue($offer->fresh()->is_published);
+    }
+
+    public function test_shared_catalogue_curriculum_publishes_only_the_legacy_group_of_its_program(): void
+    {
+        [$admin, , $entry, $firstProgram, $course, , , $units] = $this->context();
+        $secondProgram = app(StructureService::class)->save('program', [
+            'revision' => 0, 'reason' => self::REASON, 'is_active' => true,
+            'code' => 'P-SHARED', 'name' => 'Second programme', 'faculty_id' => $firstProgram->faculty_id,
+            'academic_cycle_id' => $firstProgram->academic_cycle_id, 'level_ids' => [$entry->level_id],
+        ], $admin);
+        $firstGroup = $this->group($entry, $firstProgram, 'Groupe premier programme');
+        $secondGroup = $this->group($entry, $secondProgram, 'Groupe second programme');
+        AcademicSemester::create([
+            'academic_year_id' => $entry->academic_year_id, 'number' => 1, 'start_date' => '2026-11-16', 'end_date' => '2026-11-20',
+        ]);
+        $teacher = $this->teacher();
+        $offers = [];
+        $sessions = [];
+        foreach ([$firstGroup->id, $secondGroup->id, null] as $index => $groupId) {
+            $offers[] = $offer = AcademicOffering::create([
+                'course_id' => $course->id, 'level_id' => $entry->level_id, 'class_id' => $groupId,
+                'academic_year_id' => $entry->academic_year_id, 'professor_id' => $teacher->id, 'is_published' => false,
+            ]);
+            if ($index === 1) {
+                continue;
+            }
+            $start = Carbon::parse('2026-11-17 08:00:00', 'UTC')->addDays($index);
+            $sessions[$index] = $offer->sessions()->create([
+                'starts_at' => $start->copy(), 'ends_at' => $start->addHour(), 'room' => 'Salle test', 'is_published' => false,
+            ]);
+        }
+
+        $service = app(CurriculumService::class);
+        $draft = $service->draft([
+            'academic_program_id' => $secondProgram->id, 'academic_year_id' => $entry->academic_year_id,
+            'code' => 'SHARED', 'name' => 'Maquette du second programme', 'reason' => self::REASON,
+        ], $admin);
+        $units[0]['items'][0]['cmi_hours'] = 2;
+        $service->saveDraft($draft->id, ['revision' => (int) $draft->revision, 'units' => $units, 'reason' => self::REASON], $admin);
+        $maquette = route('dashboard.admin.academic-structure.index', ['program' => $secondProgram->id, 'version' => $draft->id]);
+        $this->actingAs($admin)->post(route('dashboard.admin.academic-structure.versions.schedule', $draft->id), ['rooms' => ['Salle test']])
+            ->assertSessionHasNoErrors()->assertSessionHas('scheduleGeneration.sessions', 1);
+        $sessions[1] = $offers[1]->sessions()->sole();
+        ksort($sessions);
+        $this->assertDatabaseCount('academic_sessions', 3);
+        $workspace = $this->get($maquette)->assertInertia(fn (Assert $page) => $page
+            ->has('levelWorkspace.0.schedule', 1)
+            ->where('levelWorkspace.0.schedule.0.id', $offers[1]->id)
+            ->where('levelWorkspace.0.schedule.0.sessions.0.id', $sessions[1]->id));
+        $this->from($maquette)->post(route('dashboard.admin.academic-structure.versions.levels.approve', [$draft->id, $entry->level_id]), [
+            'revision' => $draft->fresh()->revision, 'signature' => $workspace->viewData('page')['props']['levelWorkspace'][0]['signature'],
+        ])->assertSessionHasNoErrors();
+        foreach (['validate', 'publish'] as $action) {
+            $this->post(route('dashboard.admin.academic-structure.versions.transition', $draft->id), [
+                'revision' => $draft->fresh()->revision, 'action' => $action, 'reason' => self::REASON,
+            ])->assertSessionHasNoErrors();
+        }
+
+        $this->assertSame('published', $draft->fresh()->status);
+        $this->assertSame([false, true, false], array_map(fn ($offer) => $offer->fresh()->is_published, $offers));
+        $this->assertSame([false, true, false], array_map(fn ($session) => $session->fresh()->is_published, $sessions));
+    }
+
+    public function test_versioned_offer_can_coexist_with_a_legacy_group_of_another_program(): void
+    {
+        [$admin, , $entry, $program, $course, , $item] = $this->context();
+        $otherProgram = app(StructureService::class)->save('program', [
+            'revision' => 0, 'reason' => self::REASON, 'is_active' => true,
+            'code' => 'P-LEGACY', 'name' => 'Programme du groupe historique', 'faculty_id' => $program->faculty_id,
+            'academic_cycle_id' => $program->academic_cycle_id, 'level_ids' => [$entry->level_id],
+        ], $admin);
+        $otherGroup = $this->group($entry, $otherProgram, 'Groupe historique');
+        $legacy = AcademicOffering::create([
+            'course_id' => $course->id, 'level_id' => $entry->level_id, 'class_id' => $otherGroup->id,
+            'academic_year_id' => $entry->academic_year_id, 'professor_id' => $this->teacher()->id, 'is_published' => true,
+        ]);
+
+        $payload = ['academic_year_id' => $entry->academic_year_id, 'curriculum_item_id' => $item->id, 'reason' => self::REASON];
+        $url = route('dashboard.admin.teaching.store');
+        $this->actingAs($admin)->post($url, $payload)->assertStatus(303)->assertSessionHasNoErrors();
+        $this->post($url, $payload)->assertStatus(303)->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('academic_offerings', 2);
+        $versioned = AcademicOffering::where('curriculum_item_id', $item->id)->sole();
+        $sameProgramGroup = $this->group($entry, $program, 'Groupe du public commun');
+        $this->post($url, $payload + ['class_id' => $sameProgramGroup->id])->assertSessionHasErrors('curriculum_item_id');
+
+        $this->assign($versioned, $admin, $this->teacher(), 'lead');
+        $this->post(route('dashboard.admin.teaching.status', $versioned->id), ['action' => 'publish', 'reason' => self::REASON])->assertStatus(303)->assertSessionHasNoErrors();
+        $this->assertTrue($versioned->fresh()->is_published);
+        $this->assertTrue($legacy->fresh()->is_published);
+        $this->assertSame($otherGroup->id, $legacy->fresh()->class_id);
     }
 
     public function test_managed_resources_require_explicit_registration_and_stay_private_after_withdrawal(): void
@@ -491,14 +629,21 @@ class AcademicTeachingTest extends TestCase
         Storage::disk('local')->put('academic-resources/teaching-test.pdf', 'private course bytes');
         $resource = $offer->resources()->create(['kind' => 'material', 'title' => 'Support privé', 'path' => 'academic-resources/teaching-test.pdf', 'filename' => 'teaching-test.pdf', 'is_published' => true]);
         $courseUrl = '/app/dashboard/student/courses/'.$course->id.'?academic='.$entry->id;
+        $courseListUrl = '/app/dashboard/student/courses?academic='.$entry->id;
         $download = '/app/dashboard/student/resources/'.$resource->id.'/download?academic='.$entry->id;
         $this->actingAs($student)->get($courseUrl)->assertNotFound();
+        $this->get($courseListUrl)->assertInertia(fn (Assert $page) => $page->has('pedagogical_registration_pending', 1)
+            ->where('pedagogical_registration_pending.0.id', $offer->curriculum_item_id));
         $this->get($download)->assertNotFound();
         $this->post('/app/dashboard/admin/teaching/'.$offer->id.'/sync', ['reason' => self::REASON])->assertForbidden();
-        $this->actingAs($admin)->post('/app/dashboard/admin/teaching/'.$offer->id.'/sync', ['reason' => self::REASON])->assertStatus(303);
+        $offerUrl = route('dashboard.admin.teaching.index', ['offering' => $offer->id]);
+        $this->actingAs($admin)->get($offerUrl)->assertInertia(fn (Assert $page) => $page->where('missingRegistrations', 1));
+        $this->post('/app/dashboard/admin/teaching/'.$offer->id.'/sync', ['reason' => self::REASON])->assertStatus(303);
         $this->post('/app/dashboard/admin/teaching/'.$offer->id.'/sync', ['reason' => self::REASON])->assertStatus(303);
         $this->assertDatabaseCount('academic_course_registrations', 1);
+        $this->get($offerUrl)->assertInertia(fn (Assert $page) => $page->where('missingRegistrations', 0));
         $this->actingAs($student)->get($courseUrl)->assertOk();
+        $this->get($courseListUrl)->assertInertia(fn (Assert $page) => $page->has('pedagogical_registration_pending', 0));
         $this->get($download)->assertForbidden();
         AccessRule::create(['academic_year_id' => $entry->academic_year_id, 'feature' => 'materials_download', 'mode' => 'open', 'is_active' => true]);
         $this->get($download)->assertDownload('teaching-test.pdf');
@@ -512,7 +657,9 @@ class AcademicTeachingTest extends TestCase
         $this->post('/app/dashboard/admin/teaching/'.$offer->id.'/sync', ['reason' => self::REASON])->assertStatus(303);
         $this->assertDatabaseCount('academic_course_registrations', 1);
         $this->assertNotNull($registration->fresh()->withdrawn_at);
+        $this->get($offerUrl)->assertInertia(fn (Assert $page) => $page->where('missingRegistrations', 0));
         $this->actingAs($student)->get($download)->assertNotFound();
+        $this->get($courseListUrl)->assertInertia(fn (Assert $page) => $page->has('pedagogical_registration_pending', 0));
         $this->post($submit, ['body' => 'Tentative après retrait.'])->assertNotFound();
         $this->assertDatabaseHas('academic_submissions', ['academic_enrollment_id' => $entry->id, 'academic_resource_id' => $assignment->id, 'version' => 2]);
         $this->assertDatabaseHas('academic_resources', ['id' => $resource->id]);
@@ -642,9 +789,16 @@ class AcademicTeachingTest extends TestCase
         $helper->givePermissionTo(['manage courses', 'manage students']);
         $assistant = $this->teacher();
         $this->assign($a, $admin, $assistant, 'assistant');
-        $this->actingAs($admin)->post('/app/dashboard/admin/professors/'.$a->professor_id.'/account', ['email' => $lead->email, 'reason' => self::REASON])->assertForbidden();
-        $admin->givePermissionTo(Permission::findOrCreate('manage users', 'web'));
-        $this->post('/app/dashboard/admin/professors/'.$a->professor_id.'/account', ['email' => $lead->email, 'reason' => self::REASON])->assertStatus(303);
+        $viceDean = User::factory()->create();
+        $viceDean->assignRole('vice-dean');
+        $viceDean->academicFaculties()->attach($entry->level->faculty_id);
+        $profileUrl = '/app/dashboard/admin/professors/'.$a->professor_id;
+        $linkRequest = ['email' => $lead->email, 'reason' => self::REASON];
+        $this->actingAs($viceDean)->get($profileUrl)->assertOk()->assertInertia(fn (Assert $page) => $page->where('canLinkAccount', false));
+        $this->post($profileUrl.'/account', $linkRequest)->assertForbidden();
+        $this->assertNull($a->professor->fresh()->user_id);
+        $this->actingAs($admin)->post($profileUrl.'/account', $linkRequest)->assertStatus(303);
+        $this->assertEquals($lead->id, $a->professor->fresh()->user_id);
         $this->post('/app/dashboard/admin/professors/'.$assistant->id.'/account', ['email' => $helper->email, 'reason' => self::REASON])->assertStatus(303);
         Professor::whereKey([$a->professor_id, $assistant->id])->update(['photo' => 'professors/test-portrait.png']);
         $this->actingAs($lead)->get('/app/dashboard/teacher?offering='.$a->id)->assertInertia(fn (Assert $p) => $p->component('dashboard/teaching/Teacher')

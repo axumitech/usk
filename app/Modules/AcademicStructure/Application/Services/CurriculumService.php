@@ -18,6 +18,7 @@ use App\Models\Student\AcademicSession;
 use App\Models\User;
 use App\Modules\Student\Application\Services\Audit;
 use App\Modules\Teaching\Application\Services\DraftCurriculumSchedule;
+use App\Modules\Teaching\Application\Services\LegacyOfferingScope;
 use App\Modules\Teaching\Application\Services\TeachingScope;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -240,14 +241,16 @@ class CurriculumService
         }, 3);
     }
 
-    public function annualFacultyPack(University $institution, int $yearId): array
+    public function annualFacultyPack(University $institution, int $yearId, ?array $facultyIds): array
     {
         $versions = CurriculumVersion::where('academic_year_id', $yearId)->whereNotIn('status', ['archived', 'replaced'])
-            ->whereHas('program.faculty', fn ($query) => $query->where('university_id', $institution->id))
+            ->whereHas('program.faculty', fn ($query) => $query->where('university_id', $institution->id)
+                ->when($facultyIds !== null, fn ($faculty) => $faculty->whereIn('id', $facultyIds)))
             ->with(['program.levels', 'units.items'])->latest('id')->get()->unique('academic_program_id')->groupBy('program.faculty_id');
 
         return Faculty::where('is_active', true)
             ->where(fn ($query) => $query->where('university_id', $institution->id)->orWhereNull('university_id'))
+            ->when($facultyIds !== null, fn ($query) => $query->whereIn('id', $facultyIds))
             ->with(['levels' => fn ($query) => $query->where('is_active', true)])->orderBy('name')->get()
             ->map(function (Faculty $faculty) use ($versions) {
                 $reviews = collect();
@@ -429,13 +432,10 @@ class CurriculumService
         $unitsByLevel = $version->units->groupBy('level_id');
         $yearId = $version->academic_year_id ?? $version->cohort?->academic_year_id;
         $historical = in_array($version->status, ['published', 'replaced', 'archived'], true);
-        $offerings = $historical ? collect() : AcademicOffering::whereNull('curriculum_item_id')->whereNull('archived_at')->where('academic_year_id', $yearId)
-            ->whereIn('course_id', $version->units->flatMap(fn ($unit) => $unit->items->pluck('source_course_id'))->all())
-            ->when($program->academic_department_id, fn ($query, $department) => $query->where(
-                fn ($audience) => $audience->whereNull('academic_department_id')->orWhere('academic_department_id', $department)
-            ))
-            ->with(['sessions' => fn ($query) => $query->whereNull('cancelled_at')->orderBy('starts_at')->orderBy('id'), 'professor', 'department', 'group.intake'])
-            ->orderBy('id')->get()->groupBy('level_id');
+        $offerings = $historical ? collect() : app(LegacyOfferingScope::class)->forCurriculum($version, $yearId, [
+            'sessions' => fn ($query) => $query->whereNull('cancelled_at')->orderBy('starts_at')->orderBy('id'),
+            'professor', 'department', 'group.intake',
+        ])->groupBy('level_id');
 
         $levels = $historical ? $program->levels->whereIn('id', $unitsByLevel->keys()) : $program->levels;
 
@@ -551,6 +551,7 @@ class CurriculumService
                 if ($action === 'publish' && $owned->academic_year_id !== null) {
                     AcademicYear::lockForUpdate()->findOrFail($owned->academic_year_id);
                 }
+                University::where('context_key', 'current')->lockForUpdate()->firstOrFail();
             }
             $version = $this->locked($owned);
             $this->checkRevision($version, $revision);

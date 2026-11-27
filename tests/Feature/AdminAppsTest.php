@@ -21,7 +21,10 @@ class AdminAppsTest extends TestCase
     {
         $user = new User;
         $user->forceFill(['first_name' => 'Test', 'last_name' => 'Admin', 'email' => $admin ? 'admin@example.test' : 'student@example.test', 'password' => 'test-password', 'email_verified_at' => now()])->save();
-        if ($admin) $user->assignRole(Role::findOrCreate('admin', 'web'));
+        if ($admin) {
+            $user->assignRole(Role::findOrCreate('admin', 'web'));
+            $user->givePermissionTo(Permission::findOrCreate('manage academic access', 'web'));
+        }
         return $user;
     }
 
@@ -116,7 +119,7 @@ class AdminAppsTest extends TestCase
         $this->assertDatabaseHas('level_details', ['level_id' => $level]);
 
         $admin->academicFaculties()->attach($other);
-        $this->get($details)->assertOk()->assertInertia(fn (Assert $page) => $page->where('canManageCourses', false));
+        $this->get($details)->assertForbidden();
         $this->post(route('dashboard.admin.levels.details.courses.store', $level), [])->assertForbidden();
         $this->actingAs($this->user(false))->get($legacy)->assertForbidden();
     }

@@ -2,20 +2,24 @@
 
 namespace App\Modules\Student\Application\Services;
 
+use App\Models\Enrollment;
 use App\Models\User;
 use App\Notifications\AcademicAssessmentNotice;
 use App\Notifications\AcademicEnrollmentChanged;
 use App\Notifications\AcademicScheduleNotice;
 use App\Notifications\EnrollmentDocumentReviewed;
+use App\Notifications\EnrollmentDocumentReplacement;
 use App\Notifications\FinancialOperationNotice;
 use App\Notifications\LearningContentNotice;
 use App\Notifications\OfficialDocumentNotice;
 use App\Notifications\OfficialResultNotice;
 use App\Notifications\StudentAdmissionActivated;
 use App\Notifications\StudentAppointmentNotice;
+use App\Notifications\StudentRequestAnswered;
 use App\Notifications\TeacherAnnouncementNotice;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\DB;
 
 final class StudentNotifications
 {
@@ -30,8 +34,25 @@ final class StudentNotifications
         OfficialResultNotice::class => 'results',
         OfficialDocumentNotice::class => 'official_document',
         StudentAppointmentNotice::class => 'student_request',
+        StudentRequestAnswered::class => 'student_request',
         TeacherAnnouncementNotice::class => 'announcement',
+        \App\Notifications\PromotionMessage::class => 'announcement',
     ];
+
+    public function forAdmissionsStaff(User $user): MorphMany
+    {
+        $query = $user->notifications()->whereIn('type', [EnrollmentDocumentReplacement::class, AcademicScheduleNotice::class]);
+        if ($user->academicFaculties()->exists()) {
+            $enrollmentId = $this->dataField($query, 'enrollment_id');
+            $driver = $query->getRelated()->getConnection()->getDriverName();
+            $textType = in_array($driver, ['mysql', 'mariadb'], true) ? 'CHAR' : 'VARCHAR';
+            $visible = AcademicStaffScope::apply(Enrollment::query(), $user)->selectRaw("CAST(enrollments.id AS $textType)");
+            $query->where(fn ($notice) => $notice->where('type', AcademicScheduleNotice::class)
+                ->orWhereIn(DB::raw("CAST($enrollmentId AS $textType)"), $visible));
+        }
+
+        return $query;
+    }
 
     public function summary(User $user, bool $teacherOnly = false): array
     {
@@ -78,10 +99,20 @@ final class StudentNotifications
     {
         $query = $user->notifications()->whereIn('type', array_keys(self::KINDS));
         if ($teacherOnly) {
-            $query->where('type', AcademicScheduleNotice::class)->whereNull('data->academic_enrollment_id')->whereNotNull('data->offering_id');
+            $query->where('type', AcademicScheduleNotice::class)
+                ->whereNull(DB::raw($this->dataField($query, 'academic_enrollment_id')))
+                ->whereNotNull(DB::raw($this->dataField($query, 'offering_id')));
         }
 
         return $query;
+    }
+
+    private function dataField(MorphMany $query, string $field): string
+    {
+        // Notification payloads are JSON encoded in a text column.
+        return $query->getRelated()->getConnection()->getDriverName() === 'pgsql'
+            ? "CAST(\"data\" AS JSONB)->>'".$field."'"
+            : $query->getBaseQuery()->getGrammar()->wrap('data->'.$field);
     }
 
     private function present(DatabaseNotification $notice): array
@@ -91,7 +122,7 @@ final class StudentNotifications
             'reference' => $notice->data['reference'] ?? 'Inscription académique',
             'filename' => $notice->data['filename'] ?? '',
             'kind' => self::KINDS[$notice->type],
-            'title' => $notice->type === TeacherAnnouncementNotice::class ? ($notice->data['title'] ?? null) : null,
+            'title' => self::KINDS[$notice->type] === 'announcement' ? ($notice->data['title'] ?? null) : null,
             'status' => $notice->data['status'] ?? null,
             'version' => $notice->data['version'] ?? null,
             'verdict' => $notice->data['verdict'] ?? null,

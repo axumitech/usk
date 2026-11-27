@@ -1,5 +1,6 @@
 import AppsNavigation from '@/components/admin/AppsNavigation';
 import DetailNavigation from '@/components/admin/DetailNavigation';
+import FeedbackToast from '@/components/admin/FeedbackToast';
 import DashboardHeader from '@/components/layouts/Dashboard/DashboardHeader';
 import Sidebar from '@/components/layouts/Dashboard/Sidebar';
 import { StudentBottomNav, StudentTopHeader, studentChromeSection, type StudentChromeData } from '@/components/student/StudentChrome';
@@ -28,9 +29,10 @@ const Dashboard = ({
     const [currentActiveMenu, setCurrentActiveMenu] = useState<string | null>(null);
     const [isMobile, setIsMobile] = useState(false);
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+    const [dismissedActionFlash, setDismissedActionFlash] = useState<object | null>(null);
     const { props, component, flash, url } = usePage<{
         auth: {
-            user: { roles?: ComponentProps<typeof Sidebar>['userRole']; permissions?: string[]; first_name?: string; last_name?: string } | null;
+            user: { roles?: ComponentProps<typeof Sidebar>['userRole']; administration?: boolean; permissions?: string[]; first_name?: string; last_name?: string } | null;
         };
         section?: string;
         profile_view?: 'overview' | 'personal' | 'photo' | 'settings' | null;
@@ -39,6 +41,8 @@ const Dashboard = ({
         overview?: TeachingPeriod | null;
         view?: TeachingView;
     }>();
+    const actionFeedback = flash !== dismissedActionFlash && typeof flash?.dashboardAction === 'string' ? flash.dashboardAction : null;
+    const dismissActionFeedback = useCallback(() => setDismissedActionFlash(flash ?? null), [flash]);
     const isAdminApps = /^dashboard\/(academicYear|faculties|levels|blog|adminEnrollments|studentAcademic|professors|schedule|seo)\//.test(component);
     const showAppsNavigation = isAdminApps && !hideAppsNavigation && component !== 'dashboard/adminEnrollments/Overview';
     const isStudentOverview = component === 'dashboard/student/Portal' && props.section === 'overview';
@@ -75,7 +79,7 @@ const Dashboard = ({
         (isStudentProfile || isStudentDocuments || isStudentPathway) && studentApp
             ? studentApp.options.find((option) => option.id === studentApp.academic_id)
             : undefined;
-    const administration = roles.includes('admin');
+    const administration = user?.administration ?? roles.includes('admin');
     const teaching = roles.includes('professor') && (url.startsWith('/app/dashboard/teacher') || (!administration && !props.studentPortalActive));
     const teacherApp = !authPage && roles.includes('professor') && /^\/app\/dashboard\/teacher(?:[/?#]|$)/.test(url);
     const tone =
@@ -140,7 +144,9 @@ const Dashboard = ({
     useEffect(() => {
         if (studentApp || teacherApp || !mainRef.current) return;
 
-        if (isMobile) {
+        if (administration) {
+            mainRef.current.style.transform = 'none';
+        } else if (isMobile) {
             if (isMobileSidebarOpen) {
                 mainRef.current.style.transform = `translateX(${currentActiveMenu ? '300px' : '80px'})`;
             } else {
@@ -149,7 +155,7 @@ const Dashboard = ({
         } else {
             mainRef.current.style.transform = 'none';
         }
-    }, [isMobile, isMobileSidebarOpen, currentActiveMenu, studentApp, teacherApp]);
+    }, [isMobile, isMobileSidebarOpen, currentActiveMenu, studentApp, teacherApp, administration]);
 
     const closeAllMenus = () => {
         setCurrentActiveMenu(null);
@@ -160,6 +166,7 @@ const Dashboard = ({
         <main
             id={themeEnabled ? 'usk-dashboard-main' : undefined}
             tabIndex={themeEnabled ? -1 : undefined}
+            inert={administration && isMobile && isMobileSidebarOpen && !studentApp && !teacherApp}
             className={`usk-page-content ${teacherApp ? 'teacher-shell-main' : studentApp ? 'student-app-main' : `${authPage ? 'usk-auth-main' : ''} min-h-screen pt-16 transition-transform duration-300 ease-out md:ml-20 lg:ml-20`}`}
             data-page-tone={tone}
             data-dashboard-navigation-surface={user && tone !== 'auth' ? '' : undefined}
@@ -207,6 +214,7 @@ const Dashboard = ({
                     Aller au contenu principal
                 </a>
             )}
+            {actionFeedback && <FeedbackToast feedback={{ id: 0, tone: 'success', message: actionFeedback }} onDismiss={dismissActionFeedback} />}
             {arriving && <DashboardCurtain />}
             {teacherApp ? (
                 <TeacherShell
@@ -264,6 +272,7 @@ const Dashboard = ({
                                 roles.some((role) => role === 'user' || role === 'candidate' || role === 'student'))
                         }
                         studentPortal={Boolean(props.studentPortalActive)}
+                        rectorSpace={component === 'dashboard/delegation/Index' && roles.includes('rector')}
                         administration={administration}
                         teaching={teaching}
                         teachingProfileActive={Boolean(props.teachingProfileActive)}

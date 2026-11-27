@@ -5,7 +5,8 @@ import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import { EmptyState, PaymentOverview } from '@/components/student/PortalCards';
 import { labels, money, type Balance } from '@/components/student/types';
 import { formatDate } from '@/lib/studentEnrollment';
-import { Head, Link, router } from '@inertiajs/react';
+import { defaultUploadLimits, documentAccept, uploadSize, type UploadLimits } from '@/lib/uploadLimits';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     BookOpen,
@@ -414,6 +415,8 @@ function RequestQueue({
 }
 
 export default function Index(props: Props) {
+    const { props: shared, flash } = usePage<{ uploadLimits?: UploadLimits }>();
+    const limits = shared.uploadLimits ?? defaultUploadLimits;
     const tab = props.filters.tab || 'students';
     const selected = props.selected;
     const [faculty, setFaculty] = useState(String(props.filters.faculty ?? ''));
@@ -425,10 +428,55 @@ export default function Index(props: Props) {
     const [query, setQuery] = useState(props.filters.q || '');
     const [spec, setSpec] = useState<FormSpec | null>(null);
     const [toast, setToast] = useState<ToastFeedback | null>(null);
+    const [dismissedFinanceFlash, setDismissedFinanceFlash] = useState<typeof flash>();
+    const financeFlash = flash?.financePayment as { accountId: number; message: string } | undefined;
+    const feedback: ToastFeedback | null = financeFlash && financeFlash.accountId === selected?.id && flash !== dismissedFinanceFlash
+        ? { id: 0, message: financeFlash.message, tone: 'success' }
+        : toast;
     const sequence = useRef(0);
     const base = '/app/dashboard/admin/student-academic';
     const show = (title: string, description: string, action: string, fields: Field[], submitLabel?: string) =>
         setSpec({ title, description, action, fields, submitLabel });
+    const openFinanceForm = (
+        title: string,
+        description: string,
+        action: string,
+        fields: Field[],
+        submitLabel?: string,
+        recording = false,
+    ) => {
+        const { q, year, faculty, department, program, level, view, history, enrollment_status } = props.filters;
+        setSpec({
+            title,
+            description,
+            action,
+            fields,
+            submitLabel,
+            requireSuccessFlash: true,
+            acceptsResponse: (page) => {
+                const destination = new URL(page.url, window.location.href);
+
+                return page.component === 'dashboard/studentAcademic/Index'
+                    && destination.origin === window.location.origin
+                    && destination.pathname === base
+                    && destination.searchParams.get('tab') === 'finance'
+                    && destination.searchParams.get('academic') === String(selected?.id);
+            },
+            values: {
+                academic_return: true,
+                q: q ?? null,
+                year: year ?? null,
+                faculty: faculty ?? null,
+                department: department ?? null,
+                program: program ?? null,
+                level: level ?? null,
+                view: view ?? null,
+                history: history ?? null,
+                enrollment_status: enrollment_status ?? null,
+                ...(recording ? { operation_id: crypto.randomUUID() } : {}),
+            },
+        });
+    };
     const choose = (tab: string, id = selected?.id) => `${base}?${new URLSearchParams({ tab, ...(id ? { academic: String(id) } : {}) })}`;
     const optionsLevels = props.levels.map((level) => ({ value: level.id, label: `${level.faculty.name} · ${level.title}` }));
     const optionsYears = props.years.map((year) => ({ value: year.id, label: year.title }));
@@ -513,7 +561,7 @@ export default function Index(props: Props) {
         );
     const openAdjustment = (type: string) =>
         selected &&
-        show(
+        openFinanceForm(
             labels[type],
             type === 'override'
                 ? 'La dérogation ne contourne ni une suspension, ni l’affectation, ni les règles de publication.'
@@ -543,7 +591,7 @@ export default function Index(props: Props) {
                           },
                       ]
                     : []),
-                reason,
+                { ...reason, minLength: 10, help: 'Au moins 10 caractères. Le motif figure dans le journal d’audit.' },
             ],
         );
     const directoryView = props.filters.view ?? 'table';
@@ -663,7 +711,12 @@ export default function Index(props: Props) {
     return (
         <Dashboard hideAppsNavigation={tab === 'students'}>
             <Head title={tab === 'students' ? directoryTitle : tab === 'requests' ? 'Demandes de scolarité' : 'Nos étudiants'} />
-            {toast && <FeedbackToast key={toast.id} feedback={toast} onDismiss={() => setToast(null)} />}
+            {feedback && (
+                <FeedbackToast key={feedback.id} feedback={feedback} onDismiss={() => {
+                    setDismissedFinanceFlash(flash);
+                    setToast(null);
+                }} />
+            )}
             <div className="student-portal academic-administration">
                 {tab === 'students' ? (
                     <header className="directory-heading">
@@ -676,7 +729,7 @@ export default function Index(props: Props) {
                                 {history
                                     ? 'Consultez les inscriptions de la plus récente à la plus ancienne, par année académique.'
                                     : pendingEnrollments
-                                      ? 'Les candidatures admises apparaissent ici jusqu’à la couverture intégrale de la première tranche.'
+                                      ? 'Les candidatures admises apparaissent ici jusqu’à la confirmation de leur inscription, selon le seuil financier initial et les conditions applicables.'
                                       : 'Retrouvez une inscription par faculté, département ou niveau.'}
                             </p>
                         </div>
@@ -1112,7 +1165,7 @@ export default function Index(props: Props) {
                                     <button
                                         className="admin-primary"
                                         onClick={() =>
-                                            show(
+                                            openFinanceForm(
                                                 'Établir les frais académiques',
                                                 'Confirmez la catégorie de l’étudiant. Le barème annuel actif fournit les montants et les dates. S’il est encore en préparation, seule la catégorie sera enregistrée.',
                                                 `${base}/${selected.id}/fees`,
@@ -1130,7 +1183,7 @@ export default function Index(props: Props) {
                                                     },
                                                     { name: 'first_due', label: 'Première échéance hors barème annuel', type: 'date' },
                                                     { name: 'second_due', label: 'Deuxième échéance hors barème annuel', type: 'date' },
-                                                    reason,
+                                                    { ...reason, minLength: 5, help: 'Au moins 5 caractères.' },
                                                 ],
                                             )
                                         }
@@ -1142,7 +1195,7 @@ export default function Index(props: Props) {
                                 <button
                                     className="admin-secondary"
                                     onClick={() =>
-                                        show(
+                                        openFinanceForm(
                                             'Ajouter un frais complémentaire',
                                             'Indiquez une obligation réelle et sa référence au barème ou à la décision applicable. Les frais académiques restent établis par le barème du niveau.',
                                             `${base}/${selected.id}/obligations`,
@@ -1152,7 +1205,7 @@ export default function Index(props: Props) {
                                                 { name: 'installment', label: 'Numéro de tranche', type: 'number', required: true, value: 1 },
                                                 { name: 'amount', label: 'Montant (USD)', type: 'number', required: true },
                                                 { name: 'due_at', label: 'Échéance', type: 'date' },
-                                                reason,
+                                                { ...reason, minLength: 10, help: 'Au moins 10 caractères.' },
                                             ],
                                         )
                                     }
@@ -1176,7 +1229,7 @@ export default function Index(props: Props) {
                                     <button
                                         className="admin-primary"
                                         onClick={() =>
-                                            show(
+                                            openFinanceForm(
                                                 'Enregistrer un versement à vérifier',
                                                 'Ce versement restera en attente jusqu’à une confirmation comptable explicite, après vérification de la pièce justificative.',
                                                 `${base}/${selected.id}/payments`,
@@ -1200,8 +1253,10 @@ export default function Index(props: Props) {
                                                         ],
                                                     },
                                                     { name: 'reference', label: 'Référence bancaire ou de caisse unique', required: true },
-                                                    { name: 'note', label: 'Source et explication', type: 'textarea', required: true },
+                                                    { name: 'note', label: 'Source et explication', type: 'textarea', required: true, minLength: 5 },
                                                 ],
+                                                'Enregistrer le versement',
+                                                true,
                                             )
                                         }
                                     >
@@ -1245,7 +1300,7 @@ export default function Index(props: Props) {
                                                                 <button
                                                                     className="academic-link-button"
                                                                     onClick={() =>
-                                                                        show(
+                                                                        openFinanceForm(
                                                                             'Confirmer le versement',
                                                                             `${money(payment.amount_cents, payment.currency)} · ${payment.reference}. Confirmez uniquement après vérification de la pièce comptable ou du rapprochement bancaire.`,
                                                                             `${base}/payments/${payment.id}/status`,
@@ -1259,6 +1314,13 @@ export default function Index(props: Props) {
                                                                                     options: [{ value: 'confirmed', label: 'Versement confirmé' }],
                                                                                 },
                                                                                 reason,
+                                                                                {
+                                                                                    name: 'distinct_receipt_verified',
+                                                                                    label: 'J’ai vérifié qu’il s’agit d’un reçu distinct',
+                                                                                    type: 'checkbox',
+                                                                                    required: true,
+                                                                                    visibleFor: (_values, errors) => Boolean(errors.distinct_receipt_verified),
+                                                                                },
                                                                             ],
                                                                             'Confirmer après vérification',
                                                                         )
@@ -1271,7 +1333,7 @@ export default function Index(props: Props) {
                                                                 <button
                                                                     className="academic-link-button"
                                                                     onClick={() =>
-                                                                        show(
+                                                                        openFinanceForm(
                                                                             'Corriger une écriture comptable',
                                                                             'Cette action corrige le registre. Elle n’exécute aucun transfert bancaire. Un remboursement ne doit être enregistré qu’après son exécution effective.',
                                                                             `${base}/payments/${payment.id}/status`,
@@ -1334,11 +1396,11 @@ export default function Index(props: Props) {
                                             <button
                                                 className="academic-link-button"
                                                 onClick={() =>
-                                                    show(
+                                                    openFinanceForm(
                                                         'Révoquer cette autorisation',
                                                         'Les droits seront réévalués lors du prochain accès.',
                                                         `${base}/adjustments/${adjustment.id}/revoke`,
-                                                        [reason],
+                                                        [{ ...reason, minLength: 10, help: 'Au moins 10 caractères.' }],
                                                     )
                                                 }
                                             >
@@ -1572,7 +1634,11 @@ export default function Index(props: Props) {
                                                 { name: 'title', label: 'Titre', required: true },
                                                 { name: 'body', label: 'Contenu / consignes', type: 'textarea' },
                                                 { name: 'url', label: 'Lien (obligatoire pour un cours en ligne ou une vidéo)', type: 'url' },
-                                                { name: 'file', label: 'Fichier privé', type: 'file' },
+                                                {
+                                                    name: 'file', label: 'Fichier privé', type: 'file',
+                                                    accept: `${documentAccept},.doc,.docx,.ppt,.pptx,.xls,.xlsx`,
+                                                    help: `PDF, JPG, PNG, WebP, Word, PowerPoint ou Excel : ${uploadSize(limits.document_kb)} maximum. Images en annonce, document ou résultat : ${uploadSize(limits.image_kb)} maximum.`,
+                                                },
                                                 { name: 'opens_at', label: 'Ouverture du dépôt', type: 'datetime-local' },
                                                 { name: 'closes_at', label: 'Fin du dépôt', type: 'datetime-local' },
                                                 { name: 'is_published', label: 'Publier', type: 'checkbox' },
@@ -1724,7 +1790,9 @@ export default function Index(props: Props) {
                     onClose={() => setSpec(null)}
                     onSuccess={(message) => {
                         setSpec(null);
-                        setToast({ id: ++sequence.current, message, tone: 'success' });
+                        if (!spec.values?.academic_return) {
+                            setToast({ id: ++sequence.current, message, tone: 'success' });
+                        }
                     }}
                 />
             )}

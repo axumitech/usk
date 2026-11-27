@@ -5,23 +5,28 @@ use App\Models\AcademicYear;
 use App\Models\Enrollment;
 use App\Models\Level;
 use App\Models\Student\AcademicAudit;
+use App\Models\Student\AcademicEnrollment;
 use App\Models\Student\ServiceRequest;
 use App\Models\Student\StudentPayment;
 use App\Models\User;
 use App\Modules\AcademicStructure\Application\Services\CurriculumService;
 use App\Modules\AcademicStructure\Application\Services\StructureService;
 use App\Modules\Enrollment\Application\DTOs\SubmitEnrollmentDTO;
+use App\Modules\Enrollment\Application\DTOs\SaveProgressDTO;
 use App\Modules\Enrollment\Application\UseCases\RecordEnrollmentDecision;
 use App\Modules\Enrollment\Application\UseCases\SubmitEnrollmentUseCase;
+use App\Modules\Enrollment\Application\UseCases\SaveProgressUseCase;
 use App\Modules\Enrollment\Domain\Enums\EnrollmentStatus;
 use App\Modules\Enrollment\Domain\Exceptions\InvalidEnrollmentStateException;
 use App\Modules\Enrollment\Domain\Services\MatriculeGenerator;
+use App\Modules\Student\Application\Services\AcademicEnrollmentService;
 use App\Modules\Student\Application\Services\StudentAppointmentBooking;
 use App\Modules\Student\Application\Services\StudentFinanceService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 require dirname(__DIR__, 2).'/vendor/autoload.php';
@@ -42,6 +47,8 @@ while (! is_file($gate.'/go')) {
 try {
     if ($mode === 'matricule') {
         $result = app(MatriculeGenerator::class)->generate(Level::findOrFail($first), AcademicYear::findOrFail($second))->toString();
+    } elseif ($mode === 'admission-save') {
+        $result = app(SaveProgressUseCase::class)->execute(new SaveProgressDTO(null, (int) $second, 1, ['year_id' => (int) $first]))->uuid;
     } elseif ($mode === 'admission-submit') {
         Mail::fake();
         $entry = Enrollment::findOrFail($first);
@@ -50,10 +57,30 @@ try {
         Mail::fake();
         $decision = $first > 0 ? EnrollmentStatus::VALIDATED : EnrollmentStatus::REJECTED;
         $result = app(RecordEnrollmentDecision::class)->execute(abs((int) $first), (int) $second, $decision, 'Décision de concurrence locale')->status->value;
+    } elseif ($mode === 'payment-record') {
+        $entry = AcademicEnrollment::findOrFail($first);
+        $payment = app(StudentFinanceService::class)->record($entry, User::findOrFail($second), [
+            'amount' => '30.00', 'method' => 'bank_transfer', 'reference' => 'RACE-RECORD',
+            'operation_id' => 'b8be8f36-4ed2-443e-a79f-3426e53008aa',
+        ]);
+        $result = $payment->id;
     } elseif ($mode === 'payment') {
         $payment = StudentPayment::findOrFail($first);
         app(StudentFinanceService::class)->transition($payment, User::findOrFail($second), 'confirmed', 'Concurrent test confirmation');
         $result = $payment->fresh()->status;
+    } elseif ($mode === 'enrollment-confirmation') {
+        $entry = AcademicEnrollment::findOrFail(abs((int) $first));
+        if ($first < 0) {
+            config(['student.enrollment_auto_confirmation' => true]);
+            DB::transaction(fn () => app(StudentFinanceService::class)->confirmPendingEnrollment(AcademicEnrollment::lockForUpdate()->findOrFail($entry->id)), 3);
+        } else {
+            app(AcademicEnrollmentService::class)->transition($entry, User::findOrFail($second), [
+                'enrollment_status' => 'confirmed', 'expected_status' => 'pending_confirmation',
+                'expected_context' => AcademicEnrollmentService::contextToken($entry),
+                'operation_key' => (string) Str::uuid(), 'reason' => 'Vérification manuelle de la première tranche.',
+            ]);
+        }
+        $result = $entry->fresh()->enrollment_status;
     } elseif ($mode === 'appointment-booking') {
         $ticket = ServiceRequest::findOrFail($first);
         $date = sprintf('%s-%s-%s', substr($second, 0, 4), substr($second, 4, 2), substr($second, 6, 2));

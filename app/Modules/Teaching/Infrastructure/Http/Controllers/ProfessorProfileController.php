@@ -4,6 +4,8 @@ namespace App\Modules\Teaching\Infrastructure\Http\Controllers;
 
 use App\Models\Professor;
 use App\Modules\Student\Application\Services\Audit;
+use App\Modules\Teaching\Application\Services\TeachingScope;
+use App\Support\DocumentUploadLimit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -26,7 +28,9 @@ final class ProfessorProfileController
     public function update(Request $request)
     {
         $profile = $this->ownedProfile($request);
-        $data = $request->validate(['photo' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:5120', 'dimensions:max_width=5000,max_height=5000']]);
+        $data = $request->validate([
+            'photo' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:'.DocumentUploadLimit::images(), 'dimensions:max_width=5000,max_height=5000'],
+        ], ['photo.max' => DocumentUploadLimit::sizeMessage(DocumentUploadLimit::images(), 'La photo')]);
         $disk = Storage::disk('local');
         $path = $data['photo']->store('professor-portraits/'.$profile->id, 'local');
         if (! $path) {
@@ -56,7 +60,12 @@ final class ProfessorProfileController
 
     public function photo(Request $request, Professor $professor)
     {
-        abort_unless($request->user()->hasRole('admin') || (int) $professor->user_id === $request->user()->id, 403);
+        $actor = $request->user();
+        if ((int) $professor->user_id !== $actor->id) {
+            $areas = $actor->delegatedAreas();
+            abort_unless($actor->hasRole('admin') && ($areas === null || in_array('professors', $areas, true)), 403);
+            abort_unless(TeachingScope::professors($actor)->whereKey($professor->id)->exists(), 404);
+        }
         $disk = $professor->portraitDisk();
         abort_unless($disk && Storage::disk($disk)->exists($professor->photo), 404);
         $mime = Storage::disk($disk)->mimeType($professor->photo);

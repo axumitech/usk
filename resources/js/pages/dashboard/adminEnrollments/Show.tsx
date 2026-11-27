@@ -1,3 +1,4 @@
+import type { Page } from '@inertiajs/core';
 import FeedbackToast, { type ToastFeedback } from '@/components/admin/FeedbackToast';
 import PageHeading from '@/components/admin/PageHeading';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
@@ -7,10 +8,32 @@ import { useEffect, useRef, useState } from 'react';
 import '../../../../css/admin-enrollments.css';
 import DocumentReview from './DocumentReview';
 import { applicantName, documentReviewLabels, formatDate, statusLabels, type Dossier } from './types';
-export default function Show({ enrollment, success }: { enrollment: Dossier; success?: string }) {
+export default function Show({
+    enrollment,
+    documentReviewReasons,
+    success,
+}: {
+    enrollment: Dossier;
+    documentReviewReasons: Record<string, string>;
+    success?: string;
+}) {
     const [toast, setToast] = useState<ToastFeedback | null>(success ? { id: 0, message: success, tone: 'success' } : null);
     const toastSequence = useRef(0);
     const announce = (message: string, tone: 'success' | 'error' = 'success') => setToast({ id: ++toastSequence.current, message, tone });
+    const announceDecision = (page: Page) => {
+        if (
+            page.component !== 'dashboard/adminEnrollments/Show' ||
+            (page.props.enrollment as Dossier | undefined)?.id !== enrollment.id ||
+            typeof page.props.success !== 'string' ||
+            !page.props.success
+        ) {
+            announce('Le résultat de cette action n’a pas été confirmé. Vérifiez le dossier avant de réessayer.', 'error');
+            return false;
+        }
+
+        announce(page.props.success);
+        return true;
+    };
     const [selected, setSelected] = useState(
         enrollment.selected_document_uuid ||
             enrollment.documents?.find((doc) => doc.needs_reexamination)?.uuid ||
@@ -65,7 +88,7 @@ export default function Show({ enrollment, success }: { enrollment: Dossier; suc
                 <PageHeading
                     title={applicantName(enrollment.student)}
                     description={`Référence ${enrollment.reference} · Créé le ${formatDate(enrollment.created_at)}`}
-                    action={<span className={`review-status is-${enrollment.status}`}>{enrollment.status_label}</span>}
+                    action={<span className={`review-status is-${enrollment.status}`}>{enrollment.status === 'pending' && correctionProofs.length ? 'Corrections attendues' : enrollment.status_label}</span>}
                 />
                 {enrollment.documents?.some((doc) => doc.needs_reexamination) && (
                     <div className="review-reexamination-banner">
@@ -129,6 +152,8 @@ export default function Show({ enrollment, success }: { enrollment: Dossier; suc
                                     ['Année académique', enrollment.academic_year?.title || '—'],
                                     ['Soumission', enrollment.submitted_at ? formatDate(enrollment.submitted_at) : '—'],
                                     ['Programme', enrollment.requested_program || enrollment.snapshot?.program || '—'],
+                                    ['Inscription académique', enrollment.academic_enrollment_status === 'pending_confirmation'
+                                        ? 'À confirmer' : enrollment.academic_enrollment_status === 'confirmed' ? 'Confirmée' : '—'],
                                     [
                                         'Certification de l’étudiant',
                                         enrollment.snapshot?.isConfirmed ? 'Informations certifiées par l’étudiant' : 'Non confirmée',
@@ -215,10 +240,11 @@ export default function Show({ enrollment, success }: { enrollment: Dossier; suc
                                                 </div>
                                             )}
                                             <DocumentReview
-                                                key={`${document.uuid}-${document.version}-${document.review_status}-${document.review_comment || ''}`}
+                                                key={`${document.uuid}-${document.version}-${document.review_status}-${document.review_comment || ''}-${document.review_reason_codes?.join(',') || ''}-${document.review_reason_detail || ''}`}
                                                 document={document}
                                                 enrollmentId={enrollment.id}
                                                 enabled={canDecide && analysisStarted}
+                                                reasons={documentReviewReasons}
                                                 onFeedback={announce}
                                                 closed={!canDecide}
                                             />
@@ -292,7 +318,9 @@ export default function Show({ enrollment, success }: { enrollment: Dossier; suc
                                     onClick={() =>
                                         reviewAction.post(`/app/dashboard/admin/enrollments/${enrollment.id}/start-analysis`, {
                                             preserveScroll: true,
-                                            onSuccess: (page) => announce(String(page.props.success || 'Analyse commencée.')),
+                                            onSuccess: (page) => {
+                                                announceDecision(page);
+                                            },
                                             onError: (errors) => announce(String(Object.values(errors)[0] || 'Action impossible.'), 'error'),
                                         })
                                     }
@@ -323,7 +351,9 @@ export default function Show({ enrollment, success }: { enrollment: Dossier; suc
                                         onClick={() =>
                                             reviewAction.post(`/app/dashboard/admin/enrollments/${enrollment.id}/request-corrections`, {
                                                 preserveScroll: true,
-                                                onSuccess: (page) => announce(String(page.props.success || 'Demande de corrections enregistrée.')),
+                                                onSuccess: (page) => {
+                                                    announceDecision(page);
+                                                },
                                                 onError: (errors) => announce(String(Object.values(errors)[0] || 'Action impossible.'), 'error'),
                                             })
                                         }
@@ -382,7 +412,7 @@ export default function Show({ enrollment, success }: { enrollment: Dossier; suc
                             form.post(`/app/dashboard/admin/enrollments/${enrollment.id}/${decision}`, {
                                 preserveScroll: true,
                                 onSuccess: (page) => {
-                                    announce(String(page.props.success || 'Décision enregistrée.'));
+                                    if (!announceDecision(page)) return;
                                     setDecision(null);
                                     form.reset();
                                 },
@@ -394,31 +424,26 @@ export default function Show({ enrollment, success }: { enrollment: Dossier; suc
                         <p>
                             {applicantName(enrollment.student)} · {enrollment.level?.title}
                         </p>
-                        {decision === 'reject' && (
-                            <div className="review-reason-field">
-                                <label htmlFor="rejection-reason">
-                                    Motif du rejet <span>(obligatoire)</span>
-                                </label>
-                                <textarea
-                                    id="rejection-reason"
-                                    required
-                                    minLength={3}
-                                    maxLength={1000}
-                                    rows={5}
-                                    value={form.data.reason}
-                                    onChange={(e) => form.setData('reason', e.target.value)}
-                                    placeholder="Expliquez clairement pourquoi la demande ne peut pas être acceptée…"
-                                    aria-invalid={!!form.errors.reason}
-                                    aria-describedby="rejection-help"
-                                />
-                                <small id="rejection-help">Ce texte sera visible par l’étudiant. {form.data.reason.length}/1000 caractères.</small>
-                                {form.errors.reason && (
-                                    <p className="review-error" role="alert">
-                                        {form.errors.reason}
-                                    </p>
-                                )}
-                            </div>
-                        )}
+                        <div className="review-reason-field">
+                            <label htmlFor="admission-decision-reason">
+                                {decision === 'reject' ? 'Motif du rejet' : 'Motif de l’admission'}{' '}
+                                <span>{decision === 'reject' ? '(obligatoire)' : '(facultatif)'}</span>
+                            </label>
+                            <textarea
+                                id="admission-decision-reason"
+                                required={decision === 'reject'}
+                                minLength={decision === 'reject' ? 3 : undefined}
+                                maxLength={1000}
+                                rows={5}
+                                value={form.data.reason}
+                                onChange={(e) => form.setData('reason', e.target.value)}
+                                placeholder={decision === 'reject' ? 'Expliquez la décision…' : 'Dossier conforme aux exigences d’admission.'}
+                                aria-invalid={!!form.errors.reason}
+                                aria-describedby="admission-decision-help"
+                            />
+                            <small id="admission-decision-help">Ce texte sera visible par le candidat. {form.data.reason.length}/1000 caractères.</small>
+                            {form.errors.reason && <p className="review-error" role="alert">{form.errors.reason}</p>}
+                        </div>
                         {Object.entries(form.errors)
                             .filter(([key]) => key !== 'reason')
                             .map(([key, error]) => (

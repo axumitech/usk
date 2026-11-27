@@ -3,6 +3,7 @@
 namespace App\Modules\AcademicYear\Infrastructure\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\Enrollment;
 use App\Modules\AcademicYear\Application\UseCases\CloseAcademicYear;
 use App\Modules\AcademicYear\Application\UseCases\CreateAcademicYear;
 use App\Modules\AcademicYear\Application\UseCases\ListAcademicYears;
@@ -13,8 +14,12 @@ use App\Modules\AcademicYear\Domain\Repositories\AcademicYearRepository;
 use App\Modules\AcademicYear\Infrastructure\Http\Requests\CreateAcademicYearRequest;
 use App\Modules\AcademicYear\Infrastructure\Http\Requests\UpdateAcademicYearRequest;
 use App\Modules\AcademicYear\Infrastructure\Http\Resources\AcademicYearResource;
+use App\Modules\Student\Application\Services\AcademicStaffScope;
+use App\Support\DashboardFormResponse;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class AcademicYearController extends Controller
@@ -28,7 +33,7 @@ class AcademicYearController extends Controller
         ]);
     }
 
-    public function show(int $id, AcademicYearRepository $academicYearRepository)
+    public function show(Request $request, int $id, AcademicYearRepository $academicYearRepository)
     {
         $year = $academicYearRepository->findById($id);
 
@@ -36,19 +41,21 @@ class AcademicYearController extends Controller
             abort(404, 'Année académique introuvable');
         }
 
+        $enrollments = AcademicStaffScope::apply(Enrollment::where('academic_year_id', $id), $request->user());
+        if (! $request->user()->can('manage academic access')) {
+            $enrollments->whereRaw('1 = 0');
+        }
+        $counts = (clone $enrollments)->selectRaw('status, COUNT(*) AS total')->groupBy('status')->pluck('total', 'status');
+
         return Inertia::render('dashboard/academicYear/Show', [
             'academicYear' => AcademicYearResource::make($year),
-            'enrollmentStats' => (function () use ($id) {
-                $counts = \App\Models\Enrollment::where('academic_year_id', $id)->selectRaw('status, COUNT(*) AS total')->groupBy('status')->pluck('total', 'status');
-
-                return [
-                    'total' => (int) $counts->sum(),
-                    'validated' => (int) ($counts['validated'] ?? 0),
-                    'pending' => (int) ($counts['pending'] ?? 0) + (int) ($counts['submitted'] ?? 0),
-                    'draft' => (int) ($counts['draft'] ?? 0),
-                ];
-            })(),
-            'enrollments' => \App\Models\Enrollment::where('academic_year_id', $id)
+            'enrollmentStats' => [
+                'total' => (int) $counts->sum(),
+                'validated' => (int) ($counts['validated'] ?? 0),
+                'pending' => (int) ($counts['pending'] ?? 0) + (int) ($counts['submitted'] ?? 0),
+                'draft' => (int) ($counts['draft'] ?? 0),
+            ],
+            'enrollments' => $enrollments
                 ->with(['student:id,first_name,last_name', 'level:id,title,code'])
                 ->orderByDesc('id')->paginate(8)->withQueryString()
                 ->through(fn ($enrollment) => [
@@ -107,39 +114,36 @@ class AcademicYearController extends Controller
         }
     }
 
-    public function open(\Illuminate\Http\Request $request, int $id, OpenAcademicYear $useCase): RedirectResponse
+    public function open(Request $request, int $id, OpenAcademicYear $useCase): RedirectResponse
     {
+        return $this->changeStatus($request, $id, $useCase, 'Année académique ouverte avec succès.');
+    }
+
+    public function close(Request $request, int $id, CloseAcademicYear $useCase): RedirectResponse
+    {
+        return $this->changeStatus($request, $id, $useCase, 'Année académique clôturée.');
+    }
+
+    private function changeStatus(Request $request, int $id, OpenAcademicYear|CloseAcademicYear $useCase, string $message): RedirectResponse
+    {
+        abort_unless($request->user()->can('manage academic access'), 403);
+        $url = $request->query('return') === 'index'
+            ? route('dashboard.admin.academic-years.index')
+            : route('dashboard.admin.academic-years.show', $id);
+
         try {
-            abort_unless($request->user()->can('manage academic access'), 403);
             $data = $request->validate(['reason' => 'nullable|string|min:10|max:1000']);
             $useCase->execute($id, $request->user()->id, $data['reason'] ?? '');
 
-            return back()
-                ->with('success', 'Année académique ouverte avec succès.');
-        } catch (DomainException $e) {
-            return back()->withErrors(['general' => $e->getMessage()]);
-        } catch (\Illuminate\Database\QueryException $e) {
-            report($e);
+            return DashboardFormResponse::success($url, $message);
+        } catch (ValidationException $exception) {
+            throw $exception->redirectTo($url);
+        } catch (DomainException $exception) {
+            return redirect()->to($url, 303)->withErrors(['general' => $exception->getMessage()]);
+        } catch (\Illuminate\Database\QueryException $exception) {
+            report($exception);
 
-            return back()->withErrors(['general' => 'La base de données est momentanément indisponible. Vérifiez l’état de l’année avant de réessayer.']);
-        }
-    }
-
-    public function close(\Illuminate\Http\Request $request, int $id, CloseAcademicYear $closeAcademicYear)
-    {
-        try {
-            abort_unless($request->user()->can('manage academic access'), 403);
-            $data = $request->validate(['reason' => 'nullable|string|min:10|max:1000']);
-            $closeAcademicYear->execute($id, $request->user()->id, $data['reason'] ?? '');
-
-            return back()
-                ->with('success', 'Année académique clôturée');
-        } catch (DomainException $e) {
-            return back()->withErrors(['general' => $e->getMessage()]);
-        } catch (\Illuminate\Database\QueryException $e) {
-            report($e);
-
-            return back()->withErrors(['general' => 'La base de données est momentanément indisponible. Vérifiez l’état de l’année avant de réessayer.']);
+            return redirect()->to($url, 303)->withErrors(['general' => 'La base de données est momentanément indisponible. Vérifiez l’état de l’année avant de réessayer.']);
         }
     }
 }

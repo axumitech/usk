@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class DocumentController extends Controller
 {
@@ -27,17 +28,17 @@ class DocumentController extends Controller
     public function upload(Request $request)
     {
         $data = $request->validate([
-            'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:'.DocumentUploadLimit::kilobytes()],
+            'file' => DocumentUploadLimit::proofRules(),
             'key' => ['required', 'string', 'max:100'],
             // 'enrollment_uuid' => ['nullable','uuid'], // optionnel
-        ]);
+        ], DocumentUploadLimit::proofMessages());
 
         $file = $data['file'];
 
         // On stocke dans un disque/dossier temporaire
         // configure `filesystems.disks.temp` (storage/app/temp)
         $tempToken = (string) Str::uuid();
-        $ext = $file->getClientOriginalExtension();
+        $ext = $file->guessExtension();
         $basename = 'document';
 
         $tempPath = "enrollments/tmp/{$request->user()->id}/{$tempToken}/{$basename}.".($ext ?: 'bin');
@@ -64,20 +65,24 @@ class DocumentController extends Controller
 
     public function replaceReviewed(Request $request, string $uuid, ReplaceReviewedDocument $replace)
     {
-        $request->validate(['file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:'.DocumentUploadLimit::kilobytes()]]);
-        $replace->execute($uuid, $request->user()->id, $request->file('file'));
+        $document = EnrollmentDocument::with('enrollment')->where('uuid', $uuid)->firstOrFail();
+        abort_unless($document->enrollment && $document->enrollment->student_id === $request->user()->id, 403);
+        $url = route('dashboard.enrollments.show', ['uuid' => $document->enrollment->uuid, 'document' => $uuid]);
+        try {
+            $request->validate(['file' => DocumentUploadLimit::proofRules()], DocumentUploadLimit::proofMessages());
+            $replace->execute($uuid, $request->user()->id, $request->file('file'));
+        } catch (ValidationException $exception) {
+            throw $exception->redirectTo($url);
+        }
 
-        return back()->with('success', 'Votre nouveau justificatif a été transmis pour examen.');
+        return redirect()->to($url, 303)->with('success', 'Votre nouveau justificatif a été transmis pour examen.');
     }
 
     public function preview(Request $request, string $uuid)
     {
         $document = EnrollmentDocument::with('enrollment')->where('uuid', $uuid)->firstOrFail();
         abort_unless($document->enrollment, 404);
-        abort_unless($document->enrollment->student_id === $request->user()->id || ($request->user()->hasRole('admin') && $request->user()->can('manage academic access')), 403);
-        if ($document->enrollment->student_id !== $request->user()->id && $request->user()->academicFaculties()->exists()) {
-            abort_unless($request->user()->academicFaculties()->whereKey($document->enrollment->level->faculty_id)->exists(), 403);
-        }
+        abort_unless($request->user()->can('download', $document->enrollment), 403);
         $disk = Storage::disk($document->disk);
         abort_unless($disk->exists($document->path), 404, 'Ce fichier est indisponible.');
         $mime = $disk->mimeType($document->path);
@@ -96,15 +101,8 @@ class DocumentController extends Controller
 
             abort_unless($document->enrollment, 404);
 
-            // Vérifier que l'utilisateur a le droit d'accéder au document
-            if ($document->enrollment->student_id !== $request->user()->id && ! ($request->user()->hasRole('admin') && $request->user()->can('manage academic access'))) {
-                abort(403, 'Accès non autorisé');
-            }
-
-            if ($document->enrollment->student_id !== $request->user()->id && $request->user()->academicFaculties()->exists()) {
-            abort_unless($request->user()->academicFaculties()->whereKey($document->enrollment->level->faculty_id)->exists(), 403);
-        }
-        $disk = Storage::disk($document->disk);
+            abort_unless($request->user()->can('download', $document->enrollment), 403);
+            $disk = Storage::disk($document->disk);
             abort_unless($disk->exists($document->path), 404, 'Ce fichier est indisponible.');
 
             return $disk->download($document->path, $document->filename, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);

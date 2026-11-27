@@ -8,17 +8,21 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 
 const require = createRequire(import.meta.url);
+let initialPageFlash = {};
 async function load(path, imports = {}) {
     const source = await readFile(new URL(`../../resources/js/${path}`, import.meta.url), 'utf8');
     const module = { exports: {} };
     const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText;
-    vm.runInNewContext(output, { module, exports: module.exports, route: (name, value) => `/route/${name}?${typeof value === 'object' ? new URLSearchParams(value) : `id=${value}`}`, URLSearchParams, crypto: { randomUUID: () => 'operation-key' }, require(name) {
+    vm.runInNewContext(output, { module, exports: module.exports, route: (name, value, absolute) => name === 'dashboard.admin.finance.index' && absolute === false ? '/app/dashboard/admin/finance' : `/route/${name}?${typeof value === 'object' ? new URLSearchParams(value) : `id=${value}`}`, URL, URLSearchParams, window: { location: { href: 'http://127.0.0.1/app/dashboard/admin/finance' } }, crypto: { randomUUID: () => 'operation-key' }, require(name) {
         if (name in imports) return imports[name];
         if (name.endsWith('.css')) return {};
-        if (name === '@inertiajs/react') return { Head: () => null, Link: ({ children, preserveScroll, ...props }) => React.createElement('a', { ...props, 'data-inertia': 'true', 'data-preserve-scroll': preserveScroll || undefined }, children), useForm: data => ({ data, errors: {}, processing: false }) };
+        if (name === '@inertiajs/react') return { Head: () => null, Link: ({ children, preserveScroll, ...props }) => React.createElement('a', { ...props, 'data-inertia': 'true', 'data-preserve-scroll': preserveScroll || undefined }, children), useForm: data => ({ data, errors: {}, processing: false }), usePage: () => ({ props: {}, flash: initialPageFlash }) };
         if (name === '@/components/layouts/Dashboard/Dashboard') return { default: ({ children }) => React.createElement('div', {}, children) };
         if (name === '../studentAcademic/AcademicForm' || name === '@/components/admin/AdminModal') return { default: () => null };
-        if (name === '@/components/admin/Pagination' || name === '@/components/admin/FeedbackToast') return { default: () => null };
+        if (name === '@/components/admin/Pagination') return { default: () => null };
+        if (name === '@/components/admin/FeedbackToast') return {
+            default: ({ feedback }) => React.createElement('output', { role: 'status' }, feedback.message),
+        };
         if (name === '@/hooks/use-panel-fade') return { usePanelFade: React.useRef };
         if (name === '@/components/student/types') return { labels: { confirmed: 'Confirmée' }, money: (value, currency) => `${value} ${currency}` };
         if (name === 'lucide-react') return new Proxy({}, { get: () => () => null });
@@ -31,10 +35,18 @@ const charts = await load('pages/dashboard/finance/FinanceCharts.tsx');
 const overview = await load('pages/dashboard/finance/FinanceOverview.tsx', { './FinanceCharts': charts });
 const enrollment = await load('lib/studentEnrollment.ts');
 const accountOverview = await load('pages/dashboard/finance/FinanceAccountOverview.tsx', { '@/lib/studentEnrollment': enrollment });
-const account = await load('pages/dashboard/finance/FinanceAccount.tsx', { './FinanceAccountOverview': accountOverview });
+const installmentDetails = await load('components/student/FirstInstallmentDetails.tsx', {
+    '@/lib/studentEnrollment': enrollment,
+    './types': { money: (value, currency) => `${value} ${currency}` },
+});
+const installmentImport = { '@/components/student/FirstInstallmentDetails': installmentDetails };
+const proofHistory = await load('components/student/PaymentProofHistory.tsx', { './types': { money: (value, currency) => `${value} ${currency}` } });
+const accountImports = { ...installmentImport, './FinanceAccountOverview': accountOverview, '@/components/student/PaymentProofHistory': proofHistory };
+const account = await load('pages/dashboard/finance/FinanceAccount.tsx', accountImports);
+const Confirmations = (await load('pages/dashboard/finance/Confirmations.tsx', installmentImport)).default;
 let capturedPaymentForm;
 const AccountActions = (await load('pages/dashboard/finance/FinanceAccount.tsx', {
-    './FinanceAccountOverview': accountOverview,
+    ...accountImports,
     react: { useState: (value) => [value, (updated) => { capturedPaymentForm = updated; }] },
 })).default;
 const Finance = (await load('pages/dashboard/finance/Index.tsx', { './FinanceOverview': overview, './FinanceAccount': account })).default;
@@ -150,6 +162,7 @@ test('Le versement permet de choisir les frais facturés et indique le solde de 
     };
     const accountPage = AccountActions({
         ...page,
+        filters: { q: 'Étudiant', from_proofs: 1, unrelated: 'ignoré' },
         selected: { id: 1, name: 'Étudiant', year: '2026-2027' },
         accountBackUrl: '/finance',
         accountBackLabel: 'Comptes étudiants',
@@ -159,6 +172,12 @@ test('Le versement permet de choisir les frais facturés et indique le solde de 
         obligations: [{ kind: 'tuition' }, { kind: 'tuition' }, { kind: 'fiche_enrolement' }, { kind: 'library' }],
     });
     findButton(accountPage, 'Saisir un versement').props.onClick();
+    assert.equal(capturedPaymentForm.requireSuccessFlash, true);
+    assert.equal(capturedPaymentForm.values.operation_id, 'operation-key');
+    assert.equal(capturedPaymentForm.values.finance_return, true);
+    assert.equal(capturedPaymentForm.values.q, 'Étudiant');
+    assert.equal(capturedPaymentForm.values.from_proofs, 1);
+    assert.equal(capturedPaymentForm.values.unrelated, undefined);
     const fields = Object.fromEntries(capturedPaymentForm.fields.map((field) => [field.name, field]));
     assert.equal(fields.kind.value, '');
     assert.equal(fields.amount.value, '');
@@ -169,6 +188,47 @@ test('Le versement permet de choisir les frais facturés et indique le solde de 
         ['unallocated', 'Versement général à affecter après confirmation'],
     ]);
 });
+test('La saisie et la confirmation exigent le retour au compte qui a soumis la demande', () => {
+    const context = {
+        ...page,
+        filters: { academic: 8, q: 'etudiant.med3@usk.test' },
+        selected: { id: 8, name: 'Étudiant', year: '2026-2027' },
+        accountBackUrl: '/finance',
+        accountBackLabel: 'Comptes étudiants',
+        enrollmentConfirmation: { status: 'confirmed', canConfirm: false },
+        pendingPaymentCount: 1,
+        statement: { balance: total('USD', 10000), kinds: {}, kind_titles: {}, schedules: {}, obligations: [] },
+        payments: {
+            current_page: 1, first_page_url: '/finance', links: [],
+            data: [{ id: 23, reference: 'TEST-FRONT', amount_cents: 900, currency: 'USD', kind: 'tuition', status: 'pending', method: 'bank_transfer', can_confirm: true }],
+        },
+    };
+    const tree = AccountActions(context);
+    const returned = { component: 'dashboard/finance/Index', url: '/app/dashboard/admin/finance?academic=8&q=etudiant.med3%40usk.test', props: { selected: { id: 8 } } };
+    for (const [button, action] of [
+        ['Saisir un versement', '/route/dashboard.admin.student-academic.payments?id=8'],
+        ['Confirmer le versement', '/route/dashboard.admin.student-academic.payments.status?id=23'],
+    ]) {
+        findButton(tree, button).props.onClick();
+        assert.equal(capturedPaymentForm.action, action);
+        assert.equal(capturedPaymentForm.values.q, 'etudiant.med3@usk.test');
+        assert.ok(capturedPaymentForm.acceptsResponse(returned));
+        assert.equal(capturedPaymentForm.acceptsResponse({ ...returned, url: '/app/dashboard' }), false);
+        assert.equal(capturedPaymentForm.acceptsResponse({ ...returned, url: '/app/dashboard/admin/finance?academic=7' }), false);
+        assert.equal(capturedPaymentForm.acceptsResponse({ ...returned, props: { selected: { id: 7 } } }), false);
+    }
+
+    const message = 'Versement enregistré. Il attend la confirmation comptable.';
+    try {
+        initialPageFlash = { financePayment: { accountId: 8, message } };
+        assert.match(renderToStaticMarkup(AccountActions(context)), /role="status">Versement enregistré\. Il attend la confirmation comptable\./);
+        const different = { ...context, selected: { ...context.selected, id: 7 } };
+        assert.doesNotMatch(renderToStaticMarkup(AccountActions(different)), /Versement enregistré\. Il attend la confirmation comptable\./);
+    } finally {
+        initialPageFlash = {};
+    }
+});
+
 test('L’export CSV utilise un lien navigateur et conserve les filtres', () => {
     const html = renderToStaticMarkup(React.createElement(Finance, { ...page, filters: { year: 4, currency: 'USD' } }));
     assert.match(html, /<a[^>]*href="\/route\/dashboard\.admin\.finance\.export\?year=4&amp;currency=USD">\s*Exporter les totaux CSV<\/a>/);
@@ -269,6 +329,15 @@ test('Le compte distingue les justificatifs à contrôler des versements déjà 
         paymentProofs: [
             {...proof, id: 1, reference: 'EN-ATTENTE', download_url: '/account/proof/1/download', review_url: '/account/proof/1/review', payment_id: null},
             {...proof, id: 2, reference: 'DEJA-SAISI', download_url: '/account/proof/2/download', review_url: null, payment_id: 21},
+            {
+                ...proof, id: 3, reference: 'ANNULE', status: 'accepted', proof_status: 'accepted', payment_status: 'cancelled',
+                download_url: '/account/proof/3/download', review_url: null, payment_id: 22,
+                history: [
+                    { event: 'proof_submitted', at: '2026-11-16T10:00:00Z' },
+                    { event: 'proof_accepted', at: '2026-11-16T11:00:00Z' },
+                    { event: 'payment_cancelled', at: '2026-11-17T09:00:00Z' },
+                ],
+            },
         ],
     }));
     assert.match(html, /href="\/payment-proofs"/);
@@ -279,4 +348,125 @@ test('Le compte distingue les justificatifs à contrôler des versements déjà 
     assert.match(html, /aria-label="Refuser le justificatif EN-ATTENTE"/);
     assert.doesNotMatch(html, /aria-label="Valider le justificatif DEJA-SAISI"/);
     assert.match(html, /Versement à confirmer/);
+    const cancelled = html.match(/id="justificatif-3"[\s\S]+?<\/li><\/ul>/)?.[0] ?? '';
+    assert.match(cancelled, /Justificatif accepté/);
+    assert.match(cancelled, /Versement annulé/);
+    assert.match(cancelled, /<time dateTime="2026-11-17T09:00:00Z"/);
+    assert.doesNotMatch(cancelled, /Justificatif refusé/);
+});
+
+test('Le formulaire financier garde les valeurs si le serveur ne confirme pas la réussite', async () => {
+    let visit;
+    let notice;
+    const errors = new Map();
+    const Form = (await load('pages/dashboard/studentAcademic/AcademicForm.tsx', {
+        react: { useId: () => 'finance-mutation', useRef: (value) => ({ current: value }), useEffect() {} },
+        '@inertiajs/react': {
+            useForm(data) {
+                return {
+                    data, errors: { reason: 'Précisez le motif.' }, processing: false,
+                    submit(method, url, options) { visit = { method, url, options, data }; },
+                    setError(field, error) { errors.set(field, error); },
+                    clearErrors(field) { errors.delete(field); },
+                };
+            },
+        },
+        '@/components/admin/AdminModal': { default: ({ children }) => children },
+    })).default;
+    const spec = {
+        title: 'Valider le justificatif', description: 'Vérification comptable', action: '/proof/review', requireSuccessFlash: true,
+        acceptsResponse: (page) => page.url === '/app/dashboard/admin/finance?academic=8',
+        fields: [{ name: 'reason', label: 'Précisez le motif', type: 'textarea', value: 'Motif saisi', minLength: 10, maxLength: 1000 }],
+        values: { decision: 'reject', reason_code: 'other' },
+    };
+    const element = Form({ spec, onSuccess: (msg) => { notice = msg; } });
+    const html = renderToStaticMarkup(element);
+    assert.match(html, /<textarea[^>]+aria-describedby="finance-mutation-reason-error"[^>]+minLength="10"/);
+    assert.match(html, /id="finance-mutation-reason-error" role="alert">Précisez le motif\./);
+    element.props.children.props.onSubmit({ preventDefault() {} });
+    assert.equal(visit.data.reason, 'Motif saisi');
+    visit.options.onSuccess({ url: '/app/dashboard', props: { flash: { success: 'Confirmation hors dossier' } } });
+    assert.equal(notice, undefined);
+    assert.match(errors.get('_response'), /retour vers ce dossier n’a pas été confirmé/);
+    visit.options.onSuccess({ url: '/app/dashboard/admin/finance?academic=8', props: {} });
+    assert.equal(notice, undefined);
+    assert.match(errors.get('_response'), /n’a pas été confirmé/);
+    visit.options.onSuccess({ url: '/app/dashboard/admin/finance?academic=8', props: { flash: { success: 'Justificatif refusé.' } } });
+    assert.equal(notice, 'Justificatif refusé.');
+});
+
+test('La file expose le solde de première tranche et respecte le blocage de confirmation', () => {
+    const base = {
+        id: 7, name: 'Étudiant', level: 'L1', year: '2026-2027', faculty: 'Sciences',
+        canConfirm: true, context: 'enrollment-context',
+    };
+    const tranche = { status: 'due', currency: 'USD', amount_cents: 2500, paid_cents: 0, waived_cents: 0, remaining_cents: 2500 };
+    const renderQueue = (entry) => renderToStaticMarkup(React.createElement(Confirmations, {
+        entries: { data: [{ ...base, ...entry }], total: 1, current_page: 1 }, filters: {}, requiresPayment: true,
+    }));
+    const blocked = renderQueue({ blocker: 'Première tranche à couvrir', first_installment: tranche });
+    assert.match(blocked, /Reste dû sur cette tranche<\/dt><dd[^>]*>2500 USD/);
+    assert.doesNotMatch(blocked, /Confirmer l’inscription<\/button>/);
+    assert.match(
+        renderQueue({ blocker: null, first_installment: { ...tranche, status: 'covered', paid_cents: 2500, remaining_cents: 0 } }),
+        /Confirmer l’inscription<\/button>/,
+    );
+});
+
+test('La file automatique affiche le seuil et ne propose aucune confirmation académique manuelle', () => {
+    const html = renderToStaticMarkup(React.createElement(Confirmations, {
+        entries: { data: [{
+            id: 7, name: 'Étudiant', level: 'L1', year: '2026-2027', faculty: 'Sciences', canConfirm: true, blocker: null,
+            first_installment: {
+                status: 'due', currency: 'USD', amount_cents: 10000, paid_cents: 3000, waived_cents: 0, remaining_cents: 7000,
+                activation: { automatic: true, percentage: 30, base_cents: 10000, required_cents: 3000, remaining_cents: 0, eligible: true, blocker: null },
+            },
+        }], total: 1, current_page: 1 }, filters: {}, requiresPayment: true, automaticConfirmation: true,
+    }));
+    assert.match(html, /Suivez les activations automatiques/);
+    assert.match(html, /Seuil d’activation initiale<\/dt><dd[^>]*>30 %/);
+    assert.match(html, /Reste dû sur cette tranche<\/dt><dd[^>]*>7000 USD/);
+    assert.match(html, /Aucune confirmation manuelle supplémentaire n’est requise/);
+    assert.doesNotMatch(html, /Confirmer l’inscription<\/button>|Confirmation réservée aux agents/);
+});
+
+test('Le compte automatique conserve la dette et masque le bouton manuel même pour un agent habilité', () => {
+    const html = renderToStaticMarkup(React.createElement(Finance, {
+        ...page,
+        selected: { id: 1, name: 'Étudiant', year: '2026-2027' }, accountBackUrl: '/finance', accountBackLabel: 'Comptes étudiants',
+        enrollmentConfirmation: {
+            status: 'pending_confirmation', canConfirm: true, blocker: null,
+            first_installment: {
+                status: 'due', currency: 'USD', amount_cents: 10000, paid_cents: 3000, waived_cents: 0, remaining_cents: 7000,
+                activation: { automatic: true, percentage: 30, base_cents: 10000, required_cents: 3000, remaining_cents: 0, eligible: true, blocker: null },
+            },
+        },
+        pendingPaymentCount: 0,
+        statement: { balance: { currency: 'USD', assessed: true }, schedules: {}, obligations: [], kinds: {}, kind_titles: {} },
+    }));
+    assert.match(html, /Activation automatique de l’inscription/);
+    assert.match(html, /Le seuil est atteint/);
+    assert.match(html, /Reste dû sur cette tranche<\/dt><dd[^>]*>7000 USD/);
+    assert.doesNotMatch(html, /Confirmer l’inscription<\/button>|Seul un agent habilité/);
+});
+
+test('Le compte signale le réexamen financier tout en affichant l’inscription confirmée', () => {
+    const html = renderToStaticMarkup(React.createElement(Finance, {
+        ...page,
+        selected: { id: 1, name: 'Étudiant', year: '2026-2027' },
+        accountBackUrl: '/finance',
+        accountBackLabel: 'Comptes étudiants',
+        enrollmentConfirmation: {
+            status: 'confirmed',
+            canConfirm: false,
+            first_installment: { status: 'due', currency: 'USD', amount_cents: 2500, paid_cents: 2000, waived_cents: 0, remaining_cents: 500 },
+            first_installment_review_required: true,
+        },
+        pendingPaymentCount: 0,
+        statement: { balance: { currency: 'USD', assessed: true }, schedules: {}, obligations: [], kinds: {}, kind_titles: {} },
+    }));
+    assert.match(html, /Inscription confirmée/);
+    assert.match(html, /Reste dû sur cette tranche<\/dt><dd[^>]*>500 USD/);
+    assert.match(html, /La couverture de la première tranche nécessite un réexamen administratif/);
+    assert.doesNotMatch(html, /Confirmer l’inscription<\/button>/);
 });

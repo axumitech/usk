@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\AcademicYear;
 use App\Models\Classes;
 use App\Models\Courses;
@@ -23,6 +24,7 @@ use App\Modules\Student\Application\Services\Audit;
 use App\Notifications\AcademicAssessmentNotice;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -160,6 +162,27 @@ final class AssessmentWorkflowTest extends TestCase
         $this->get(self::TEACHER.'?offering='.$offer->id.'&resource='.$work->id.'&year='.$priorYear->id)
             ->assertInertia(fn (Assert $page) => $page->where('offering_title', 'Méthodes · 2026-2027')
                 ->where('selected.resource_id', $work->id)->has('items.data', 0));
+    }
+
+    public function test_publication_preserves_the_assessment_and_gradebook_context(): void
+    {
+        [, $entry, $teacher, , $offer] = $this->context();
+        $this->actingAs($teacher);
+        $work = $this->draft($offer);
+        $context = ['year' => $entry->academic_year_id, 'from_gradebook' => 1, 'gradebook_semester' => '2'];
+        $url = route('dashboard.teaching.assessments.index', ['offering' => $offer->id, 'resource' => $work->id] + $context);
+        $this->get($url)->assertOk();
+        $this->withSession(['_previous' => ['url' => route('dashboard.index')]]);
+
+        $payload = ['action' => 'publish', 'revision' => $work->assessment()->sole()->revision, 'reason' => self::REASON];
+        $action = route('dashboard.teaching.assessments.lifecycle', ['resource' => $work->id] + $context);
+        $this->post($action, ['reason' => 'x'] + $payload)->assertRedirect($url)->assertSessionHasErrors('reason');
+        $this->assertSame('draft', $work->assessment()->sole()->state);
+        $this->post($action, $payload)->assertStatus(303)->assertRedirect($url)
+            ->assertInertiaFlash('dashboardAction', 'Évaluation publiée.');
+        $this->get($url)->assertInertia(fn (Assert $page) => $page
+            ->component('dashboard/teaching/Assessments')->where('selected.resource_id', $work->id)
+            ->where('selected.state', 'published')->where('filters.gradebook_semester', '2'));
     }
 
     public function test_draft_validates_time_rubric_and_authorization_then_freezes_published_settings(): void
@@ -341,9 +364,22 @@ final class AssessmentWorkflowTest extends TestCase
         $handoff = AssessmentHandoff::sole();
         $this->assertSame(1550, $handoff->payload['points_hundredths']);
         $this->assertSame($entry->id, $handoff->payload['academic_enrollment_id']);
-        $this->get(self::ADMIN.'/handoff')->assertJsonPath('0.payload.result_key', 'assessment-record:'.$record->id)
+        $browser = ['Accept' => 'text/html,application/xhtml+xml,*/*;q=0.8'];
+        $this->get(self::ADMIN.'/handoff', $browser)->assertInertia(fn (Assert $page) => $page
+            ->component('dashboard/teaching/AssessmentHandoffs')->has('transmissions.data', 1)
+            ->where('transmissions.data.0.course', 'Méthodes')->where('transmissions.data.0.assessment', 'Rapport de méthodes')
+            ->where('transmissions.data.0.session', 'ordinaire')->where('transmissions.data.0.points', 1550)
+            ->where('transmissions.data.0.maximum', 2000)->where('transmissions.data.0.current', true)
+            ->missing('transmissions.data.0.payload'));
+        $url = self::ADMIN.'/handoff';
+        $this->get($url, [
+            'X-Inertia' => 'true', 'Accept' => '*/*',
+            'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(Request::create($url)) ?? '',
+        ])->assertOk()->assertHeader('X-Inertia', 'true')->assertJsonPath('component', 'dashboard/teaching/AssessmentHandoffs');
+        $this->getJson(self::ADMIN.'/handoff')->assertJsonPath('0.payload.result_key', 'assessment-record:'.$record->id)
             ->assertJsonMissingPath('0.payload.feedback')->assertJsonCount(1);
-        $this->get(self::ADMIN.'/handoff?after='.$handoff->id)->assertJsonCount(0);
+        $this->get(self::ADMIN.'/handoff', ['Accept' => '*/*'])->assertJsonCount(1);
+        $this->getJson(self::ADMIN.'/handoff?after='.$handoff->id)->assertJsonCount(0);
         $this->batch($work, 'release', self::ADMIN, true)->assertStatus(303);
         $this->actingAs($student)->get(self::STUDENT.'/'.$work->id.'/feedback')->assertDownload('correction.pdf');
         $this->get('/app/dashboard/student/assignments?activity=corrected')->assertInertia(fn (Assert $page) => $page
@@ -365,6 +401,10 @@ final class AssessmentWorkflowTest extends TestCase
         $this->assertDatabaseCount('academic_assessment_handoffs', 2);
         $this->assertSame(1550, $handoff->fresh()->payload['points_hundredths']);
         $this->assertSame(1700, AssessmentHandoff::latest('id')->firstOrFail()->payload['points_hundredths']);
+        $this->get(self::ADMIN.'/handoff', $browser)->assertInertia(fn (Assert $page) => $page
+            ->has('transmissions.data', 2)->where('transmissions.data.0.points', 1700)
+            ->where('transmissions.data.0.current', true)->where('transmissions.data.1.points', 1550)
+            ->where('transmissions.data.1.current', false));
         $this->batch($work, 'release')->assertStatus(303);
         $entry->academicYear->update(['status' => 'closed']);
         $this->actingAs($student)->get('/app/dashboard/student/assignments?activity=corrected')->assertInertia(fn (Assert $page) => $page
@@ -373,7 +413,12 @@ final class AssessmentWorkflowTest extends TestCase
         AccessRule::create(['feature' => 'results_view', 'level_id' => $entry->level_id, 'mode' => 'hidden', 'is_active' => true]);
         $this->get(self::STUDENT.'/'.$work->id.'/feedback')->assertNotFound();
         $this->get('/app/dashboard/student/assignments?activity=corrected')->assertInertia(fn (Assert $page) => $page->has('resources', 0));
-
+        $this->get(self::ADMIN.'/handoff', $browser)->assertForbidden();
+        $foreignFaculty = DB::table('faculties')->insertGetId(['code' => 'EXT', 'name' => 'Autre faculté']);
+        $admin->academicFaculties()->attach($foreignFaculty);
+        $this->actingAs($admin)->get(self::ADMIN.'/handoff', $browser)->assertInertia(fn (Assert $page) => $page
+            ->has('transmissions.data', 0)->where('transmissions.total', 0));
+        $this->getJson(self::ADMIN.'/handoff')->assertJsonCount(0);
     }
 
     public function test_group_membership_is_fixed_and_only_the_leader_submits_for_individual_corrections(): void
@@ -550,6 +595,9 @@ final class AssessmentWorkflowTest extends TestCase
         ))->assertStatus(303)->assertSessionHasNoErrors();
         $this->assertNull($cancelled->assessment()->sole()->scheduled_publish_at);
         $teacher->revokePermissionTo('manage courses');
+        $this->assertTrue($teacher->fresh()->can('manage courses'));
+        Role::findByName('professor', 'web')->revokePermissionTo('manage courses');
+        $this->assertFalse($teacher->fresh()->can('manage courses'));
 
         $this->travel(30)->minutes();
         $this->artisan('assessment:publish-scheduled')->assertSuccessful();
