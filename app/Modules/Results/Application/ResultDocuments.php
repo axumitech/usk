@@ -24,6 +24,14 @@ final class ResultDocuments
         return max(1, intdiv($rows + self::MINUTES_ROWS_PER_VOLUME - 1, self::MINUTES_ROWS_PER_VOLUME));
     }
 
+    public function semesterReport(array $semesters)
+    {
+        $second = $semesters[2]['edition'];
+        $html = view('results.semester-report', compact('semesters'))->render();
+
+        return $this->pdf->download($this->pdf->render($html, pageNumbers: true), "resultats-deux-semestres-{$second->reference}.pdf");
+    }
+
     public function issue(AcademicDeliberation $run, User $actor, string $kind, ?AcademicOfficialResult $result = null, int $volume = 1)
     {
         $volumes = $kind === 'minutes' ? self::volumeCount($run->results()->count()) : 1;
@@ -78,10 +86,14 @@ final class ResultDocuments
 
     private function render(AcademicDeliberation $run, string $kind, string $reference, bool $draft, ?AcademicOfficialResult $result, int $volume, int $volumes): string
     {
-        $rows = $result ? collect([$result]) : $run->results()->orderBy('id')->forPage($volume, self::MINUTES_ROWS_PER_VOLUME)->cursor();
         $verificationUrl = $draft ? null : $this->pdf->verificationUrl($reference);
         $qr = $verificationUrl ? $this->pdf->qr($verificationUrl) : null;
-        $html = view('results.document', compact('run', 'kind', 'reference', 'draft', 'rows', 'volume', 'volumes', 'qr', 'verificationUrl'))->render();
+        if ($result) {
+            $html = view('results.official-report', compact('result', 'kind', 'reference', 'qr', 'verificationUrl'))->render();
+        } else {
+            $rows = $run->results()->orderBy('id')->forPage($volume, self::MINUTES_ROWS_PER_VOLUME)->cursor();
+            $html = view('results.document', compact('run', 'reference', 'draft', 'rows', 'volume', 'volumes', 'qr', 'verificationUrl'))->render();
+        }
 
         return $this->pdf->render($html, pageNumbers: true);
     }

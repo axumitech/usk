@@ -2,8 +2,9 @@ import Pagination from '@/components/admin/Pagination';
 import { formatDate } from '@/lib/studentEnrollment';
 import { defaultUploadLimits, documentAccept, proofUploadError, proofUploadHelp, type UploadLimits } from '@/lib/uploadLimits';
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowRight, BookOpen, CalendarDays, CheckCircle2, Clock3, Download, GraduationCap, ListChecks } from 'lucide-react';
+import { ArrowRight, BookOpen, CalendarDays, CheckCircle2, Clock3, Download, GraduationCap, ListChecks, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import '../../../css/student-results.css';
 import StudentResultCelebration from './StudentResultCelebration';
 import type { Academic } from './types';
@@ -64,11 +65,15 @@ type Semester = {
     passed: boolean;
     courses: CourseProgress[];
 };
+type GradeSection = { result: Selected; periodKey: string; semester?: Semester };
+type AnnualDownload = { reference: string; kind: 'report'; first_reference: string };
 export type OfficialResultsProps = {
     items: { data: Summary[] } | null;
     selected: Selected | null;
     semesters: Semester[];
     selected_semester: number | null;
+    first_semester_result?: Selected | null;
+    annual_download?: AnnualDownload | null;
 };
 const statuses: Record<string, string> = {
     passed: 'Validé',
@@ -141,7 +146,12 @@ function AppealForm({ result, academic, semester }: { result: Selected; academic
                 </label>
                 <label>
                     Pièce facultative
-                    <input type="file" accept={documentAccept} disabled={form.processing} onChange={(e) => form.setData('file', e.target.files?.[0] ?? null)} />
+                    <input
+                        type="file"
+                        accept={documentAccept}
+                        disabled={form.processing}
+                        onChange={(e) => form.setData('file', e.target.files?.[0] ?? null)}
+                    />
                     <small>{proofUploadHelp(limits)}</small>
                 </label>
                 {Object.values(form.errors).map((error, index) => (
@@ -244,11 +254,11 @@ function UnitLabel({ unit }: { unit: Unit }) {
     return (
         <>
             <span>{unit.name}</span>
+            {unit.code && <small className="student-results-row-code">{unit.code}</small>}
             {isComposite(unit) ? (
                 <>
                     <div className="student-results-unit-meta">
                         <span className="student-results-composite-badge">UE composée</span>
-                        {unit.code && <span>{unit.code}</span>}
                     </div>
                     {unit.ordinary_acquisition_preserved ? (
                         <small>Validation acquise lors d’une session précédente</small>
@@ -260,65 +270,138 @@ function UnitLabel({ unit }: { unit: Unit }) {
                         )
                     )}
                 </>
-            ) : (
-                unit.code && <small>{unit.code} · UE</small>
-            )}
+            ) : null}
         </>
     );
 }
 
-function OfficialGrades({ result, periodKey, isSemester = false }: { result: Selected; periodKey: string; isSemester?: boolean }) {
-    const period = result.periods[periodKey];
-    const units = result.units.filter((unit) => period.units.includes(unit.id));
-    const earned = units.reduce((total, unit) => total + unit.earned_credits, 0);
-    const planned = units.reduce((total, unit) => total + (unit.credits ?? 0), 0);
+function unitsInPeriod(result: Selected, periodKey: string) {
+    return result.units.filter((unit) => result.periods[periodKey].units.includes(unit.id));
+}
+
+function ResultTotals({
+    title,
+    units,
+    average,
+    decision,
+    creditTotals,
+    annual = false,
+}: {
+    title: string;
+    units: Unit[];
+    average: string | null;
+    decision?: string;
+    creditTotals?: Pick<Selected['credits'], 'earned' | 'planned'> | null;
+    annual?: boolean;
+}) {
+    const planned = creditTotals?.planned ?? units.reduce((total, unit) => total + (unit.credits ?? 0), 0);
+    const earned = creditTotals?.earned ?? units.reduce((total, unit) => total + unit.earned_credits, 0);
+    const toRetake = units.filter((unit) => unit.status === 'failed' || unit.status === 'eliminatory').length;
+    const Title = annual ? 'h3' : 'h4';
 
     return (
-        <section className="student-results-grade-section" aria-label={period.name}>
-            {!isSemester && <h3>{period.name}</h3>}
+        <section className="student-results-totals" aria-label={title}>
+            <Title>{title}</Title>
             <dl className="student-results-grade-metrics">
                 <div>
-                    <dt>{isSemester ? 'Moyenne du semestre' : 'Moyenne de la période'}</dt>
-                    <dd>{period.grade === null ? '—' : `${period.grade} / ${quantity(result.context.scale)}`}</dd>
+                    <dt>Crédits à obtenir</dt>
+                    <dd>{creditTotals === null ? '—' : quantity(planned)}</dd>
                 </div>
                 <div>
                     <dt>Crédits acquis</dt>
-                    <dd>
-                        {quantity(earned)} / {quantity(planned)}
-                    </dd>
+                    <dd>{creditTotals === null ? '—' : quantity(earned)}</dd>
+                </div>
+                <div>
+                    <dt>UE à reprendre</dt>
+                    <dd>{toRetake}</dd>
+                </div>
+                <div>
+                    <dt>{annual ? 'Moyenne annuelle' : 'Moyenne'}</dt>
+                    <dd>{average ?? '—'}</dd>
                 </div>
             </dl>
-            {units.some(requiresAllItems) && (
-                <p className="student-results-composite-rule">
-                    Pour valider une UE composée, tous ses cours requis doivent être validés ou reconnus.
+            {decision && (
+                <p className="student-results-total-decision">
+                    <strong>Décision du jury</strong> {decision}
                 </p>
             )}
-            <div className="student-results-grade-scroll" role="region" aria-label={`Grille des notes · ${period.name}`} tabIndex={0}>
+        </section>
+    );
+}
+
+function GradeCells({ type, credits, grade }: { type: 'UE' | 'EC'; credits: string; grade: string | null }) {
+    return (
+        <>
+            <td className="student-results-column-detail">{type === 'EC' ? credits : ''}</td>
+            <td className="student-results-column-detail">{type === 'UE' ? credits : ''}</td>
+            <td className="student-results-column-detail">{type === 'EC' ? (grade ?? '—') : ''}</td>
+            <td className="student-results-column-detail">{type === 'UE' ? (grade ?? '—') : ''}</td>
+            <td className="student-results-column-compact">{credits}</td>
+            <td className="student-results-column-compact">{grade ?? '—'}</td>
+        </>
+    );
+}
+
+function OfficialGrades({ result, periodKey, semester }: GradeSection) {
+    const period = result.periods[periodKey];
+    const title = semester ? semesterNames[semester.number] : period.name;
+    const units = unitsInPeriod(result, periodKey);
+    const compensation = units.filter((unit) => unit.status === 'compensated');
+    const scale = quantity(result.context.scale);
+
+    return (
+        <section className="student-results-grade-section" aria-label={title} data-semester={semester?.number}>
+            <header className="student-results-grade-header">
+                <h3>{title}</h3>
+                {semester && (
+                    <span className="student-results-semester-outcome" data-status={semester.passed ? 'passed' : 'failed'}>
+                        {semester.passed ? <CheckCircle2 size={16} aria-hidden="true" /> : <ListChecks size={16} aria-hidden="true" />}
+                        {semester.passed ? 'Semestre validé' : 'Semestre non validé'}
+                    </span>
+                )}
+            </header>
+            <div className="student-results-grade-scroll" role="region" aria-label={`Grille des notes · ${title}`} tabIndex={0}>
                 <table className="student-results-grade-table">
-                    <caption className="sr-only">Notes officielles et décisions · {period.name}</caption>
+                    <caption className="sr-only">Notes officielles et décisions · {title}</caption>
                     <thead>
                         <tr>
-                            <th scope="col">UE et EC</th>
-                            <th scope="col">Note / {quantity(result.context.scale)}</th>
-                            <th scope="col">Crédits</th>
-                            <th scope="col" className="student-results-coefficient">
-                                Coefficient
+                            <th scope="col" rowSpan={2} className="student-results-column-code">
+                                Code
                             </th>
-                            <th scope="col">Décision</th>
+                            <th scope="col" rowSpan={2} className="student-results-column-title">
+                                Intitulés UE et EC
+                            </th>
+                            <th scope="colgroup" colSpan={2} className="student-results-column-detail">
+                                Crédits
+                            </th>
+                            <th scope="colgroup" colSpan={2} className="student-results-column-detail">
+                                Note / {scale}
+                            </th>
+                            <th scope="col" rowSpan={2} className="student-results-column-compact">
+                                Crédits
+                            </th>
+                            <th scope="col" rowSpan={2} className="student-results-column-compact">
+                                Note / {scale}
+                            </th>
+                            <th scope="col" rowSpan={2} className="student-results-column-decision">
+                                Décision
+                            </th>
+                        </tr>
+                        <tr className="student-results-column-detail">
+                            <th scope="col">EC</th>
+                            <th scope="col">UE</th>
+                            <th scope="col">EC</th>
+                            <th scope="col">UE</th>
                         </tr>
                     </thead>
                     {units.map((unit) => (
                         <tbody key={unit.id}>
                             <tr className="student-results-unit">
+                                <td className="student-results-column-code">{unit.code ?? '—'}</td>
                                 <th scope="row">
                                     <UnitLabel unit={unit} />
                                 </th>
-                                <td>{unit.grade ?? '—'}</td>
-                                <td>
-                                    {quantity(unit.earned_credits)}
-                                    {unit.credits !== null && ` / ${quantity(unit.credits)}`}
-                                </td>
-                                <td className="student-results-coefficient">—</td>
+                                <GradeCells type="UE" grade={unit.grade} credits={unit.credits === null ? '—' : quantity(unit.credits)} />
                                 <td>
                                     <span className="student-results-decision" data-status={unit.status}>
                                         {statuses[unit.status] ?? unit.status}
@@ -327,22 +410,16 @@ function OfficialGrades({ result, periodKey, isSemester = false }: { result: Sel
                             </tr>
                             {unit.items.map((item) => (
                                 <tr key={item.id} className="student-results-item">
+                                    <td className="student-results-column-code">{item.code ?? ''}</td>
                                     <th scope="row">
                                         <span>{item.name}</span>
                                         <small>
-                                            {[item.code, 'EC', item.selected === 'ordinary' ? 'Ordinaire' : null].filter(Boolean).join(' · ')}
+                                            {['EC', item.selected === 'ordinary' ? 'Ordinaire' : null].filter(Boolean).join(' · ')}
+                                            {item.coefficient !== null && ` · Coeff. ${quantity(item.coefficient, 1000)}`}
                                         </small>
-                                        {item.coefficient !== null && (
-                                            <small className="student-results-inline-coefficient">
-                                                Coefficient {quantity(item.coefficient, 1000)}
-                                            </small>
-                                        )}
+                                        {item.code && <small className="student-results-row-code">{item.code}</small>}
                                     </th>
-                                    <td>{item.grade ?? '—'}</td>
-                                    <td>{item.credits === null ? '—' : quantity(item.credits)}</td>
-                                    <td className="student-results-coefficient">
-                                        {item.coefficient === null ? '—' : quantity(item.coefficient, 1000)}
-                                    </td>
+                                    <GradeCells type="EC" grade={item.grade} credits={item.credits === null ? '—' : quantity(item.credits)} />
                                     <td>
                                         <span className="student-results-decision" data-status={item.status}>
                                             {statuses[item.status] ?? item.status}
@@ -354,6 +431,26 @@ function OfficialGrades({ result, periodKey, isSemester = false }: { result: Sel
                     ))}
                 </table>
             </div>
+            {units.some(requiresAllItems) && (
+                <p className="student-results-composite-rule">
+                    Pour valider une UE composée, tous ses cours requis doivent être validés ou reconnus.
+                </p>
+            )}
+            <ResultTotals
+                title={semester ? 'Bilan du semestre' : 'Bilan de la période'}
+                units={units}
+                average={period.grade === null ? null : `${period.grade} / ${scale}`}
+            />
+            {compensation.length > 0 && (
+                <section className="student-results-compensated" aria-label="UE compensées">
+                    <h4>UE compensées</h4>
+                    <ul>
+                        {compensation.map((unit) => (
+                            <li key={unit.id}>{[unit.code, unit.name].filter(Boolean).join(' · ')}</li>
+                        ))}
+                    </ul>
+                </section>
+            )}
         </section>
     );
 }
@@ -361,21 +458,24 @@ function OfficialGrades({ result, periodKey, isSemester = false }: { result: Sel
 function PublishedSheet({
     result,
     academic,
-    periodKeys,
+    gradeSections,
     additionalPeriodKeys = [],
     semester,
+    annualDownload,
     url,
 }: {
     result: Selected;
     academic: Academic;
-    periodKeys: string[];
+    gradeSections: GradeSection[];
     additionalPeriodKeys?: string[];
     semester?: Semester;
+    annualDownload?: AnnualDownload | null;
     url: (reference: string) => string;
 }) {
     const [revealed, setRevealed] = useState(false);
     const heading = useRef<HTMLHeadingElement>(null);
     const celebrate = semester?.passed === true;
+    const fullYear = semester?.number === 2 && gradeSections.length === 2;
     useEffect(() => {
         if (revealed && celebrate && heading.current) {
             heading.current.focus({ preventScroll: true });
@@ -383,56 +483,114 @@ function PublishedSheet({
         }
     }, [revealed, celebrate]);
 
-    if (celebrate && !revealed) {
-        return (
-            <StudentResultCelebration
-                studentName={academic.name}
-                semesterLabel={semesterNames[semester.number].toLowerCase()}
-                yearLabel={academic.year}
-                facultyName={academic.faculty}
-                photoUrl={academic.photo_url}
-                onViewResults={() => setRevealed(true)}
-            />
-        );
+    const annualReport = fullYear ? annualDownload : null;
+    const separateEditions = fullYear && gradeSections[0].result.reference !== result.reference;
+    const annualDecision =
+        fullYear && !separateEditions && result.period_scope === null && result.can_download_documents && Object.keys(result.periods).length === 2;
+    const compatibleAnnualCredits = new Set(gradeSections.map((section) => section.result.context.credit_label ?? 'crédits')).size <= 1;
+    const individualReport = result.can_download_documents && (!annualReport || result.period_scope !== null);
+    const annualTranscript = result.can_download_documents && result.period_scope === null;
+    const academicId = academic.id;
+
+    function replayCelebration() {
+        // Start the new scene in the click so its audio can use the browser's user activation.
+        flushSync(() => setRevealed(false));
     }
 
-    const documentsAllowed = result.can_download_documents;
-    const periodLabel = semester ? semesterNames[semester.number] : 'Périodes officielles';
-    const academicId = academic.id;
     return (
         <section className="student-results-panel student-results-sheet" aria-labelledby="student-result-sheet-title">
+            {celebrate && !revealed && (
+                <StudentResultCelebration
+                    studentName={academic.name}
+                    semesterLabel={semesterNames[semester.number].toLowerCase()}
+                    achievementLabel={
+                        fullYear && gradeSections.every((section) => section.semester?.passed) ? 'Vos deux semestres sont validés.' : undefined
+                    }
+                    yearLabel={academic.year}
+                    facultyName={academic.faculty}
+                    photoUrl={academic.photo_url}
+                    onViewResults={() => setRevealed(true)}
+                />
+            )}
             <header className="student-results-sheet-header">
-                <img src="/assets/usk/logo.png" alt="" width={56} height={56} />
-                <div>
-                    <p>Université Simon Kimbangu</p>
-                    <h2 id="student-result-sheet-title" ref={heading} tabIndex={-1}>
-                        Fiche de résultats
-                    </h2>
-                    <span>
-                        {academic.faculty} · {result.context.level} · {result.context.year}
-                    </span>
+                <div className="student-results-sheet-brand">
+                    <img src="/assets/usk/logo.png" alt="" width={58} height={58} />
+                    <div>
+                        <p>Université Simon Kimbangu</p>
+                        <span>{[academic.faculty, result.context.program].filter(Boolean).join(' · ')}</span>
+                    </div>
+                </div>
+                <div className="student-results-sheet-identity">
+                    <div>
+                        <h2 id="student-result-sheet-title" ref={heading} tabIndex={-1}>
+                            {fullYear ? 'Résultats de l’année' : 'Fiche de résultats'}
+                        </h2>
+                        <dl>
+                            <div>
+                                <dt>Étudiant</dt>
+                                <dd>{academic.name}</dd>
+                            </div>
+                            {academic.matricule && (
+                                <div>
+                                    <dt>Matricule</dt>
+                                    <dd>{academic.matricule}</dd>
+                                </div>
+                            )}
+                            <div>
+                                <dt>Niveau et année académique</dt>
+                                <dd>{[result.context.level, result.context.year].filter(Boolean).join(' · ')}</dd>
+                            </div>
+                        </dl>
+                    </div>
+                    {celebrate && (
+                        <button className="student-results-replay" type="button" onClick={replayCelebration}>
+                            <Sparkles size={17} aria-hidden="true" /> Revoir la célébration
+                        </button>
+                    )}
                 </div>
             </header>
-            <div className="student-results-sheet-student">
-                <div>
-                    <strong>{academic.name}</strong>
-                    {academic.matricule && <span>Matricule {academic.matricule}</span>}
-                </div>
-                <div>
-                    <strong>{periodLabel}</strong>
-                    <span>
-                        Session {result.context.session} · Édition {result.edition}
-                    </span>
-                </div>
-            </div>
-            {semester && (
-                <div className="student-results-semester-outcome" data-status={semester.passed ? 'passed' : 'failed'}>
-                    {semester.passed ? <CheckCircle2 size={19} aria-hidden="true" /> : <ListChecks size={19} aria-hidden="true" />}
-                    {semester.passed ? 'Semestre validé' : 'Semestre non validé'}
+            {(annualReport || individualReport || annualTranscript) && (
+                <div className="student-results-actions">
+                    {annualReport && (
+                        <a
+                            className="student-results-download-primary"
+                            href={route('dashboard.student.results.document', {
+                                reference: annualReport.reference,
+                                kind: annualReport.kind,
+                                academic: academicId,
+                                semester: 2,
+                                first_official: annualReport.first_reference,
+                            })}
+                        >
+                            <Download size={18} aria-hidden="true" /> Télécharger les deux semestres (PDF)
+                        </a>
+                    )}
+                    {individualReport && (
+                        <a
+                            className={annualReport ? undefined : 'student-results-download-primary'}
+                            href={route('dashboard.student.results.document', { reference: result.reference, kind: 'report', academic: academicId })}
+                        >
+                            <Download size={18} aria-hidden="true" /> {result.period_scope ? 'Bulletin du semestre (PDF)' : 'Bulletin PDF'}
+                        </a>
+                    )}
+                    {annualTranscript && (
+                        <a
+                            href={route('dashboard.student.results.document', {
+                                reference: result.reference,
+                                kind: 'transcript',
+                                academic: academicId,
+                            })}
+                        >
+                            <Download size={18} aria-hidden="true" /> {separateEditions ? 'Relevé de cette édition (PDF)' : 'Relevé annuel PDF'}
+                        </a>
+                    )}
                 </div>
             )}
-            {periodKeys.map((key) => (
-                <OfficialGrades key={key} result={result} periodKey={key} isSemester={semester !== undefined} />
+            {semester?.number === 2 && !fullYear && (
+                <p className="student-results-missing-period">Le premier semestre s’affichera ici dès sa publication.</p>
+            )}
+            {gradeSections.map((section) => (
+                <OfficialGrades key={`${section.result.reference}:${section.periodKey}`} {...section} />
             ))}
             {additionalPeriodKeys.length > 0 && (
                 <details className="student-results-disclosure">
@@ -444,42 +602,31 @@ function PublishedSheet({
                     </div>
                 </details>
             )}
+            {fullYear && (
+                <ResultTotals
+                    title="Bilan annuel"
+                    units={gradeSections.flatMap(({ result, periodKey }) => unitsInPeriod(result, periodKey))}
+                    average={annualDecision && result.annual != null ? `${result.annual} / ${quantity(result.context.scale)}` : null}
+                    decision={annualDecision ? result.decision : undefined}
+                    creditTotals={annualDecision ? result.credits : compatibleAnnualCredits ? undefined : null}
+                    annual
+                />
+            )}
             <div className="student-results-jury">
-                <div>
-                    <span>Décision du jury</span>
-                    <strong>{result.decision}</strong>
-                </div>
-                {result.period_scope === null && result.annual !== null && (
+                {!annualDecision && (
                     <div>
-                        <span>Moyenne annuelle</span>
-                        <strong>
-                            {result.annual} / {quantity(result.context.scale)}
-                        </strong>
+                        <span>{fullYear && result.period_scope ? 'Décision du jury du deuxième semestre' : 'Décision du jury'}</span>
+                        <strong>{result.decision}</strong>
                     </div>
                 )}
                 <div>
                     <span>Publication</span>
                     <strong>{formatDate(result.published_at, true)}</strong>
+                    <span>
+                        Session {result.context.session} · Édition {result.edition}
+                    </span>
                 </div>
             </div>
-            {documentsAllowed && (
-                <div className="student-results-actions">
-                    <a href={route('dashboard.student.results.document', { reference: result.reference, kind: 'report', academic: academicId })}>
-                        <Download size={18} aria-hidden="true" /> {result.period_scope ? 'Bulletin du semestre (PDF)' : 'Bulletin PDF'}
-                    </a>
-                    {result.period_scope === null && (
-                        <a
-                            href={route('dashboard.student.results.document', {
-                                reference: result.reference,
-                                kind: 'transcript',
-                                academic: academicId,
-                            })}
-                        >
-                            <Download size={18} aria-hidden="true" /> Relevé annuel PDF
-                        </a>
-                    )}
-                </div>
-            )}
             {result.ordinary_reference && (
                 <Link className="student-results-text-link" href={url(result.ordinary_reference)}>
                     Édition ordinaire de référence <ArrowRight size={16} aria-hidden="true" />
@@ -526,7 +673,21 @@ export default function OfficialResults({ data, academic }: { data: OfficialResu
     const currentPeriod =
         semester?.reference === selected?.reference && semester?.period_key && selected?.periods[semester.period_key] ? semester.period_key : null;
     const legacyPeriodKeys = selected?.unmapped_period_keys ?? [];
-    const published = Boolean(currentPeriod && semester?.status === 'published');
+    const published = currentPeriod !== null && semester?.status === 'published';
+    const gradeSections: GradeSection[] = [];
+    if (selected && currentPeriod && published) {
+        const firstSemester = semester.number === 2 ? semesters.find((item) => item.number === 1 && item.status === 'published') : undefined;
+        const firstResult = firstSemester?.reference === selected.reference ? selected : data.first_semester_result;
+        if (
+            firstSemester?.period_key &&
+            firstResult &&
+            firstResult.reference === firstSemester.reference &&
+            firstResult.periods[firstSemester.period_key]
+        ) {
+            gradeSections.push({ result: firstResult, periodKey: firstSemester.period_key, semester: firstSemester });
+        }
+        gradeSections.push({ result: selected, periodKey: currentPeriod, semester });
+    }
 
     return (
         <div className="student-results-page">
@@ -549,11 +710,7 @@ export default function OfficialResults({ data, academic }: { data: OfficialResu
             {semesters.length > 0 && (
                 <nav className="student-results-semesters" aria-label="Semestres">
                     {semesters.map((item) => (
-                        <Link
-                            key={item.number}
-                            href={url(item.reference, item.number)}
-                            aria-current={semester?.number === item.number ? 'page' : undefined}
-                        >
+                        <Link key={item.number} href={url(null, item.number)} aria-current={semester?.number === item.number ? 'page' : undefined}>
                             <span className="student-results-semester-icon">
                                 <CalendarDays size={20} aria-hidden="true" />
                             </span>
@@ -570,15 +727,22 @@ export default function OfficialResults({ data, academic }: { data: OfficialResu
                     key={`${selected.reference}:${currentPeriod}`}
                     result={selected}
                     academic={academic}
-                    periodKeys={[currentPeriod]}
+                    gradeSections={gradeSections}
                     additionalPeriodKeys={legacyPeriodKeys}
                     semester={semester}
+                    annualDownload={data.annual_download}
                     url={url}
                 />
             )}
             {semester && !published && <SemesterProgress semester={semester} />}
             {selected && !published && legacyPeriodKeys.length > 0 && (
-                <PublishedSheet key={selected.reference} result={selected} academic={academic} periodKeys={legacyPeriodKeys} url={url} />
+                <PublishedSheet
+                    key={selected.reference}
+                    result={selected}
+                    academic={academic}
+                    gradeSections={legacyPeriodKeys.map((periodKey) => ({ result: selected, periodKey }))}
+                    url={url}
+                />
             )}
             {data.items.data.length > 0 && (
                 <details className="student-results-panel student-results-editions">

@@ -26,7 +26,8 @@ final class StudentResultsController
     public function presentation(Request $request, AcademicEnrollment $entry): array
     {
         if (! $this->access->decision($entry, 'results_view')['allowed']) {
-            return ['items' => null, 'selected' => null, 'semesters' => [], 'selected_semester' => null];
+            return ['items' => null, 'selected' => null, 'semesters' => [], 'selected_semester' => null,
+                'first_semester_result' => null, 'annual_download' => null];
         }
         $input = $request->validate(['official' => 'nullable|uuid', 'semester' => 'nullable|integer|in:1,2']);
         $query = $this->periods->published($entry);
@@ -44,12 +45,16 @@ final class StudentResultsController
                 }
             }
         }
+        $annual = $semester === 2 && $selected ? StudentResultPeriods::annualEditions($semesters, $selected) : null;
+        $firstSemester = $annual[1]['edition'] ?? null;
 
         return [
             'items' => $query->paginate(15, ['academic_official_results.*'], 'official_page')->withQueryString()->through(fn ($row) => $this->summary($row)),
             'selected' => $selected ? $this->details($entry, $selected) : null,
             'semesters' => $this->periods->progress($entry, $semesters),
             'selected_semester' => $semester,
+            'first_semester_result' => $firstSemester && ! $firstSemester->is($selected) ? $this->details($entry, $firstSemester) : null,
+            'annual_download' => $firstSemester ? ['reference' => $selected->reference, 'kind' => 'report', 'first_reference' => $firstSemester->reference] : null,
         ];
     }
 
@@ -87,6 +92,18 @@ final class StudentResultsController
     public function document(Request $request, string $reference, string $kind, StudentPortalController $portal, ResultDocuments $documents)
     {
         [$entry, $result] = $this->resolve($request, $reference, $portal);
+        if ($kind === 'report' && $request->integer('semester') === 2) {
+            $input = $request->validate(['first_official' => 'nullable|uuid']);
+            $first = null;
+            if (isset($input['first_official'])) {
+                $first = $input['first_official'] === $result->reference ? $result : $this->periods->published($entry)
+                    ->where('academic_official_results.reference', $input['first_official'])->firstOrFail();
+            }
+            $annual = StudentResultPeriods::annualEditions($this->periods->semesterEditions($entry, $result), $result, $first);
+            abort_if($annual === null, 404);
+
+            return $documents->semesterReport($annual);
+        }
 
         return $documents->issue($result->run, $request->user(), $kind, $result);
     }

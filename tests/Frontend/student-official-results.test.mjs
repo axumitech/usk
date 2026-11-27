@@ -16,7 +16,7 @@ vm.runInNewContext(ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
 }).outputText, {
     module, exports: module.exports,
-    route: (name) => name,
+    route: (name, params) => `${name}?${new URLSearchParams(params)}`,
     require(name) {
         if (name === '@/lib/uploadLimits') return uploadLimits;
         if (name === '@inertiajs/react') return {
@@ -25,13 +25,13 @@ vm.runInNewContext(ts.transpileModule(source, {
         };
         if (name === 'lucide-react') return new Proxy({}, { get: () => () => null });
         if (name === '@/lib/studentEnrollment') return { formatDate: (date) => date };
-        if (name === '@/components/admin/Pagination' || name === './StudentResultCelebration') return () => null;
+        if (name === '@/components/admin/Pagination' || name === './StudentResultCelebration') return { default: () => null };
         if (name.endsWith('.css')) return {};
         return require(name);
     },
 });
 
-const renderResult = (unit) => renderToStaticMarkup(React.createElement(module.exports.default, {
+const renderResult = (unit, override = {}) => renderToStaticMarkup(React.createElement(module.exports.default, {
     academic: { id: 7, name: 'Étudiant', faculty: 'Sciences', level: 'L1', year: '2026-2027' },
     data: {
         items: { data: [] },
@@ -42,6 +42,7 @@ const renderResult = (unit) => renderToStaticMarkup(React.createElement(module.e
         },
         semesters: [{ number: 1, status: 'published', period_key: 's1', reference: 'REF', passed: false }],
         selected_semester: 1,
+        ...override,
     },
 }));
 const unit = {
@@ -55,12 +56,14 @@ const unit = {
 test('La grille explique pourquoi une UE composée est non validée malgré une moyenne supérieure à 10', () => {
     const html = renderResult({ ...unit, is_composite: true, requires_all_items: true });
     assert.match(html, /tous ses cours requis doivent être validés ou reconnus/);
-    assert.match(html, /<tbody>.*UE composée.*1 \/ 2 cours requis validés ou reconnus.*>12<.*>0 \/ 6<.*Non validé.*Algorithmique.*Bases de données.*<\/tbody>/);
+    assert.match(html, /<tbody>.*UE composée.*1 \/ 2 cours requis validés ou reconnus.*>6<.*>12<.*Non validé.*Algorithmique.*Bases de données.*<\/tbody>/);
+    assert.match(html, /Bilan du semestre.*Crédits à obtenir<\/dt><dd>6<\/dd>.*Crédits acquis<\/dt><dd>0<\/dd>.*UE à reprendre<\/dt><dd>1<\/dd>/);
 });
 
 test('La grille conserve une ancienne compensation sans présenter la nouvelle règle comme sa condition', () => {
     const html = renderResult({ ...unit, earned_credits: 600, status: 'compensated' });
-    assert.match(html, /UE composée.*>6 \/ 6<.*Compensé/);
+    assert.match(html, /UE composée.*>6<.*Compensé/);
+    assert.match(html, /Bilan du semestre.*Crédits acquis<\/dt><dd>6<\/dd>.*UE à reprendre<\/dt><dd>0<\/dd>.*UE compensées.*INF3 · Informatique/);
     assert.doesNotMatch(html, /cours requis/);
     const carried = renderResult({ ...unit, is_composite: true, earned_credits: 600, status: 'compensated', ordinary_acquisition_preserved: true });
     assert.match(carried, /Validation acquise lors d’une session précédente/);
@@ -73,4 +76,62 @@ test('Le recours reçu est annoncé avec sa référence, indépendamment du form
     } finally {
         flash = {};
     }
+});
+
+const firstSemester = { number: 1, status: 'published', period_key: 's1', reference: 'S1', passed: true };
+const secondSemester = { number: 2, status: 'published', period_key: 's2', reference: 'S2', passed: true };
+const firstResult = {
+    reference: 'S1', context: { level: 'L1', year: '2026-2027', scale: 2000 },
+    periods: { s1: { name: 'S1 publié', grade: '12,50', units: [unit.id] } },
+    units: [unit], appeals: [], period_scope: 's1', can_download_documents: true,
+};
+const secondResult = {
+    ...firstResult, reference: 'S2', period_scope: 's2', context: { ...firstResult.context, scale: 10000 },
+    periods: { s2: { name: 'S2 publié', grade: '78', units: [unit.id] } },
+    units: [{ ...unit, name: 'Réseaux', grade: '78', items: [] }],
+};
+
+test('Le deuxième semestre réunit les deux éditions dans l’ordre et propose un PDF unique', () => {
+    const html = renderResult(unit, {
+        selected: secondResult,
+        semesters: [firstSemester, secondSemester],
+        selected_semester: 2,
+        first_semester_result: firstResult,
+        annual_download: { reference: 'S2', kind: 'report', first_reference: 'S1' },
+    });
+    assert.match(html, /Résultats de l’année/);
+    assert.match(html, /Revoir la célébration/);
+    assert.match(html, /<h3>Premier semestre<\/h3>.*Algorithmique.*12,50 \/ 20.*<h3>Deuxième semestre<\/h3>.*Réseaux.*78 \/ 100/);
+    assert.match(html, /Bilan annuel.*Crédits à obtenir<\/dt><dd>12<\/dd>.*UE à reprendre<\/dt><dd>2<\/dd>.*Moyenne annuelle<\/dt><dd>—<\/dd>/);
+    assert.match(html, /href="dashboard\.student\.results\.document\?reference=S2&amp;kind=report&amp;academic=7&amp;semester=2&amp;first_official=S1">.*Télécharger les deux semestres \(PDF\)/);
+});
+
+test('Le premier semestre ne révèle pas les notes du deuxième même si l’édition annuelle les contient', () => {
+    const selected = {
+        ...firstResult, reference: 'ANNUEL', period_scope: null,
+        periods: { ...firstResult.periods, s2: { ...secondResult.periods.s2, units: [9] } },
+        units: [...firstResult.units, { ...secondResult.units[0], id: 9 }],
+    };
+    const semesters = [firstSemester, secondSemester].map((semester) => ({ ...semester, reference: selected.reference }));
+    const html = renderResult(unit, { selected, semesters });
+    assert.match(html, /<h3>Premier semestre<\/h3>.*Algorithmique/);
+    assert.doesNotMatch(html, /<h3>Deuxième semestre|Réseaux|Télécharger les deux semestres/);
+
+    const fullYear = renderResult(unit, {
+        selected, semesters, selected_semester: 2,
+        annual_download: { reference: 'ANNUEL', kind: 'report', first_reference: 'ANNUEL' },
+    });
+    assert.match(fullYear, /<h3>Premier semestre<\/h3>.*Algorithmique.*<h3>Deuxième semestre<\/h3>.*Réseaux/);
+    assert.doesNotMatch(fullYear, /Bulletin PDF/);
+});
+
+test('Le deuxième semestre attend la publication du premier avant d’afficher le récapitulatif', () => {
+    const html = renderResult(unit, {
+        selected: secondResult,
+        semesters: [{ ...firstSemester, status: 'awaiting_publication' }, secondSemester],
+        selected_semester: 2,
+    });
+    assert.match(html, /Le premier semestre s’affichera ici dès sa publication/);
+    assert.match(html, /<h3>Deuxième semestre<\/h3>.*Réseaux/);
+    assert.doesNotMatch(html, /<h3>Premier semestre|Télécharger les deux semestres/);
 });
