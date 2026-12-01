@@ -42,8 +42,10 @@ final class StudentMaterials
         $detailParams = $this->parameters($entry, $filter, $saved, $pageNumber);
         $present = fn (AcademicResource $row, bool $detail = false) => $this->present($entry, $row, $permissions, $detailParams, $recentSince, $detail);
         $selected = $resource === null ? null : (clone $ordered)->findOrFail($resource);
-        $categoryCounts = (clone $query)->selectRaw(self::CATEGORY.' AS library_category, COUNT(*) AS aggregate')
-            ->groupByRaw(self::CATEGORY)->pluck('aggregate', 'library_category');
+        $classified = (clone $query)->selectRaw(self::CATEGORY.' AS library_category')->toBase();
+        $categoryCounts = $classified->newQuery()->fromSub($classified, 'classified_materials')
+            ->selectRaw('library_category, COUNT(*) AS aggregate')
+            ->groupBy('library_category')->pluck('aggregate', 'library_category');
         $total = (int) $categoryCounts->sum();
         $savedCount = $filter === 'saved' && $saved !== [] ? (clone $query)->whereKey($saved)->count() : 0;
         $counts = ['all' => $total, 'saved' => $savedCount] + $categoryCounts->all();

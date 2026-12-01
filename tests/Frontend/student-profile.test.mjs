@@ -81,6 +81,26 @@ test('Un raccourci vers la date de naissance ouvre le champ dans le formulaire d
     assert.match(html, /<input[^>]*id="profile-birth_date"[^>]*type="date"/);
 });
 
+test('Les champs multilignes conservent leur valeur et associent la limite et l’erreur au champ', async () => {
+    const AddressForm = await load('StudentProfileForm', {
+        '@inertiajs/react': {
+            useForm: (data) => ({ data: data(), errors: { home_address: 'Adresse trop longue.' }, processing: false }),
+            usePage: () => ({ props: {} }),
+        },
+    });
+    const html = renderToStaticMarkup(React.createElement(AddressForm, {
+        ...props,
+        initialEditField: 'home_address',
+        profile: { ...props.profile, values: { ...props.profile.values, home_address: 'Une rue\nUn quartier' } },
+    }));
+    assert.match(html, /<div class="profile-field is-wide"><label for="profile-home_address">Adresse du domicile<\/label>/);
+    assert.match(html, /<textarea[^>]*id="profile-home_address"[^>]*autoComplete="street-address"[^>]*aria-invalid="true"[^>]*aria-describedby="profile-error-home_address profile-length-home_address"[^>]*maxLength="500"[^>]*>Une rue\nUn quartier<\/textarea>/i);
+    assert.match(html, /id="profile-length-home_address">19<span[^>]*> \/ <\/span><span[^>]*> caractères saisis sur <\/span>500/);
+    assert.match(html, /id="profile-error-home_address"[^>]*>Adresse trop longue\.<\/p>/);
+    assert.match(html, /<textarea[^>]*id="profile-description"[^>]*maxLength="2000"/i);
+    assert.match(html, /<textarea[^>]*id="profile-emergency_address"[^>]*maxLength="500"/i);
+});
+
 const passthrough = ({ children }) => children;
 const AlertBubble = await load('StudentAlertBubble', {
     '@inertiajs/react': { Link: (props) => React.createElement('a', props) },

@@ -37,10 +37,19 @@ export default function DepartmentOptionsEditor({
                 className="admin-modal-form"
                 onSubmit={(event) => {
                     event.preventDefault();
+                    if (form.processing) return;
+
                     form.put(route('dashboard.admin.academic-structure.department-options.update', level.id), {
+                        headers: { 'Content-Type': 'application/json' },
                         preserveScroll: true,
-                        onSuccess: () => {
-                            Alert.success('Choix de département enregistrés.');
+                        onSuccess: (page) => {
+                            const flash = page.props.flash as { success?: string } | undefined;
+                            if (page.component !== 'dashboard/faculties/Index' || !flash?.success) {
+                                form.setError('department_ids', 'L’enregistrement des choix n’a pas été confirmé.');
+                                return;
+                            }
+
+                            Alert.success(flash.success);
                             onClose();
                         },
                     });

@@ -53,22 +53,6 @@
     color: var(--usk-night-mint, #586d60);
 }
 
-.is-overview .overview-ordered .overview-fee-table article {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 9px;
-    padding: 12px 0;
-}
-
-.is-overview .overview-ordered .overview-fee-table article > div {
-    grid-column: 1 / -1;
-}
-
-.is-overview .overview-ordered .overview-fee-table article p > small {
-    display: block;
-    margin-bottom: 4px;
-    color: var(--usk-night-mint, #586d60);
-}
-
 .is-overview .overview-ordered .overview-panel-title h2 {
     scroll-margin-top: 88px;
     color: var(--usk-night-text, #1b3d31);
@@ -358,30 +342,275 @@ a.overview-today-slot:focus-visible {
     flex: none;
 }
 
-.overview-fee-balance {
-    display: grid;
-    gap: 2px;
-    padding: 14px;
-    border-radius: 12px;
-    background: var(--usk-night-raised, #eaf5ed);
-    color: var(--usk-night-mint, #285941);
-    overflow-wrap: anywhere;
-}
-
-.overview-fee-balance > span {
-    font-size: 0.75rem;
-}
-
-.overview-fee-balance > strong {
-    font-size: clamp(1.125rem, 4vw, 1.625rem);
-    font-variant-numeric: tabular-nums;
-}
-
 .overview-home-section > header > a > svg {
     flex: none;
 }
 
-.is-overview .overview-ordered .overview-fee-table article > p {
-    color: var(--usk-night-mint, #355c46);
+.overview-fees {
+    min-width: 0;
+    border: 1px solid var(--usk-night-border, #dce6df);
+    border-radius: 20px;
+    background: var(--usk-night-surface, #fff);
+    scroll-margin-top: 88px;
+    container-type: inline-size;
+}
+
+.overview-fees-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 18px 24px;
+    padding: clamp(18px, 4cqi, 32px);
+    border-radius: 19px 19px 0 0;
+    background: radial-gradient(ellipse at 100% 0%, #35735c 0%, transparent 65%), linear-gradient(120deg, #112e26, #1b493a);
+    color: #f8fdf9;
+}
+
+.overview-fees-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.overview-fees-icon {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    flex: none;
+    place-items: center;
+    border: 1px solid #ffffff30;
+    border-radius: 12px;
+    background: #ffffff13;
+    color: #d8f5e4;
+}
+
+.student-portal .overview-fees .overview-fees-heading h2 {
+    margin: 0;
+    color: inherit;
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.25;
+}
+
+.overview-fees-balance {
+    grid-column: 1;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
+}
+
+.overview-fees-balance dt {
+    color: #d3e8dd;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.overview-fees-balance dd {
+    margin: 4px 0 0;
+    font-size: clamp(1.75rem, 5.6cqi, 2.875rem);
+    font-weight: 750;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+}
+
+.overview-fees-overdue {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 8px;
+    margin-top: 12px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: #332a1e;
+    color: #ffe1a9;
+}
+
+.overview-fees-overdue dt,
+.overview-fees-overdue dd {
+    margin: 0;
+    color: inherit;
+    font-size: 0.75rem;
+    font-weight: 650;
+    letter-spacing: normal;
+    line-height: 1.45;
+}
+
+.overview-fees-overdue dt {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.overview-fees-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: #e7f5ec;
+    color: #163e31;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.overview-fees-link:hover {
+    background: #fff;
+    color: #163e31;
+}
+
+.student-portal .overview-fees-link:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 4px;
+}
+
+.overview-fees-link svg,
+.overview-fees-overdue svg,
+.overview-fees-card-heading svg,
+.overview-fees-status svg,
+.overview-fees-empty svg {
+    flex: none;
+}
+
+.overview-fees-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: clamp(12px, 2.5cqi, 20px);
+}
+
+.overview-fees-card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: clamp(14px, 2.5cqi, 20px);
+    border: 1px solid var(--usk-night-border, #e1e9e3);
+    border-radius: 14px;
+    background: var(--usk-night-raised, #f7faf8);
+    overflow-wrap: anywhere;
+}
+
+.overview-fees-card-heading,
+.overview-fees-empty {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: var(--usk-night-mint, #35654e);
+}
+
+.student-portal .overview-fees .overview-fees-card-heading h3,
+.student-portal .overview-fees .overview-fees-empty h3 {
+    margin: 0;
+    color: var(--usk-night-text, #17392d);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.overview-fees-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 10px 0 16px;
+    padding: 4px 9px;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 650;
+    line-height: 1.4;
+}
+
+.overview-fees-status[data-status='scheduled'] {
+    background: var(--usk-night-surface, #e9eeeb);
+    color: var(--usk-night-text, #385448);
+}
+
+.overview-fees-status[data-status='current'] {
+    background: #dcf1e5;
+    color: #1c5c3b;
+}
+
+.overview-fees-status[data-status='overdue'] {
+    background: #ffedcf;
+    color: #78430d;
+}
+
+.overview-fees-amounts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+    margin: auto 0 0;
+    padding-top: 13px;
+    border-top: 1px solid var(--usk-night-border, #dce6df);
+    font-variant-numeric: tabular-nums;
+}
+
+.overview-fees-amounts dt {
+    color: var(--usk-night-muted, #52685c);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.overview-fees-amounts dd {
+    margin: 4px 0 0;
+    color: var(--usk-night-text, #17392d);
+    font-size: 0.875rem;
+    font-weight: 650;
+}
+
+.overview-fees-amounts > :last-child dd {
+    color: var(--usk-night-mint, #1f6146);
+    font-weight: 750;
+}
+
+.overview-fees-empty {
+    padding: clamp(16px, 3cqi, 24px);
+}
+
+.overview-fees-empty p {
+    margin: 4px 0 0;
+    color: var(--usk-night-muted, #52685c);
+    font-size: 0.875rem;
+    line-height: 1.55;
+}
+
+@container (width > 29rem) {
+    .overview-fees-balance + .overview-fees-link {
+        grid-area: 2 / 2;
+        align-self: end;
+    }
+}
+
+@container (max-width: 29rem) {
+    .overview-fees-summary {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .overview-fees-link {
+        justify-self: start;
+    }
+}
+
+@container (max-width: 22rem) {
+    .overview-fees-amounts {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .overview-fees-amounts > div {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 3px 10px;
+    }
+
+    .overview-fees-amounts dd {
+        margin: 0;
+    }
 }
