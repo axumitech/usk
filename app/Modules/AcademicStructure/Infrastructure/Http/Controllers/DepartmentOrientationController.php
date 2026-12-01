@@ -42,8 +42,26 @@ class DepartmentOrientationController extends Controller
 
     private function syncOptions(Request $request, Level $target): void
     {
-        $data = $request->validate(['department_ids' => 'present|array', 'department_ids.*' => 'integer|distinct']);
-        $ids = array_map('intval', $data['department_ids']);
+        $data = $request->validate([
+            'student_department_choice_enabled' => 'sometimes|boolean',
+            'department_ids' => 'present|array',
+            'department_ids.*' => 'integer|distinct',
+        ]);
+        $enabled = isset($data['student_department_choice_enabled']) ? (bool) $data['student_department_choice_enabled'] : null;
+        $changes = $enabled === false ? [] : $this->syncDepartmentLinks($target, array_map('intval', $data['department_ids']));
+        if ($enabled !== null && $enabled !== $target->student_department_choice_enabled) {
+            $target->student_department_choice_enabled = $enabled;
+            $target->save();
+            $changes['student_department_choice_enabled'] = $enabled;
+        }
+
+        if (($changes['attached'] ?? []) || ($changes['detached'] ?? []) || array_key_exists('student_department_choice_enabled', $changes)) {
+            Audit::record($request->user()->id, 'department_options_updated', $target, data: $changes);
+        }
+    }
+
+    private function syncDepartmentLinks(Level $target, array $ids): array
+    {
         $previous = $target->departmentOptions()->pluck('academic_departments.id')->all();
         $added = array_diff($ids, $previous);
         $removed = array_diff($previous, $ids);
@@ -55,9 +73,6 @@ class DepartmentOrientationController extends Controller
             throw ValidationException::withMessages(['department_ids' => 'Un département utilisé par des inscriptions ou des enseignements doit rester associé à ce niveau.']);
         }
 
-        $changes = $target->departmentOptions()->sync($ids);
-        if ($changes['attached'] || $changes['detached']) {
-            Audit::record($request->user()->id, 'department_options_updated', $target, data: $changes);
-        }
+        return $target->departmentOptions()->sync($ids);
     }
 }

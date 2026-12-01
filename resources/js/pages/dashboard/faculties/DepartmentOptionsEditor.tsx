@@ -7,6 +7,7 @@ export type OrientationLevel = {
     id: number;
     title: string;
     code: string;
+    student_department_choice_enabled: boolean;
     department_options: { id: number; name: string }[];
 };
 
@@ -20,12 +21,16 @@ export default function DepartmentOptionsEditor({
     onClose: () => void;
 }) {
     const savedIds = level.department_options.map((department) => department.id);
-    const form = useForm({ department_ids: savedIds });
+    const form = useForm({
+        student_department_choice_enabled: level.student_department_choice_enabled,
+        department_ids: savedIds,
+    });
+    const availableDepartments = departments.filter((department) => department.is_active || savedIds.includes(department.id));
 
     return (
         <AdminModal
             title={`Choix de département · ${level.title}`}
-            description="Les étudiants inscrits à ce niveau pourront choisir parmi les départements cochés. Laissez la liste vide pour un niveau sans choix de département."
+            description="Ouvrez le choix uniquement aux niveaux où les étudiants doivent choisir un département. Le fermer conserve les rattachements existants."
             formId="department-options"
             submitLabel="Enregistrer les choix"
             onClose={onClose}
@@ -55,11 +60,20 @@ export default function DepartmentOptionsEditor({
                     });
                 }}
             >
-                <fieldset className="grid gap-3" disabled={form.processing}>
-                    <legend className="mb-2 font-semibold">Départements proposés</legend>
-                    {departments
-                        .filter((department) => department.is_active || savedIds.includes(department.id))
-                        .map((department) => (
+                <label className="flex items-center gap-2 font-semibold">
+                    <input
+                        type="checkbox"
+                        checked={form.data.student_department_choice_enabled}
+                        disabled={form.processing}
+                        onChange={(event) => form.setData('student_department_choice_enabled', event.target.checked)}
+                    />
+                    Ouvrir le choix du département aux étudiants
+                </label>
+                {form.data.student_department_choice_enabled && (
+                    <fieldset className="grid gap-3" disabled={form.processing}>
+                        <legend className="mb-2 font-semibold">Départements proposés</legend>
+                        {availableDepartments.length === 0 && <p>Aucun département actif dans cette faculté.</p>}
+                        {availableDepartments.map((department) => (
                             <label className="flex items-center gap-2" key={department.id}>
                                 <input
                                     type="checkbox"
@@ -77,7 +91,8 @@ export default function DepartmentOptionsEditor({
                                 {!department.is_active && ' (inactif)'}
                             </label>
                         ))}
-                </fieldset>
+                    </fieldset>
+                )}
             </form>
         </AdminModal>
     );
