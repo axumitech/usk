@@ -44,18 +44,25 @@ class DepartmentOrientationController extends Controller
     {
         $data = $request->validate([
             'student_department_choice_enabled' => 'sometimes|boolean',
+            'follow_rule' => 'sometimes|boolean',
             'department_ids' => 'present|array',
             'department_ids.*' => 'integer|distinct',
         ]);
-        $enabled = isset($data['student_department_choice_enabled']) ? (bool) $data['student_department_choice_enabled'] : null;
+        // Returning to the general rule keeps the departments and only removes the decision taken on this level.
+        $follow = (bool) ($data['follow_rule'] ?? false);
+        $enabled = ! $follow && isset($data['student_department_choice_enabled']) ? (bool) $data['student_department_choice_enabled'] : null;
         $changes = $enabled === false ? [] : $this->syncDepartmentLinks($target, array_map('intval', $data['department_ids']));
+        $overridden = ! $follow && ($enabled !== null || $target->student_department_choice_overridden);
+        if ($overridden !== $target->student_department_choice_overridden) {
+            $changes['student_department_choice_overridden'] = $overridden;
+        }
         if ($enabled !== null && $enabled !== $target->student_department_choice_enabled) {
-            $target->student_department_choice_enabled = $enabled;
-            $target->save();
             $changes['student_department_choice_enabled'] = $enabled;
         }
+        $target->forceFill(['student_department_choice_overridden' => $overridden] + ($enabled === null ? [] : ['student_department_choice_enabled' => $enabled]))->save();
 
-        if (($changes['attached'] ?? []) || ($changes['detached'] ?? []) || array_key_exists('student_department_choice_enabled', $changes)) {
+        if (($changes['attached'] ?? []) || ($changes['detached'] ?? []) || array_key_exists('student_department_choice_enabled', $changes)
+            || array_key_exists('student_department_choice_overridden', $changes)) {
             Audit::record($request->user()->id, 'department_options_updated', $target, data: $changes);
         }
     }

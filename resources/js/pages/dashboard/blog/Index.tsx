@@ -340,7 +340,7 @@ export default function Index(props: PageProps) {
                                 <input
                                     value={q}
                                     onChange={handleSearchChange}
-                                    placeholder="Rechercher par titre, extrait…"
+                                    aria-label="Rechercher un article" placeholder="Rechercher par titre, extrait…"
                                     className="h-12 w-full rounded-xl border border-slate-200 bg-white/70 pr-10 pl-12 text-slate-700 placeholder-slate-400 shadow-sm transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
                                 />
                                 {isLoading && (

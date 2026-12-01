@@ -442,7 +442,7 @@
 }
 .student-progress ol {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
     gap: 10px;
     list-style: none;
     padding: 0;
@@ -456,6 +456,10 @@
 .student-progress li.is-complete {
     border-color: var(--usk-night-field-border, #91a16e);
     color: var(--usk-night-mint, #5f7c43);
+}
+.student-progress li.is-current {
+    border-color: var(--usk-night-mint, #5f7c43);
+    color: inherit;
 }
 .student-progress li > span {
     font-size: 11px;

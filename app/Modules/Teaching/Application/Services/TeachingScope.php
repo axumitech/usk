@@ -42,6 +42,7 @@ final class TeachingScope
 
         return Professor::where(fn ($query) => $query
             ->whereIn('professors.id', DB::table('professor_assignments')->whereIn('faculty_id', $facultyIds)->select('professor_id'))
+            ->orWhereIn('professors.id', DB::table('faculty_professor')->whereIn('faculty_id', $facultyIds)->select('professor_id'))
             ->orWhereIn('professors.id', (clone $offers)->select('professor_id'))
             ->orWhereIn('professors.id', (clone $offers)->select('assistant_professor_id'))
             ->orWhereIn('professors.id', $members->select('professor_id')));

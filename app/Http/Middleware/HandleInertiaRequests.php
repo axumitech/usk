@@ -6,6 +6,7 @@ use App\Modules\Site\Application\UseCases\GetSiteInfo;
 use App\Modules\Student\Application\Services\StudentNotifications;
 use App\Modules\Teaching\Application\Services\LearningAccess;
 use App\Notifications\AcademicScheduleNotice;
+use App\Notifications\StaffActionNotice;
 use App\Support\DocumentUploadLimit;
 use Closure;
 use Illuminate\Foundation\Inspiring;
@@ -88,6 +89,7 @@ class HandleInertiaRequests extends Middleware
                     'hasAcademicFacultyScope' => $request->user()->hasRole('admin') && $request->user()->academicFaculties()->exists(),
                 ] : null,
             ],
+            'workspaces' => fn () => $request->user() && $request->is('app/dashboard', 'app/dashboard/*') ? \App\Support\Workspaces::for($request->user()) : [],
             'site' => $this->getSiteInfo->execute(),
             'studentPortalActive' => fn () => $request->user()?->hasRole('student') && $request->user()->studentProfile()->exists(),
             'teachingProfileActive' => fn () => $teacher() !== null,
@@ -104,7 +106,8 @@ class HandleInertiaRequests extends Middleware
                 'location' => $request->url(),
             ],
             'adminNotifications' => function () use ($request) {
-                if (! $request->user()?->hasRole('admin') || ! $request->user()->can('manage academic access')) {
+                if (! $request->user()?->hasRole('admin')
+                    || ! $request->user()->canAny(StudentNotifications::STAFF_PERMISSIONS)) {
                     return null;
                 }
                 $query = app(StudentNotifications::class)->forAdmissionsStaff($request->user());
@@ -114,7 +117,9 @@ class HandleInertiaRequests extends Middleware
                     'items' => $query->orderByRaw('read_at IS NOT NULL')->latest()->limit(15)->get()->map(fn ($notice) => [
                         'id' => $notice->id, 'reference' => $notice->data['reference'], 'student_name' => $notice->data['student_name'] ?? null,
                         'filename' => $notice->data['filename'] ?? '', 'version' => $notice->data['version'] ?? null,
-                        'kind' => $notice->type === AcademicScheduleNotice::class ? 'schedule' : 'document', 'status' => $notice->data['status'] ?? null,
+                        'kind' => match ($notice->type) {
+                            AcademicScheduleNotice::class => 'schedule', StaffActionNotice::class => 'staff', default => 'document',
+                        }, 'title' => $notice->data['title'] ?? null, 'comment' => $notice->data['comment'] ?? null, 'status' => $notice->data['status'] ?? null,
                         'created_at' => $notice->created_at->toISOString(), 'read_at' => $notice->read_at?->toISOString(),
                         'open_url' => route('dashboard.admin.notifications.open', $notice->id),
                     ]),

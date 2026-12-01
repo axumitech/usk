@@ -77,6 +77,7 @@ export const adminNavigation: AdminGroup[] = [
             ['Dossiers à traiter', destination('enrollments?queue=new', access)],
             ['Décisions d’admission', destination('enrollments?queue=decisions', access)],
             ['Inscriptions et situations', destination('student-academic/administration', ...studentPermissions)],
+            ['Suivi pédagogique', destination('student-academic/interventions', access)],
             ['Dossiers étudiants', destination('student-academic?tab=students', ...studentPermissions)],
             ['Historique des inscriptions', destination('student-academic?tab=students&history=1', ...studentPermissions)],
             ['Clôture administrative', institutionWide('student-academic/administration/closure', access)],
@@ -97,7 +98,7 @@ export const adminNavigation: AdminGroup[] = [
     {
         id: 'enseignement',
         title: 'Enseignement',
-        shortLabel: 'Enseignement',
+        shortLabel: 'Cours',
         icon: BookOpen,
         items: [
             ['Enseignants et affectations', destination('professors', publish, 'manage users')],
@@ -158,6 +159,7 @@ export const adminNavigation: AdminGroup[] = [
         shortLabel: 'Système',
         icon: Settings,
         items: [
+            ['Comptes et fonctions', institutionWide('accounts', 'manage users')],
             ['Règles d’accès académique', destination('student-academic?tab=rules', access)],
             ['Paramètres du site public', institutionWide('site', settings, 'manage content')],
             ['Référencement et pages légales', institutionWide('seo', settings, 'manage content')],

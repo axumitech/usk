@@ -352,10 +352,12 @@ export default function StudentOverview({
                             <ClipboardCheck size={20} />
                             <h2 id="home-evaluations-title">Évaluations en cours</h2>
                         </div>
-                        <Link href={href('evaluations')}>
-                            Voir les évaluations
-                            <ArrowUpRight size={15} />
-                        </Link>
+                        {canSeeCourses && (
+                            <Link href={href('evaluations')}>
+                                Voir les évaluations
+                                <ArrowUpRight size={15} />
+                            </Link>
+                        )}
                     </header>
                     {evaluations.length ? (
                         <div className="overview-active-evaluations">
@@ -378,7 +380,9 @@ export default function StudentOverview({
                             ))}
                         </div>
                     ) : (
-                        <p className="overview-section-description">Aucune évaluation en cours.</p>
+                        <p className="overview-section-description">
+                            {canSeeCourses ? 'Aucune évaluation en cours.' : permissions.courses_view.reason}
+                        </p>
                     )}
                 </section>
             )}

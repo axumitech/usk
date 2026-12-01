@@ -37,9 +37,13 @@ return [
             'database' => env('DB_DATABASE', database_path('database.sqlite')),
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
-            'busy_timeout' => null,
-            'journal_mode' => null,
-            'synchronous' => null,
+            // Une écriture attend le verrou au lieu d'échouer immédiatement ; WAL laisse les lectures passer.
+            'busy_timeout' => (int) env('DB_BUSY_TIMEOUT', 8000),
+            'journal_mode' => env('DB_JOURNAL_MODE', 'WAL'),
+            'synchronous' => env('DB_SYNCHRONOUS', 'NORMAL'),
+            // SQLite ignore SELECT … FOR UPDATE : prendre le verrou d'écriture dès l'ouverture de la
+            // transaction rend effectives les relectures protégées par lockForUpdate().
+            'transaction_mode' => env('DB_TRANSACTION_MODE', 'IMMEDIATE'),
         ],
 
         'mysql' => [

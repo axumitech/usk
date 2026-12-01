@@ -113,6 +113,8 @@ jobs:
             cd "$REL"
             # APP_KEY doit être provisionnée une seule fois dans shared/.env.
             ${{ secrets.PHP_CLI }} artisan config:clear
+            # Médias publics : le lien appartient à la release et pointe vers shared/storage.
+            ${{ secrets.PHP_CLI }} artisan storage:link --force
             ${{ secrets.PHP_CLI }} artisan app:preflight --production --assets
             ${{ secrets.PHP_CLI }} artisan config:cache
             ${{ secrets.PHP_CLI }} artisan route:cache

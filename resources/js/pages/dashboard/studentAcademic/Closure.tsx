@@ -11,6 +11,9 @@ type Props = {
         statuses: Record<string, number>;
         without_curriculum: number;
         without_group: number;
+        drafts: number;
+        not_enrolled: number;
+        blockers: { key: string; label: string; count: number; action: string; samples: string[]; url: string }[];
         can_close: boolean;
     } | null;
     canReopen: boolean;
@@ -58,10 +61,33 @@ export default function Closure({ years, year, report, canReopen }: Props) {
                             historiques.
                         </p>
                         <p>La clôture conserve les résultats et les écritures financières. Elle ne crée aucune inscription pour l’année suivante.</p>
-                        {report.unresolved > 0 && (
-                            <Link href={route('dashboard.admin.student-academic.administration', { year: year.id })}>
-                                Traiter les situations restantes
-                            </Link>
+                        {report.drafts > 0 && (
+                            <p>{report.drafts} brouillon(s) de candidature ne pourront plus être transmis pour cette année.</p>
+                        )}
+                        {report.not_enrolled > 0 && <p>{report.not_enrolled} candidat(s) admis sans inscription annuelle : vérifiez qu’aucun dossier n’a été oublié.</p>}
+                        {year.status === 'open' && report.blockers.length > 0 && (
+                            <div role="status">
+                                <h3>Situations à régler avant la clôture</h3>
+                                <ul>
+                                    {report.blockers.map((blocker) => (
+                                        <li key={blocker.key}>
+                                            <strong>
+                                                {blocker.count} {blocker.label}
+                                            </strong>
+                                            <br />
+                                            {blocker.action}
+                                            {blocker.samples.length > 0 && (
+                                                <small>
+                                                    {' '}
+                                                    ({blocker.samples.join(', ')}
+                                                    {blocker.count > blocker.samples.length ? '…' : ''})
+                                                </small>
+                                            )}{' '}
+                                            <Link href={blocker.url}>Traiter</Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
                         )}
                         {((year.status === 'open' && report.can_close) || (year.status === 'closed' && canReopen)) && (
                             <form

@@ -28,12 +28,12 @@ Route::post('/analytics/events', AudienceController::class)->middleware('throttl
 Route::get('/', [SwitchPageController::class, 'home'])->name('home');
 Route::get('/admission', [SwitchPageController::class, 'admission'])->name('admission');
 Route::get('/courses', [SwitchPageController::class, 'courses'])->name('courses');
-Route::get('/faculties/{id}', [SwitchPageController::class, 'facultyShow'])->whereNumber('id')->name('faculties.show');
+Route::get('/faculties/{id}', [SwitchPageController::class, 'facultyShow'])->name('faculties.show');
 Route::get('/about', [SwitchPageController::class, 'about'])->name('about');
-Route::get('/course/{id}', [SwitchPageController::class, 'courseShow'])->whereNumber('id')->name('courseShow');
+Route::get('/course/{id}', [SwitchPageController::class, 'courseShow'])->name('courseShow');
 Route::get('/contact', [SwitchPageController::class, 'contact'])->name('contact');
 Route::get('blog', [SwitchPageController::class, 'blog'])->name('blog');
-Route::get('blog/{id}', [SwitchPageController::class, 'blogDetails'])->whereNumber('id')->name('blog.show');
+Route::get('blog/{id}', [SwitchPageController::class, 'blogDetails'])->name('blog.show');
 Route::redirect('/politique', '/politique-de-confidentialite', 301)->name('politique');
 Route::redirect('/condition', '/conditions-generales-utilisation', 301)->name('condition');
 Route::get('tuitions', [SwitchPageController::class, 'tuitions'])->name('tuitions');
@@ -61,7 +61,7 @@ Route::prefix('app')->group(function () {
 
 require __DIR__.'/pwa-legacy.php';
 
-Route::get('/finance/receipts/{payment:uuid}/verify', [FinanceController::class, 'verify'])->middleware(['signed', 'throttle:60,1'])->name('finance.receipts.verify');
+Route::get('/finance/receipts/{payment:uuid}/verify', [FinanceController::class, 'verify'])->whereUuid('payment')->middleware(['signed', 'throttle:60,1'])->name('finance.receipts.verify');
 
 Route::get('/verifier/document/{reference}', \App\Modules\Documents\Infrastructure\Http\DocumentVerificationController::class)
     ->middleware('throttle:30,1')->name('official-documents.verify');

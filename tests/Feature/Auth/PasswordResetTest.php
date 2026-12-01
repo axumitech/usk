@@ -65,8 +65,8 @@ class PasswordResetTest extends TestCase
             $response = $this->post('/app/reset-password', [
                 'token' => $notification->token,
                 'email' => $user->email,
-                'password' => 'password',
-                'password_confirmation' => 'password',
+                'password' => 'Recette2026',
+                'password_confirmation' => 'Recette2026',
             ]);
 
             $response

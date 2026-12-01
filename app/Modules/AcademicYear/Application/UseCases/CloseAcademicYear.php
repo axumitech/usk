@@ -22,7 +22,10 @@ final class CloseAcademicYear
                 return;
             }
             $report = app(\App\Modules\Student\Application\Services\AnnualEnrollmentClosure::class)->report($id);
-            if (!$report['can_close']) throw new \DomainException('Des inscriptions nécessitent une décision administrative avant clôture.');
+            if (! $report['can_close']) {
+                throw new \DomainException('Clôture impossible : '.collect($report['blockers'])
+                    ->map(fn (array $blocker) => $blocker['count'].' '.$blocker['label'])->implode(' ; ').'.');
+            }
             if ($report['total'] > 0 && mb_strlen(trim($reason)) < 10) throw new \DomainException('Une justification de clôture est requise.');
             $year->close();
             $this->repo->save($year);

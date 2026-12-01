@@ -644,7 +644,7 @@ export default function Administration({
                         {result_archives.data.length === 0 && <p className="official-empty">Aucune archive de résultats pour ces filtres.</p>}
                         {result_archives.data.map((archive) => (
                             <p className="flex flex-wrap gap-2" key={archive.id}>
-                                {({ report: 'Bulletin', transcript: 'Relevé', minutes: 'Procès-verbal' } as Record<string, string>)[archive.kind] ??
+                                {({ report: 'Bulletin', transcript: 'Relevé', 'annual-report': 'Résultats des deux semestres', minutes: 'Procès-verbal' } as Record<string, string>)[archive.kind] ??
                                     archive.kind}{' '}
                                 · {archive.year} {archive.revoked_at && '· Révoqué'}
                                 <a href={route('official-documents.verify', { reference: archive.reference })}>Vérifier</a>

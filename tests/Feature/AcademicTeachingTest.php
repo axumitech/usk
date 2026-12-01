@@ -253,7 +253,7 @@ class AcademicTeachingTest extends TestCase
         $move('publish', ['notify' => true])->assertStatus(303)->assertRedirect($runWorkspace)->assertSessionHasNoErrors()
             ->assertInertiaFlash('dashboardAction', 'Résultats publiés.');
         $move('publish', ['revision' => 1, 'notify' => true])->assertStatus(303);
-        $this->assertDatabaseCount('notifications', 1);
+        $this->assertSame(1, DB::table('notifications')->where('type', \App\Notifications\OfficialResultNotice::class)->count());
         $this->get($admin.'?run='.$run->id.'&result='.$result->id)->assertInertia(fn (Assert $page) => $page
             ->component('dashboard/results/Administration')->where('run.state', 'published')->where('run.publisher', $publisher->full_name)
             ->where('rule.can_approve', false)->where('result.annual', '12.80'));
@@ -517,13 +517,20 @@ class AcademicTeachingTest extends TestCase
         $response = $this->get($annualUrl.'&first_official='.$result->reference)->assertOk()->assertHeader('Content-Type', 'application/pdf')
             ->assertHeader('Content-Disposition', 'attachment; filename="resultats-deux-semestres-'.$secondResult->reference.'.pdf"');
         $this->assertStringStartsWith('%PDF-', $response->getContent());
+        // Archived once, audited, and verifiable by its own reference.
+        $annualDocument = \App\Models\Student\AcademicResultDocument::where('document_key', 'annual-report:'.$secondResult->id.':'.$result->id)->sole();
+        $this->assertSame($annualDocument->sha256, hash('sha256', $response->getContent()));
+        $this->assertSame($response->getContent(), $this->get($annualUrl.'&first_official='.$result->reference)->getContent());
+        $this->assertSame(1, \App\Models\Student\AcademicAudit::where('action', 'official_result_document_issued')->where('entity_id', $annualDocument->id)->count());
+        $archives = app(\App\Modules\Documents\Application\DocumentArchives::class);
+        $this->assertSame(['Résultats des deux semestres', 'valid'], array_values(array_intersect_key($archives->verify($annualDocument->reference), ['type' => 1, 'status' => 1])));
         $semesters = app(StudentResultPeriods::class)->semesterEditions($entry, $secondResult->fresh());
         $html = view('results.semester-report', ['semesters' => StudentResultPeriods::annualEditions($semesters, $secondResult)])->render();
         $this->assertStringContainsString('EC historique', $html);
         $this->assertStringContainsString('EC du second semestre', $html);
         $this->assertLessThan(strpos($html, 'EC du second semestre'), strpos($html, 'EC historique'));
         $this->assertSame($firstPdf, $this->get($firstUrl)->assertOk()->getContent());
-        $this->assertDatabaseCount('academic_result_documents', 1);
+        $this->assertDatabaseCount('academic_result_documents', 2);
         $this->get($annualUrl.'&first_official='.$secondResult->reference)->assertNotFound();
         $otherStudent = User::factory()->create();
         $otherStudent->assignRole('student');
@@ -685,6 +692,7 @@ class AcademicTeachingTest extends TestCase
 
     public function test_managed_resources_require_explicit_registration_and_stay_private_after_withdrawal(): void
     {
+        config(['student.automatic_pedagogical_sync' => false]); // Manual mode stays available.
         [$admin, $student, $entry, , $course] = $ctx = $this->context();
         $offer = $this->offer($ctx);
         Storage::fake('local');
@@ -729,6 +737,7 @@ class AcademicTeachingTest extends TestCase
 
     public function test_learning_library_filters_versioned_programs_within_the_staff_faculty(): void
     {
+        config(['student.automatic_pedagogical_sync' => false]); // Manual mode stays available.
         [$admin, $student, $entry, $program, $course] = $context = $this->context();
         $offer = $this->offer($context);
         $library = '/app/dashboard/admin/teaching/resources';
@@ -791,6 +800,7 @@ class AcademicTeachingTest extends TestCase
 
     public function test_group_change_closes_old_registration_and_keeps_past_session_history(): void
     {
+        config(['student.automatic_pedagogical_sync' => false]); // Manual mode stays available.
         [$admin, , $entry, $program] = $ctx = $this->context();
         $a = $this->group($entry, $program, 'A');
         $b = $this->group($entry, $program, 'B');
@@ -903,5 +913,65 @@ class AcademicTeachingTest extends TestCase
         $this->artisan('academic:teaching-audit', ['--year' => (string) $entry->academic_year_id, '--details' => true])->expectsOutputToContain('ambigu: 1')->assertSuccessful();
         $this->assertSame($before, $legacy->fresh()->getAttributes());
         $this->invalid(fn () => $this->offer($ctx, ['curriculum_item_id' => CurriculumVersion::where('code', 'V2')->sole()->units()->sole()->items()->sole()->id], false), 'curriculum_item_id');
+    }
+
+    public function test_each_group_of_a_course_is_calculated_from_its_own_assessments(): void
+    {
+        config(['student.automatic_pedagogical_sync' => false]);
+        [$manager, , $entry, $program, , $version, $item] = $context = $this->context();
+        Permission::findOrCreate('manage academic results', 'web');
+        $manager->givePermissionTo('manage academic results');
+        $user = User::factory()->create();
+        $user->assignRole('student');
+        $application = \App\Models\Enrollment::create(['student_id' => $user->id, 'level_id' => $entry->level_id, 'academic_year_id' => $entry->academic_year_id, 'status' => 'validated']);
+        $profile = \App\Models\Student\StudentProfile::create(['user_id' => $user->id, 'student_status' => 'active']);
+        $peer = AcademicEnrollment::forceCreate(['student_profile_id' => $profile->id, 'application_id' => $application->id, 'level_id' => $entry->level_id,
+            'academic_year_id' => $entry->academic_year_id, 'enrollment_status' => 'confirmed', 'currency' => 'USD', 'curriculum_version_id' => $version->id]);
+        $weights = [];
+        $registrations = [];
+        foreach ([['A', $entry, 1600], ['B', $peer, 1000]] as [$name, $member, $score]) {
+            $group = $this->group($entry, $program, $name);
+            $member->update(['class_id' => $group->id]);
+            $offer = $this->offer($context, ['class_id' => $group->id]);
+            app(CourseRegistrationService::class)->sync($offer, $manager, self::REASON);
+            $registrations[$name] = $offer->registrations()->sole();
+            foreach ([4000 => $score, 6000 => $score] as $weight => $points) {
+                $resource = $offer->resources()->create(['kind' => 'evaluation', 'title' => 'Épreuve '.$name.' '.$weight, 'is_published' => true]);
+                $assessment = $resource->assessment()->create(['category' => 'exam', 'session_code' => 'ordinaire', 'modality' => 'in_person',
+                    'state' => 'closed', 'maximum_points' => 2000, 'attempt_limit' => 1, 'closed_at' => now()]);
+                $assessment->records()->create(['academic_enrollment_id' => $member->id, 'academic_course_registration_id' => $registrations[$name]->id,
+                    'participation' => 'present', 'correction_state' => 'finalized', 'points' => $points]);
+                app(AssessmentCorrections::class)->batch($resource, $manager, ['revision' => 1, 'action' => 'validate', 'reason' => self::REASON]);
+                $weights[$assessment->id] = $weight;
+            }
+        }
+        $configuration = [
+            'scale' => 2000, 'precision' => 2, 'rounding' => 'half_up', 'weighting' => 'coefficients',
+            'ec_pass' => 1000, 'ue_pass' => 1000, 'compensation' => 'none', 'credit_label' => 'crédits', 'allow_equivalence' => false, 'appeal_days' => 7, 'quorum' => 2,
+            'decisions' => ['verified' => ['label' => 'Validé', 'permits_incomplete' => false, 'permits_eliminatory' => false, 'progression' => 'same']],
+            'items' => [$item->id => $weights],
+        ];
+        $rule = fn (array $items) => app(\App\Modules\Results\Application\ResultRules::class)->create($version, $manager, ['level_id' => $entry->level_id,
+            'code' => 'R'.Str::random(4), 'session_code' => 'ordinaire', 'effective_on' => '2026-10-01', 'reference' => 'Règlement de test', 'configuration' => array_replace($configuration, ['items' => [$item->id => $items]])]);
+        try {
+            $rule(array_map(fn ($weight) => intdiv($weight, 2), $weights));
+            $this->fail('Des poids partagés entre les groupes auraient dû être refusés.');
+        } catch (ValidationException $error) {
+            $this->assertStringContainsString('(A) : les poids totalisent 50 %', $error->errors()['configuration'][0]);
+        }
+        $approved = $rule($weights);
+        $inputs = app(\App\Modules\Results\Application\ResultInputs::class);
+        $calculate = fn () => $inputs->calculate($approved, $inputs->units($approved), AcademicEnrollment::with('profile.user')->whereKey([$entry->id, $peer->id])->get(), []);
+        $results = $calculate();
+        $this->assertSame(['16.00', []], [$results[$entry->id]['annual'], $results[$entry->id]['anomalies']]);
+        $this->assertSame(['10.00', []], [$results[$peer->id]['annual'], $results[$peer->id]['anomalies']]);
+        $this->assertCount(2, $results[$entry->id]['units'][0]['items'][0]['sources']);
+
+        // A missing grade in one's own group stays an incomplete file, whatever the other group did.
+        \App\Models\Student\AssessmentRecord::where('academic_enrollment_id', $peer->id)->orderBy('id')->first()->update(['revision' => 99]);
+        $results = $calculate();
+        $this->assertSame('16.00', $results[$entry->id]['annual']);
+        $this->assertNull($results[$peer->id]['annual']);
+        $this->assertNotSame([], $results[$peer->id]['anomalies']);
     }
 }

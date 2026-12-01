@@ -47,6 +47,7 @@ export type StudentEnrollment = {
     documents_count?: number;
     accepted_documents_count?: number;
     correction_documents_count?: number;
+    missing_documents?: string[];
     documents?: StudentDocument[];
     status_history?: {
         id: number;

@@ -22,6 +22,7 @@ class Level extends Model
 
     protected $casts = [
         'student_department_choice_enabled' => 'boolean',
+        'student_department_choice_overridden' => 'boolean',
     ];
 
     /**

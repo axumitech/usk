@@ -30,6 +30,8 @@ type Props = {
     selectedFacultyId: number | null;
     viewDepartments: boolean;
     manageStructure: boolean;
+    manageFaculties: boolean;
+    orientationYear: number | null;
     facultyScope: number[];
 };
 
@@ -40,7 +42,7 @@ const normalize = (value: string) =>
         .toLocaleLowerCase('fr')
         .trim();
 
-export default function FacultyDirectory({ faculties, institution, selectedFacultyId, viewDepartments, manageStructure, facultyScope }: Props) {
+export default function FacultyDirectory({ faculties, institution, selectedFacultyId, viewDepartments, manageStructure, manageFaculties, orientationYear, facultyScope }: Props) {
     const [view, setView] = useCatalogView({ search: '', selection: selectedFacultyId });
     const { search, selection } = view;
     const [createFaculty, setCreateFaculty] = useState(false);
@@ -66,7 +68,7 @@ export default function FacultyDirectory({ faculties, institution, selectedFacul
                     title="Facultés et départements"
                     description="Sélectionnez une faculté pour consulter ses départements et accéder à sa fiche."
                     action={
-                        manageStructure && !facultyScope.length && <button type="button" className="admin-primary" onClick={() => setCreateFaculty(true)}>
+                        manageFaculties && !facultyScope.length && <button type="button" className="admin-primary" onClick={() => setCreateFaculty(true)}>
                             <Plus size={17} />
                             Nouvelle faculté
                         </button>
@@ -155,7 +157,7 @@ export default function FacultyDirectory({ faculties, institution, selectedFacul
                                     </p>
                                 </div>
                                 <div className="as-actions">
-                                    {canManageSelected && (
+                                    {canManageSelected && manageFaculties && (
                                         <button type="button" className="admin-secondary" onClick={() => setEditFaculty(selected)}>
                                             <Pencil size={15} />
                                             Modifier
@@ -262,14 +264,23 @@ export default function FacultyDirectory({ faculties, institution, selectedFacul
                             {viewDepartments && attached && selected.levels.length > 0 && (
                                 <section className="faculty-directory-departments" aria-labelledby="department-orientation-heading">
                                     <h3 id="department-orientation-heading">Choix du département par niveau</h3>
-                                    <p className="as-note">Ouvrez le choix dans l’espace étudiant à partir des niveaux concernés.</p>
+                                    <p className="as-note">
+                                        {orientationYear
+                                            ? `Règle de l’établissement : choix à partir de la ${orientationYear}ᵉ année, sauf règle propre au programme ou au niveau.`
+                                            : 'Aucune règle générale : le choix dépend du programme ou du niveau.'}
+                                    </p>
                                     <ul>
                                         {selected.levels.map((level) => (
                                             <li className="as-reference-row" key={level.id}>
                                                 <span>
                                                     <strong>{level.title}</strong>
                                                     <small>
-                                                        {level.student_department_choice_enabled
+                                                        {level.student_department_choice_overridden
+                                                            ? level.student_department_choice_enabled
+                                                                ? 'Ouvert à ce niveau · '
+                                                                : ''
+                                                            : 'Selon la règle · '}
+                                                        {level.student_department_choice_enabled || !level.student_department_choice_overridden
                                                             ? level.department_options.map(({ name }) => name).join(' · ') || 'Aucun choix proposé'
                                                             : 'Choix fermé aux étudiants'}
                                                     </small>

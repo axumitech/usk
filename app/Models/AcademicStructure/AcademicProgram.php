@@ -9,9 +9,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class AcademicProgram extends Model
 {
-    protected $fillable = ['faculty_id', 'academic_department_id', 'academic_cycle_id', 'code', 'name', 'degree', 'normal_duration', 'is_active', 'revision'];
+    protected $fillable = ['faculty_id', 'academic_department_id', 'academic_cycle_id', 'code', 'name', 'degree', 'normal_duration', 'department_choice_year', 'is_active', 'revision'];
 
-    protected $casts = ['is_active' => 'boolean', 'revision' => 'integer'];
+    protected $casts = ['is_active' => 'boolean', 'revision' => 'integer', 'department_choice_year' => 'integer'];
 
     public function scopeOpenForAdmission(Builder $query)
     {

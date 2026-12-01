@@ -40,6 +40,7 @@ class StructureController extends Controller
     {
         Gate::authorize('viewAny', AcademicProgram::class);
         $filters = $request->validate(['tab' => 'nullable|in:institution,faculties,programs,curriculum', 'year' => 'nullable|integer', 'program' => 'nullable|integer', 'version' => 'nullable|integer', 'level' => 'nullable|integer', 'compare' => 'nullable|integer', 'q' => 'nullable|string|max:100', 'student_q' => 'nullable|string|max:100']);
+        abort_if(($filters['tab'] ?? null) === 'institution' && $request->user()->academicFaculties()->exists(), 403);
         if (($filters['tab'] ?? null) === 'faculties') {
             return redirect()->route('dashboard.admin.faculties.index');
         }

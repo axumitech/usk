@@ -8,6 +8,7 @@ use App\Models\Seo\SeoPage;
 use App\Models\Seo\SeoSetting;
 use App\Modules\Seo\Application\PublicCatalog;
 use App\Modules\Seo\Application\SeoRepository;
+use App\Support\Revision;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -20,10 +21,10 @@ class AdminSeoController extends Controller
         $documents = [];
         foreach (config('seo.legal') as $key => $definition) {
             $document = LegalPage::firstOrCreate(['key' => $key], ['title' => $definition['title'], 'content' => config('legal_drafts.'.$key), 'status' => 'draft']);
-            $documents[] = $document->only('key', 'title', 'content', 'status', 'approved_at');
+            $documents[] = $document->only('key', 'title', 'content', 'status', 'approved_at') + ['revision' => Revision::of($document->refresh())];
         }
 
-        return Inertia::render('dashboard/seo/Index', ['settings' => array_replace(['origin' => config('seo.origin') ?? '', 'indexable' => (bool) config('seo.indexable'), 'search_console' => config('seo.search_console') ?? '', 'analytics_enabled' => false], $repository->settings(), ['identity' => $repository->identity()]), 'catalog' => array_values($catalog->entries()), 'overrides' => SeoPage::all(), 'documents' => $documents, 'environment' => app()->environment(), 'audience' => \Illuminate\Support\Facades\DB::table('seo_event_counts')->where('day', '>=', now()->subDays(30)->toDateString())->select('event')->selectRaw('sum(total) as total')->groupBy('event')->get()]);
+        return Inertia::render('dashboard/seo/Index', ['settings' => array_replace(['origin' => config('seo.origin') ?? '', 'indexable' => (bool) config('seo.indexable'), 'search_console' => config('seo.search_console') ?? '', 'analytics_enabled' => false], $repository->settings(), ['identity' => $repository->identity(), 'revision' => Revision::of(SeoSetting::first())]), 'catalog' => array_values($catalog->entries()), 'overrides' => SeoPage::all()->map(fn ($page) => $page->toArray() + ['revision' => Revision::of($page)]), 'documents' => $documents, 'environment' => app()->environment(), 'audience' => \Illuminate\Support\Facades\DB::table('seo_event_counts')->where('day', '>=', now()->subDays(30)->toDateString())->select('event')->selectRaw('sum(total) as total')->groupBy('event')->get()]);
     }
 
     public function settings(Request $request)
@@ -42,6 +43,7 @@ class AdminSeoController extends Controller
         $rules['identity.phone'] = 'required|string|max:40';
         $rules['identity.country'] = ['required', 'string', 'regex:/^[A-Z]{2}$/'];
         $data = $request->validate($rules);
+        Revision::check($request->validate(['revision' => 'sometimes|nullable|string|size:64'])['revision'] ?? null, SeoSetting::first());
         if ($request->boolean('analytics_enabled') && LegalPage::whereIn('key', ['privacy', 'cookies'])->where('status', 'published')->whereNotNull('approved_at')->count() !== 2) {
             throw ValidationException::withMessages(['analytics_enabled' => 'Validez et publiez les politiques de confidentialité et des cookies avant d’activer la mesure facultative.']);
         }
@@ -59,6 +61,7 @@ class AdminSeoController extends Controller
     {
         $paths = array_keys($catalog->entries());
         $data = $request->validate(['path' => ['required', Rule::in($paths)], 'title' => 'nullable|string|max:180', 'description' => 'nullable|string|max:300', 'image' => ['nullable', 'string', 'max:255', 'regex:#^/(?:assets|storage)/[a-zA-Z0-9_./-]+$#', 'not_regex:#\.\.#'], 'canonical_path' => ['nullable', Rule::in($paths)], 'indexable' => 'required|boolean']);
+        Revision::check($request->validate(['revision' => 'sometimes|nullable|string|size:64'])['revision'] ?? null, SeoPage::where('path', $data['path'])->first());
         SeoPage::updateOrCreate(['path' => $data['path']], $data);
 
         return back()->with('success', 'Métadonnées enregistrées.');
@@ -68,6 +71,7 @@ class AdminSeoController extends Controller
     {
         abort_unless(array_key_exists($key, config('seo.legal')), 404);
         $data = $request->validate(['content' => 'required|string|max:100000', 'status' => ['required', Rule::in(['draft', 'published'])], 'approved' => 'sometimes|boolean']);
+        Revision::check($request->validate(['revision' => 'sometimes|nullable|string|size:64'])['revision'] ?? null, LegalPage::where('key', $key)->first());
         $identity = $repository->identity();
         if ($data['status'] === 'published') {
             $required = array_keys(config('seo.identity'));

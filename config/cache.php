@@ -15,8 +15,8 @@ return [
     |
     */
 
-//    'default' => env('CACHE_STORE', 'database'),
-    'default' => env('CACHE_DRIVER', 'array'),
+    // CACHE_DRIVER reste accepté pour les installations antérieures ; CACHE_STORE est le nom officiel.
+    'default' => env('CACHE_STORE', env('CACHE_DRIVER', 'database')),
 
     /*
     |--------------------------------------------------------------------------

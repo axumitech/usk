@@ -1,4 +1,4 @@
-import { admissionFaculties, type CandidateCategory } from '@/lib/admissions';
+import { type AdmissionFaculty, type CandidateCategory } from '@/lib/admissions';
 import { ArrowRight, ArrowUpRight, Compass, HeartPulse, Landmark, MessageCircle, Scale, ShieldPlus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 const interests = [
@@ -8,15 +8,21 @@ const interests = [
     { id: 'social-sciences', name: 'Comprendre et transformer la société', icon: Landmark },
     { id: 'theology', name: 'Transmettre et approfondir le sens', icon: Compass },
 ];
-type Props = { facultyId: string; setFacultyId: (id: string) => void; category: CandidateCategory };
-export default function Orientation({ facultyId, setFacultyId, category }: Props) {
+type Props = {
+    faculties: AdmissionFaculty[];
+    year: string | null;
+    facultyId: string;
+    setFacultyId: (id: string) => void;
+    category: CandidateCategory;
+};
+export default function Orientation({ faculties, year, facultyId, setFacultyId, category }: Props) {
     const [interest, setInterest] = useState('');
     const [name, setName] = useState('');
     const [question, setQuestion] = useState('');
     const [handoff, setHandoff] = useState(false);
     const [validationError, setValidationError] = useState('');
-    const suggested = admissionFaculties.find((f) => f.id === interest);
-    const selected = admissionFaculties.find((f) => f.id === facultyId)!;
+    const suggested = faculties.find((f) => f.id === interest);
+    const selected = faculties.find((f) => f.id === facultyId) ?? faculties[0];
     function prepareMessage(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
         if (!name.trim() || !question.trim()) {
@@ -24,7 +30,7 @@ export default function Orientation({ facultyId, setFacultyId, category }: Props
             return;
         }
         setValidationError('');
-        const message = `Bonjour, je souhaite être accompagné(e) pour les admissions USK 2026–2027.\nNom : ${name.trim()}\nFaculté : ${selected.name}\nCatégorie : ${category === 'national' ? 'National' : 'Étranger'}\nMa question : ${question.trim()}`;
+        const message = `Bonjour, je souhaite être accompagné(e) pour les admissions USK${year ? ` ${year}` : ''}.\nNom : ${name.trim()}\nFaculté : ${selected?.name ?? 'à préciser'}\nCatégorie : ${category === 'national' ? 'National' : 'Étranger'}\nMa question : ${question.trim()}`;
         window.open(`https://wa.me/243894465813?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
         setHandoff(true);
     }
@@ -107,7 +113,7 @@ export default function Orientation({ facultyId, setFacultyId, category }: Props
                         <label htmlFor="orientation-faculty">
                             Faculté envisagée
                             <select id="orientation-faculty" value={facultyId} onChange={(e) => setFacultyId(e.target.value)}>
-                                {admissionFaculties.map((f) => (
+                                {faculties.map((f) => (
                                     <option key={f.id} value={f.id}>
                                         {f.name}
                                     </option>

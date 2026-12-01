@@ -8,6 +8,7 @@ export type OrientationLevel = {
     title: string;
     code: string;
     student_department_choice_enabled: boolean;
+    student_department_choice_overridden: boolean;
     department_options: { id: number; name: string }[];
 };
 
@@ -22,15 +23,17 @@ export default function DepartmentOptionsEditor({
 }) {
     const savedIds = level.department_options.map((department) => department.id);
     const form = useForm({
+        follow_rule: !level.student_department_choice_overridden,
         student_department_choice_enabled: level.student_department_choice_enabled,
         department_ids: savedIds,
     });
+    const mode = form.data.follow_rule ? 'rule' : form.data.student_department_choice_enabled ? 'open' : 'closed';
     const availableDepartments = departments.filter((department) => department.is_active || savedIds.includes(department.id));
 
     return (
         <AdminModal
             title={`Choix de département · ${level.title}`}
-            description="Ouvrez le choix uniquement aux niveaux où les étudiants doivent choisir un département. Le fermer conserve les rattachements existants."
+            description="Par défaut, la règle du programme ou de l’établissement s’applique. Une décision propre à ce niveau la remplace ; les rattachements existants sont conservés."
             formId="department-options"
             submitLabel="Enregistrer les choix"
             onClose={onClose}
@@ -60,16 +63,25 @@ export default function DepartmentOptionsEditor({
                     });
                 }}
             >
-                <label className="flex items-center gap-2 font-semibold">
-                    <input
-                        type="checkbox"
-                        checked={form.data.student_department_choice_enabled}
+                <label className="admin-field">
+                    Choix du département par les étudiants
+                    <select
+                        value={mode}
                         disabled={form.processing}
-                        onChange={(event) => form.setData('student_department_choice_enabled', event.target.checked)}
-                    />
-                    Ouvrir le choix du département aux étudiants
+                        onChange={(event) =>
+                            form.setData({
+                                ...form.data,
+                                follow_rule: event.target.value === 'rule',
+                                student_department_choice_enabled: event.target.value !== 'closed',
+                            })
+                        }
+                    >
+                        <option value="rule">Suivre la règle du programme ou de l’établissement</option>
+                        <option value="open">Toujours ouvert à ce niveau</option>
+                        <option value="closed">Toujours fermé à ce niveau</option>
+                    </select>
                 </label>
-                {form.data.student_department_choice_enabled && (
+                {mode !== 'closed' && (
                     <fieldset className="grid gap-3" disabled={form.processing}>
                         <legend className="mb-2 font-semibold">Départements proposés</legend>
                         {availableDepartments.length === 0 && <p>Aucun département actif dans cette faculté.</p>}

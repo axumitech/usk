@@ -94,7 +94,7 @@ class StructureService
             $institution = University::where('context_key', 'current')->lockForUpdate()->first();
             if ($kind === 'university') {
                 $model = $institution ?? new University(['context_key' => 'current']);
-                $fields = ['code', 'name', 'acronym', 'site_id', 'is_active'];
+                $fields = ['code', 'name', 'acronym', 'site_id', 'department_choice_year', 'is_active'];
             } else {
                 if (! $institution) {
                     throw ValidationException::withMessages(['university' => 'Configurez d’abord l’identité institutionnelle.']);
@@ -141,7 +141,7 @@ class StructureService
                 [$class, $fields] = match ($kind) {
                     'department' => [AcademicDepartment::class, ['faculty_id', 'code', 'name', 'is_active']],
                     'cycle' => [AcademicCycle::class, ['code', 'name', 'normal_duration', 'progression_mode', 'weighting_mode', 'periods', 'is_active']],
-                    'program' => [AcademicProgram::class, ['faculty_id', 'academic_department_id', 'academic_cycle_id', 'code', 'name', 'degree', 'normal_duration', 'is_active']],
+                    'program' => [AcademicProgram::class, ['faculty_id', 'academic_department_id', 'academic_cycle_id', 'code', 'name', 'degree', 'normal_duration', 'department_choice_year', 'is_active']],
                     'cohort' => [AdmissionCohort::class, ['academic_program_id', 'academic_year_id', 'code', 'name', 'is_active']],
                     'promotion' => [AcademicPromotion::class, ['academic_program_id', 'academic_year_id', 'level_id', 'code', 'name', 'is_active']],
                 };
@@ -197,6 +197,7 @@ class StructureService
             if ((int) ($data['revision'] ?? -1) !== (int) ($model->revision ?? 0)) {
                 throw ValidationException::withMessages(['revision' => 'Le référentiel a changé. Rechargez la page.']);
             }
+            $previousChoice = $model->department_choice_year;
             $model->fill(Arr::only($data, $fields));
             if ($kind === 'university') {
                 $contacts = Arr::only($data, ['address', 'contact_email', 'contact_phone']);
@@ -211,6 +212,10 @@ class StructureService
             $model->save();
             if ($kind === 'program') {
                 $model->levels()->sync(collect($data['level_ids'])->mapWithKeys(fn ($value, $index) => [(int) $value => ['position' => $index + 1]])->all());
+            }
+            if (in_array($kind, ['university', 'program'], true) && $previousChoice !== $model->department_choice_year) {
+                Audit::record($actor->id, 'department_orientation_rule_changed', $model, $data['reason'],
+                    ['from' => $previousChoice, 'to' => $model->department_choice_year]);
             }
             Audit::record($actor->id, 'academic_structure_'.$kind.'_saved', $model, $data['reason'], ['revision' => $model->revision]);
 

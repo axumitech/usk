@@ -84,6 +84,7 @@ p { margin: 2pt 0; }
         @if($sharedSource) · Session {{ $context['session'] }} · Édition {{ $result->run->edition }} · Publication du {{ $result->run->published_at->copy()->timezone('Africa/Kinshasa')->format('d/m/Y') }}@endif
     </p>
     @if($sharedSource)<p class="meta small">Référence du résultat {{ $result->reference }}</p>@endif
+    @if(!empty($qr))<p class="meta small">Référence {{ $reference }} · Vérifier le document · <a class="verification" href="{{ $verificationUrl }}">{{ $verificationUrl }}</a></p>@endif
 @else
     <p class="meta small">Référence {{ $reference }} · Maquette {{ $context['curriculum'] }} · Règlement {{ $context['regulation_version'] }} · {{ $context['regulation'] }}</p>
     @if($result->run->approved_at)<p class="meta small">Approuvé le {{ $result->run->approved_at->copy()->timezone('Africa/Kinshasa')->format('d/m/Y H:i') }}</p>@endif

@@ -8,6 +8,7 @@ import { DashboardArrivalContext, DashboardCurtain, useDashboardArrival } from '
 import { DashboardDepartureContext } from '@/components/system/DashboardDeparture';
 import { NavigationFeedbackContext } from '@/components/system/NavigationFeedback';
 import PageContent from '@/components/system/PageContent';
+import WorkspaceSwitcher from '@/components/system/WorkspaceSwitcher';
 import TeacherShell, { type TeachingIdentity, type TeachingPeriod, type TeachingView } from '@/components/teaching/TeacherShell';
 import { useDashboardTheme } from '@/hooks/use-dashboard-theme';
 import { usePage } from '@inertiajs/react';
@@ -185,6 +186,7 @@ const Dashboard = ({
                             : `w-full min-w-0 px-4 py-8 sm:px-6 lg:px-8 ${isStudentOverview ? 'student-desktop-container' : isStudentCourse ? 'student-course-container' : isStudentProfile ? 'student-profile-container' : ''}`
                 }
             >
+                {user && !authPage && <WorkspaceSwitcher />}
                 {!studentApp && !teacherApp && showAppsNavigation && <AppsNavigation />}
                 {!studentApp && !teacherApp && isAdminApps && <DetailNavigation />}
                 <DashboardArrivalContext.Provider value={arriving}>{children}</DashboardArrivalContext.Provider>

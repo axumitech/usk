@@ -40,6 +40,31 @@ export default function EnrollmentShowSection({ enrollment, success }: Props) {
     const { errors } = usePage().props;
     const [withdrawing, setWithdrawing] = useState(false);
     const isFinal = ['validated', 'rejected', 'cancelled'].includes(enrollment.status);
+    const missing = enrollment.missing_documents ?? [];
+    const steps = [
+        {
+            title: 'Préparation',
+            caption: missing.length ? `${missing.length} pièce${missing.length > 1 ? 's' : ''} à ajouter` : 'Informations et pièces',
+            done: enrollment.status !== 'draft',
+        },
+        { title: 'Transmission', caption: 'Envoi au service', done: enrollment.status !== 'draft' },
+        {
+            title: 'Examen',
+            caption: corrections ? 'Corrections attendues' : enrollment.analysis_completed_at ? 'Vérification terminée' : 'Vérification du dossier',
+            done: (!!enrollment.analysis_completed_at && corrections === 0) || ['validated', 'rejected'].includes(enrollment.status),
+        },
+        { title: 'Décision', caption: isFinal ? statusLabels[enrollment.status] || '' : 'Résultat à venir', done: isFinal },
+        ...(['rejected', 'cancelled'].includes(enrollment.status)
+            ? []
+            : [
+                  {
+                      title: 'Inscription',
+                      caption: enrollment.academic_enrollment_status === 'confirmed' ? 'Confirmée' : 'Première tranche à régler',
+                      done: ['confirmed', 'completed'].includes(enrollment.academic_enrollment_status ?? ''),
+                  },
+              ]),
+    ];
+    const current = ['rejected', 'cancelled'].includes(enrollment.status) ? -1 : steps.findIndex((step) => !step.done);
     const information = [
         ['Nom déclaré dans le dossier', enrollment.declared_name || fullName],
         ['Email du dossier', enrollment.declared_email || enrollment.student?.email],
@@ -139,17 +164,8 @@ export default function EnrollmentShowSection({ enrollment, success }: Props) {
                             <p>Votre dossier évolue à chaque étape de son traitement.</p>
                         </header>
                         <ol>
-                            {[
-                                { title: 'Préparation', caption: 'Informations et pièces', done: enrollment.status !== 'draft' },
-                                { title: 'Transmission', caption: 'Envoi au service', done: enrollment.status !== 'draft' },
-                                {
-                                    title: 'Examen',
-                                    caption: enrollment.analysis_completed_at ? 'Vérification terminée' : 'Vérification du dossier',
-                                    done: !!enrollment.analysis_started_at || ['validated', 'rejected'].includes(enrollment.status),
-                                },
-                                { title: 'Décision', caption: isFinal ? statusLabels[enrollment.status] || '' : 'Résultat à venir', done: isFinal },
-                            ].map((step, index) => (
-                                <li key={step.title} className={step.done ? 'is-complete' : ''}>
+                            {steps.map((step, index) => (
+                                <li key={step.title} className={step.done ? 'is-complete' : index === current ? 'is-current' : ''} aria-current={index === current ? 'step' : undefined}>
                                     <span>{step.done ? <CheckCircle2 size={18} /> : `0${index + 1}`}</span>
                                     <strong>{step.title}</strong>
                                     <small>{step.caption}</small>
@@ -385,6 +401,16 @@ export default function EnrollmentShowSection({ enrollment, success }: Props) {
                                     : 'Gardez le fil.'}
                         </h2>
                         <p>{nextStep(enrollment)}</p>
+                        {missing.length > 0 && (
+                            <div className="student-decision-note">
+                                <strong>Pièces obligatoires à ajouter</strong>
+                                <ul>
+                                    {missing.map((label) => (
+                                        <li key={label}>{label}</li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
                         {enrollment.status === 'draft' ? (
                             <Link className="student-primary" href={`/app/dashboard/enrollments/${enrollment.uuid}/edit`}>
                                 Continuer ma candidature

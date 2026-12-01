@@ -29,6 +29,7 @@ type Props = {
     post: Post;
     categories: Category[];
     galleryRevision: string;
+    revision?: string;
     gradientOptions: string[];
     onClose: () => void;
     routeName?: string; // ex: "dashboard.admin.posts.update"
@@ -49,6 +50,7 @@ export default function EditPostModal({
     post,
     categories,
     galleryRevision,
+    revision,
     gradientOptions,
     onClose,
     routeName = 'dashboard.admin.posts.update',
@@ -156,6 +158,8 @@ export default function EditPostModal({
                 fd.append(`gallery_existing_meta[${i}][alt]`, m.alt ?? '');
                 fd.append(`gallery_existing_meta[${i}][caption]`, m.caption ?? '');
             });
+
+            if (revision) fd.append('revision', revision);
 
             // Méthode HTTP override
             fd.append('_method', 'PUT');

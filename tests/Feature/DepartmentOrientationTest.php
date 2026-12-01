@@ -114,6 +114,8 @@ class DepartmentOrientationTest extends TestCase
 
     public function test_configured_choices_separate_courses_rooms_and_attendance_while_preserving_common_teaching(): void
     {
+        // Department membership is historised: the choice precedes the specialised sessions.
+        $this->travelTo('2026-10-15 09:00:00');
         $student = $this->studentContext();
         $entry = $student->studentProfile->enrollments()->firstOrFail();
         $level = $entry->level;
@@ -130,7 +132,7 @@ class DepartmentOrientationTest extends TestCase
         $this->actingAs($student)->get($portal)->assertInertia(fn (Assert $p) => $p->has('department_options', 0));
         $this->put($config, ['department_ids' => [$chirurgie->id]])->assertForbidden();
         $this->actingAs($admin)->put($config, ['department_ids' => [$unavailable->id]])->assertSessionHasErrors('department_ids');
-        $this->put($config, ['department_ids' => [$chirurgie->id, $pediatrie->id]])->assertRedirect();
+        $this->put($config, ['student_department_choice_enabled' => true, 'department_ids' => [$chirurgie->id, $pediatrie->id]])->assertRedirect();
         $this->get('/app/dashboard/admin/faculties')->assertInertia(fn (Assert $p) => $p->has('faculties.0.levels.0.department_options', 2));
 
         $offerings = collect([

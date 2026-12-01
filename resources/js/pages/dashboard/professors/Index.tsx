@@ -18,6 +18,7 @@ type Props = {
     years: Year[];
     canAssign: boolean;
     canManageProfiles: boolean;
+    faculties: { id: number; name: string }[];
     canInvite: boolean;
     flash?: { success?: string };
 };
@@ -155,7 +156,12 @@ export default function ProfessorsIndex() {
                 <Pagination value={props.professors} />
             </div>
             {props.canManageProfiles && formOpen && (
-                <ProfessorForm canInvite={props.canInvite} professor={editing ?? undefined} onClose={() => setFormOpen(false)} />
+                <ProfessorForm
+                    faculties={props.faculties}
+                    canInvite={props.canInvite}
+                    professor={editing ?? undefined}
+                    onClose={() => setFormOpen(false)}
+                />
             )}
             {assigning && (
                 <AssignmentForm

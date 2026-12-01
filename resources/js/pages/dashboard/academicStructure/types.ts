@@ -13,6 +13,7 @@ export type Row = {
     academic_year_id?: number;
     level_id?: number;
     normal_duration?: number | null;
+    department_choice_year?: number | null;
     degree?: string | null;
     progression_mode?: string;
     weighting_mode?: string;

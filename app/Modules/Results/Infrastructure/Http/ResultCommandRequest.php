@@ -2,13 +2,15 @@
 
 namespace App\Modules\Results\Infrastructure\Http;
 
+use App\Modules\Results\Application\ResultsAccess;
 use Illuminate\Foundation\Http\FormRequest;
 
 final class ResultCommandRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasRole('admin') ?? false;
+        // Chaque commande vérifie ensuite la désignation ou l'habilitation dans la faculté.
+        return $this->user() !== null && ($this->user()->hasRole('admin') || ResultsAccess::sits($this->user()));
     }
 
     public function workspace(): string

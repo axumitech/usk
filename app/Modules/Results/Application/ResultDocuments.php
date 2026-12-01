@@ -8,6 +8,7 @@ use App\Models\Student\AcademicResultDocument;
 use App\Models\User;
 use App\Modules\Documents\Application\DocumentPdf;
 use App\Modules\Student\Application\Services\Audit;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -24,12 +25,20 @@ final class ResultDocuments
         return max(1, intdiv($rows + self::MINUTES_ROWS_PER_VOLUME - 1, self::MINUTES_ROWS_PER_VOLUME));
     }
 
-    public function semesterReport(array $semesters)
+    /** Report gathering two published semesters: archived once per pair of editions, verifiable and audited like the others. */
+    public function semesterReport(array $semesters, User $actor)
     {
+        $first = $semesters[1]['edition'];
         $second = $semesters[2]['edition'];
-        $html = view('results.semester-report', compact('semesters'))->render();
+        $document = $this->archive($second->run, $actor, 'annual-report', 'annual-report:'.$second->id.':'.$first->id, $second,
+            function (string $reference) use ($semesters) {
+                $verificationUrl = $this->pdf->verificationUrl($reference);
+                $qr = $this->pdf->qr($verificationUrl);
 
-        return $this->pdf->download($this->pdf->render($html, pageNumbers: true), "resultats-deux-semestres-{$second->reference}.pdf");
+                return $this->pdf->render(view('results.semester-report', compact('semesters', 'reference', 'qr', 'verificationUrl'))->render(), pageNumbers: true);
+            });
+
+        return $this->saved($document, "resultats-deux-semestres-{$second->reference}.pdf");
     }
 
     public function issue(AcademicDeliberation $run, User $actor, string $kind, ?AcademicOfficialResult $result = null, int $volume = 1)
@@ -45,16 +54,24 @@ final class ResultDocuments
         }
 
         $key = $kind.':'.($result?->id ?? $run->id).':'.$volume;
+        $document = $this->archive($run, $actor, $kind, $key, $result,
+            fn (string $reference) => $this->render($run, $kind, $reference, false, $result, $volume, $volumes));
+
+        return $this->saved($document, "$kind-{$document->reference}.pdf");
+    }
+
+    private function archive(AcademicDeliberation $run, User $actor, string $kind, string $key, ?AcademicOfficialResult $result, Closure $render): AcademicResultDocument
+    {
         $existing = AcademicResultDocument::where('document_key', $key)->first();
         if ($existing) {
-            return $this->saved($existing, $kind);
+            return $existing;
         }
 
         $reference = (string) Str::uuid();
-        $bytes = $this->render($run, $kind, $reference, false, $result, $volume, $volumes);
+        $bytes = $render($reference);
         $written = null;
         try {
-            $document = DB::transaction(function () use ($run, $actor, $kind, $result, $key, $reference, $bytes, &$written) {
+            return DB::transaction(function () use ($run, $actor, $kind, $result, $key, $reference, $bytes, &$written) {
                 if ($result) {
                     AcademicOfficialResult::lockForUpdate()->findOrFail($result->id);
                 } else {
@@ -80,8 +97,6 @@ final class ResultDocuments
             }
             throw $error;
         }
-
-        return $this->saved($document, $kind);
     }
 
     private function render(AcademicDeliberation $run, string $kind, string $reference, bool $draft, ?AcademicOfficialResult $result, int $volume, int $volumes): string
@@ -98,11 +113,11 @@ final class ResultDocuments
         return $this->pdf->render($html, pageNumbers: true);
     }
 
-    private function saved(AcademicResultDocument $document, string $kind)
+    private function saved(AcademicResultDocument $document, string $filename)
     {
         $file = Storage::disk('local')->get("official-results/{$document->reference}.pdf");
         abort_unless(is_string($file) && hash_equals($document->sha256, hash('sha256', $file)), 503, 'L’archive du document est indisponible.');
 
-        return $this->pdf->download($file, "$kind-{$document->reference}.pdf");
+        return $this->pdf->download($file, $filename);
     }
 }

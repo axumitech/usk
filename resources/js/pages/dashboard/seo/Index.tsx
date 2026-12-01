@@ -3,9 +3,9 @@ import { Head, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import '../../../../css/dashboard/seo.css';
 
-type Override = { path: string; title: string; description: string; image: string; canonical_path: string; indexable: boolean };
-type Document = { key: string; title: string; content: string; status: string; approved_at: string | null };
-type Settings = { analytics_enabled: boolean; origin: string; indexable: boolean; search_console: string; identity: Record<string, string> };
+type Override = { path: string; title: string; description: string; image: string; canonical_path: string; indexable: boolean; revision?: string };
+type Document = { key: string; title: string; content: string; status: string; approved_at: string | null; revision: string };
+type Settings = { revision?: string; analytics_enabled: boolean; origin: string; indexable: boolean; search_console: string; identity: Record<string, string> };
 const labels: Record<string, string> = {
     name: 'Dénomination',
     email: 'Email public',
@@ -44,6 +44,7 @@ function LegalEditor({ document }: { document: Document }) {
             <form
                 onSubmit={(event) => {
                     event.preventDefault();
+                    form.transform((data) => ({ ...data, revision: document.revision }));
                     form.put(`/app/dashboard/admin/seo/legal/${document.key}`);
                 }}
             >
@@ -116,6 +117,7 @@ export default function SeoIndex({
     };
     const saveSettings = (event: FormEvent) => {
         event.preventDefault();
+        global.transform((data) => ({ ...data, revision: settings.revision }));
         global.put('/app/dashboard/admin/seo/settings');
     };
     return (
@@ -193,6 +195,7 @@ export default function SeoIndex({
                     <form
                         onSubmit={(event) => {
                             event.preventDefault();
+                            metadata.transform((data) => ({ ...data, revision: overrides.find((entry) => entry.path === data.path)?.revision }));
                             metadata.put('/app/dashboard/admin/seo/pages');
                         }}
                     >

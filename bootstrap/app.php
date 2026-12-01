@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureApplicationKey;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -38,6 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(replace: [StartSession::class => StartNavigationSession::class], append: [
             AuthenticateSession::class,
+            EnsureAccountActive::class,
             SeoResponse::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,

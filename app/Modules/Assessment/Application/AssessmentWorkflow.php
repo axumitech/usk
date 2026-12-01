@@ -120,7 +120,7 @@ final class AssessmentWorkflow
                 return;
             }
             AssessmentRules::revision($assessment->revision, $input['revision']);
-            $session = $resource->session()->sharedLock()->first();
+            $session = app(AssessmentSessions::class)->current($assessment, $resource, $actor->id);
             $resource->setRelation('session', $session);
             if ($action === 'publish') {
                 $this->publish($assessment, $resource, $input['notify'] ?? false);
@@ -157,7 +157,7 @@ final class AssessmentWorkflow
                 return 'skipped';
             }
             $resource->setRelation('offering', $offer);
-            $resource->setRelation('session', $resource->session()->sharedLock()->first());
+            $resource->setRelation('session', app(AssessmentSessions::class)->current($assessment, $resource, $assessment->scheduled_publisher_id));
             $actor = $assessment->scheduled_publisher_id ? User::find($assessment->scheduled_publisher_id) : null;
             $publicationAt = $assessment->scheduled_publish_at->toISOString();
 

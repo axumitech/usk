@@ -286,7 +286,7 @@ const Sidebar = ({
 
                 {/* Navigation avec espacement optimisé */}
                 <div
-                    className={`relative flex min-h-0 flex-1 flex-col overflow-y-auto ${isMobile ? 'gap-2' : 'gap-3'} ${isMobile ? 'px-1.5' : 'px-2'} pb-4 ${isAdministration ? 'overscroll-contain' : ''}`}
+                    className={`relative flex min-h-0 flex-1 flex-col overflow-y-auto ${isMobile ? 'gap-2' : 'gap-3'} ${isMobile ? 'px-1.5' : 'px-2'} pb-4 ${isAdministration ? 'overscroll-contain [scrollbar-width:none]' : ''}`}
                     data-admin-sidebar-scroll={isAdministration ? '' : undefined}
                 >
                     {visibleMenuItems
