@@ -269,20 +269,20 @@ export default function FacultyDirectory({ faculties, institution, selectedFacul
                                                 <span>
                                                     <strong>{level.title}</strong>
                                                     <small>
-                                                        {level.department_options.map(({ name }) => name).join(' · ') || 'Aucun choix proposé'}
+                                                        {level.student_department_choice_enabled
+                                                            ? level.department_options.map(({ name }) => name).join(' · ') || 'Aucun choix proposé'
+                                                            : 'Choix fermé aux étudiants'}
                                                     </small>
                                                 </span>
-                                                {canManageSelected &&
-                                                    (selected.departments.some(({ is_active }) => is_active) ||
-                                                        level.department_options.length > 0) && (
-                                                        <button
-                                                            type="button"
-                                                            aria-label={`Configurer le choix pour ${level.title}`}
-                                                            onClick={() => setOrientation(level)}
-                                                        >
-                                                            Configurer
-                                                        </button>
-                                                    )}
+                                                {canManageSelected && (
+                                                    <button
+                                                        type="button"
+                                                        aria-label={`Configurer le choix pour ${level.title}`}
+                                                        onClick={() => setOrientation(level)}
+                                                    >
+                                                        Configurer
+                                                    </button>
+                                                )}
                                             </li>
                                         ))}
                                     </ul>

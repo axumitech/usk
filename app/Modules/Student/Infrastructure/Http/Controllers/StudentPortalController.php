@@ -129,9 +129,10 @@ class StudentPortalController extends Controller
         return to_route('dashboard.student.index', ['academic' => $entry->id], 303);
     }
 
-    private function canChooseDepartment(AcademicEnrollment $entry): bool
+    private function canChooseDepartment(AcademicEnrollment $entry, Level $level): bool
     {
-        return $entry->enrollment_status === 'confirmed'
+        return $level->student_department_choice_enabled
+            && $entry->enrollment_status === 'confirmed'
             && $entry->profile->student_status === 'active'
             && $entry->academicYear->status === 'open';
     }
@@ -146,7 +147,7 @@ class StudentPortalController extends Controller
             $level = Level::lockForUpdate()->findOrFail($context->level_id);
             $entry = AcademicEnrollment::where('student_profile_id', $context->student_profile_id)
                 ->lockForUpdate()->findOrFail($context->id);
-            abort_unless($this->canChooseDepartment($entry), 403);
+            abort_unless($this->canChooseDepartment($entry, $level), 403);
             if ((int) $entry->academic_department_id === $departmentId && $entry->academic_department_id !== null) {
                 return;
             }
@@ -392,7 +393,7 @@ class StudentPortalController extends Controller
                     && ! \App\Modules\Progression\Application\AcademicLifecycle::interrupted($entry),
             ] : null,
             'department' => $entry->department?->only(['id', 'name']),
-            'department_options' => $entry->academic_department_id === null && $this->canChooseDepartment($entry)
+            'department_options' => $entry->academic_department_id === null && $this->canChooseDepartment($entry, $entry->level)
                 ? $entry->level->departmentOptions()->where('faculty_id', $entry->level->faculty_id)->where('is_active', true)->orderBy('name')->get(['academic_departments.id', 'name'])->makeHidden('pivot')
                 : [],
             'curriculum' => $curriculum,

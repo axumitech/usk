@@ -32,7 +32,8 @@ final class FacultyController extends Controller
                 ->orderBy('name')])
             ->with(['levels' => fn ($query) => $query
                 ->whereHas('faculty', fn ($faculty) => $faculty->where('university_id', $departmentUniversityId ?? -1))
-                ->select('id', 'faculty_id', 'title', 'code')->with('departmentOptions:id,name')->orderBy('code')->orderBy('title')])
+                ->select('id', 'faculty_id', 'title', 'code', 'student_department_choice_enabled')
+                ->with('departmentOptions:id,name')->orderBy('code')->orderBy('title')])
             ->get(['id', 'name', 'code', 'description', 'duration_years', 'is_active', 'university_id']);
 
         return Inertia::render('dashboard/faculties/Index', [
