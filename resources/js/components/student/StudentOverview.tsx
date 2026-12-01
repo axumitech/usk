@@ -6,12 +6,16 @@ import {
     CalendarCheck,
     CalendarDays,
     ChevronRight,
+    CircleAlert,
+    CircleCheck,
     CirclePlay,
     ClipboardCheck,
+    Clock3,
     FileText,
     Image,
     MapPin,
     Megaphone,
+    ReceiptText,
     UserRound,
     Wallet,
 } from 'lucide-react';
@@ -89,6 +93,88 @@ function LatestAnnouncements({ announcements, academic }: { announcements: Stude
                 </ul>
             ) : (
                 <p className="overview-section-description">Aucune annonce publiée pour cette année académique.</p>
+            )}
+        </section>
+    );
+}
+
+function MandatoryFees({ fees, balance, href }: { fees: StudentOverviewData['fee_summary']; balance: Balance; href: string }) {
+    return (
+        <section className="overview-fees" aria-labelledby="home-fees-title">
+            <header className="overview-fees-summary">
+                <div className="overview-fees-heading">
+                    <span className="overview-fees-icon">
+                        <Wallet size={21} aria-hidden="true" />
+                    </span>
+                    <h2 id="home-fees-title">Frais obligatoires</h2>
+                </div>
+                {fees.length > 0 && (
+                    <dl className="overview-fees-balance">
+                        <div>
+                            <dt>Solde total restant</dt>
+                            <dd>{money(balance.balance_cents, balance.currency)}</dd>
+                        </div>
+                        {balance.overdue_cents > 0 && (
+                            <div className="overview-fees-overdue">
+                                <dt>
+                                    <CircleAlert size={15} aria-hidden="true" /> Dont en retard
+                                </dt>
+                                <dd>{money(balance.overdue_cents, balance.currency)}</dd>
+                            </div>
+                        )}
+                    </dl>
+                )}
+                <Link href={href} className="overview-fees-link">
+                    Voir le détail des frais <ArrowUpRight size={17} aria-hidden="true" />
+                </Link>
+            </header>
+            {fees.length > 0 ? (
+                <ul className="overview-fees-list" role="list">
+                    {fees.map(({ kind, title, balance: fee }) => {
+                        const status = fee.overdue_cents > 0 ? 'overdue' : fee.balance_cents === 0 ? 'current' : 'scheduled';
+                        const StatusIcon = { overdue: CircleAlert, current: CircleCheck, scheduled: Clock3 }[status];
+                        const statusLabel = {
+                            overdue: `${money(fee.overdue_cents, fee.currency)} en retard`,
+                            current: 'À jour',
+                            scheduled: 'À régler selon vos échéances',
+                        }[status];
+
+                        return (
+                            <li key={kind} className="overview-fees-card">
+                                <div className="overview-fees-card-heading">
+                                    <ReceiptText size={18} aria-hidden="true" />
+                                    <h3>{title}</h3>
+                                </div>
+                                <p className="overview-fees-status" data-status={status}>
+                                    <StatusIcon size={14} aria-hidden="true" />
+                                    {statusLabel}
+                                </p>
+                                <dl className="overview-fees-amounts">
+                                    <div>
+                                        <dt>Total net dû</dt>
+                                        <dd>{money(fee.due_cents, fee.currency)}</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Déjà payé</dt>
+                                        <dd>{money(fee.paid_cents, fee.currency)}</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Solde restant</dt>
+                                        <dd>{money(fee.balance_cents, fee.currency)}</dd>
+                                    </div>
+                                </dl>
+                            </li>
+                        );
+                    })}
+                </ul>
+            ) : (
+                <div className="overview-fees-empty">
+                    <ReceiptText size={22} aria-hidden="true" />
+                    <div>
+                        <h3>Frais à confirmer par l’administration.</h3>
+                        <p>Les montants apparaîtront une fois les frais affectés à votre inscription.</p>
+                    </div>
+                </div>
             )}
         </section>
     );
@@ -258,58 +344,7 @@ export default function StudentOverview({
                     </EmptyState>
                 )}
             </section>
-            <section className="overview-home-section" aria-labelledby="home-fees-title">
-                <header>
-                    <div className="overview-panel-title">
-                        <Wallet size={20} aria-hidden="true" />
-                        <h2 id="home-fees-title">Frais obligatoires</h2>
-                    </div>
-                    <Link href={href('fees')}>
-                        Voir les frais
-                        <ArrowUpRight size={15} aria-hidden="true" />
-                    </Link>
-                </header>
-                {fees.length ? (
-                    <>
-                        <div className="overview-fee-balance">
-                            <span>Solde total restant</span>
-                            <strong>{money(balance.balance_cents, balance.currency)}</strong>
-                        </div>
-                        <div className="overview-fee-table">
-                            {fees.map((fee) => (
-                                <article key={fee.kind}>
-                                    <div>
-                                        <h3>{fee.title}</h3>
-                                        <span className={fee.balance.overdue_cents > 0 ? 'is-overdue' : undefined}>
-                                            {fee.balance.overdue_cents > 0
-                                                ? `${money(fee.balance.overdue_cents, fee.balance.currency)} en retard`
-                                                : fee.balance.balance_cents === 0
-                                                  ? 'À jour'
-                                                  : 'À régler selon vos échéances'}
-                                        </span>
-                                    </div>
-                                    <p>
-                                        <small>Total net dû</small>
-                                        {money(fee.balance.due_cents, fee.balance.currency)}
-                                    </p>
-                                    <p>
-                                        <small>Déjà payé</small>
-                                        {money(fee.balance.paid_cents, fee.balance.currency)}
-                                    </p>
-                                    <p>
-                                        <small>Solde restant</small>
-                                        <strong>{money(fee.balance.balance_cents, fee.balance.currency)}</strong>
-                                    </p>
-                                </article>
-                            ))}
-                        </div>
-                    </>
-                ) : (
-                    <EmptyState title="Frais à confirmer par l’administration." icon={Wallet}>
-                        Les montants apparaîtront une fois les frais affectés à votre inscription.
-                    </EmptyState>
-                )}
-            </section>
+            <MandatoryFees fees={fees} balance={balance} href={href('fees')} />
             {evaluationAccess?.visible !== false && (
                 <section className="overview-home-section" aria-labelledby="home-evaluations-title">
                     <header>

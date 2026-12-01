@@ -2409,67 +2409,6 @@
     font-size: 12px;
     line-height: 1.8;
 }
-.overview-fee-labels,
-.overview-fee-table article {
-    display: grid;
-    grid-template-columns: 2fr 1fr 1fr 1fr;
-    gap: 20px;
-}
-.overview-fee-labels {
-    padding: 12px 0;
-    border-bottom: 1px solid var(--usk-night-border, #dce3d5);
-    color: var(--usk-night-mint, #8d9980);
-    font-size: 10px;
-}
-.overview-fee-table article {
-    align-items: center;
-    padding: 22px 0;
-    border-bottom: 1px solid var(--usk-night-border, #e5eadd);
-}
-.overview-fee-table article h3 {
-    font-size: 13px;
-    font-weight: 500;
-    margin-bottom: 7px !important;
-}
-.overview-fee-table article > div > span {
-    color: var(--usk-night-muted, #8f9a81);
-    font-size: 10px;
-}
-.overview-fee-table article > div > .is-overdue {
-    color: var(--usk-night-danger, #aa7940);
-}
-.overview-fee-table article p {
-    font-size: 13px;
-    color: var(--usk-night-mint, #69805b);
-    margin: 0;
-}
-.overview-fee-table article p > small {
-    display: none;
-}
-.overview-fee-table strong {
-    font-weight: 600;
-    color: var(--usk-night-mint, #385c38);
-}
-.overview-fee-total {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    padding: 23px 0 0;
-    font-size: 12px;
-    color: var(--usk-night-mint, #7e8d70);
-}
-.overview-fee-total strong {
-    font-size: 20px;
-    color: var(--usk-night-mint, #42653d);
-    font-weight: 500;
-}
-.overview-fee-total a {
-    margin-left: auto;
-    display: flex;
-    gap: 7px;
-    align-items: center;
-    font-size: 11px;
-}
 .overview-inline-warning {
     display: flex;
     flex-wrap: wrap;
@@ -2544,33 +2483,6 @@
     font-weight: 400;
 }
 @media (max-width: 600px) {
-    .overview-fee-labels {
-        display: none;
-    }
-    .overview-fee-table article {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 18px 10px;
-    }
-    .overview-fee-table article > div {
-        grid-column: 1/-1;
-    }
-    .overview-fee-table article p {
-        font-size: 12px;
-    }
-    .overview-fee-table article p > small {
-        display: block;
-        font-size: 9px;
-        margin-bottom: 6px;
-        color: var(--usk-night-mint, var(--usk-day-muted, #92a080));
-    }
-    .overview-fee-total {
-        flex-wrap: wrap;
-        gap: 12px;
-    }
-    .overview-fee-total a {
-        width: 100%;
-        margin: 0;
-    }
     .overview-home-section > header {
         gap: 10px;
     }
@@ -2663,46 +2575,6 @@
     .overview-home-section .overview-caption {
         font-size: 11px;
         line-height: 1.8;
-    }
-    .overview-fee-table article {
-        grid-template-columns: 1fr;
-        gap: 12px;
-        padding: 20px 0;
-    }
-    .overview-fee-table article > div {
-        grid-column: auto;
-        padding-bottom: 4px;
-    }
-    .overview-fee-table article p {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 14px;
-        font-size: 14px;
-        overflow-wrap: anywhere;
-    }
-    .overview-fee-table article p > small {
-        display: block;
-        flex-shrink: 0;
-        margin: 0;
-        font-size: 12px;
-        color: var(--usk-night-mint, #8a987a);
-    }
-    .overview-fee-labels {
-        display: none;
-    }
-    .overview-fee-total {
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 12px;
-        font-size: 12px;
-    }
-    .overview-fee-total > a {
-        justify-content: flex-start;
-        width: 100%;
-        min-height: 44px;
-        margin-left: 0;
-        font-size: 12px;
     }
     .overview-lessons article {
         gap: 15px;
