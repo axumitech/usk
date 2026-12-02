@@ -23,100 +23,118 @@
     color: var(--usk-night-mint, #385b32);
 }
 .academic-selected p {
-    font-size: 11px;
+    font-size: 13px;
     color: var(--usk-night-mint, #92a17e);
     margin: 7px 0 0;
     line-height: 1.8;
 }
 .academic-selected > a {
-    font-size: 11px;
+    font-size: 13px;
     color: var(--usk-night-mint, #79935a);
     text-decoration: underline;
 }
 .directory-heading {
     display: flex;
     flex-wrap: wrap;
-    align-items: end;
+    align-items: flex-end;
     justify-content: space-between;
-    gap: 20px 36px;
+    gap: 16px 24px;
     margin-bottom: 24px;
-    padding: clamp(20px, 4vw, 38px);
-    border: 1px solid var(--usk-night-field-border, #294738);
-    border-radius: 16px;
-    background: linear-gradient(115deg, var(--usk-night-brand-deep, #182f26), var(--usk-night-brand, #264b39));
-    color: var(--usk-night-white, #f7fbf5);
+    padding: 0 0 20px;
+    border-bottom: 1px solid var(--ds-border, #dde3d6);
+    color: var(--ds-text, #16352c);
 }
 
+.usk-dashboard .directory-heading h1,
 .usk-dashboard .academic-administration .directory-heading h1 {
-    color: inherit;
-    font-size: clamp(1.7rem, 3.8vw, 2.75rem);
-    font-weight: 650;
-    letter-spacing: -0.035em;
     margin: 0;
+    color: var(--ds-text, #16352c);
+    font-family: var(--ds-font-display, 'Libre Caslon Display', Georgia, serif);
+    font-size: clamp(28px, 3.2vw, 38px);
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
 }
 
 .directory-heading p {
-    margin: 6px 0 0;
-    color: var(--usk-night-muted, #d0dfd3);
-    font-size: 0.95rem;
+    max-width: 68ch;
+    margin: 8px 0 0;
+    color: var(--ds-muted, #4f5f4a);
+    font-size: 15px;
+    line-height: 1.55;
 }
 
 .directory-heading .directory-heading-label {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 0 0 10px;
-    color: var(--usk-night-gold, #e5d5a6);
-    font-size: 0.82rem;
-    font-weight: 600;
+    margin: 0 0 6px;
+    color: var(--ds-accent-text, #6f5420);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
 }
 
 .directory-heading-count {
     display: grid;
-    gap: 4px;
-    padding-inline-start: 18px;
-    border-inline-start: 1px solid var(--usk-night-field-border, #92a99a);
+    gap: 2px;
+    padding: 8px 16px;
+    border: 1px solid var(--ds-border, #dde3d6);
+    border-radius: var(--ds-radius, 8px);
+    background: var(--ds-surface, #fff);
 }
 
 .directory-heading-count strong {
-    font-size: 2rem;
+    font-size: 24px;
     font-variant-numeric: tabular-nums;
-    line-height: 1;
+    line-height: 1.1;
 }
 
 .directory-heading-count span {
-    color: var(--usk-night-muted, #d0dfd3);
-    font-size: 0.82rem;
+    color: var(--ds-muted, #4f5f4a);
+    font-size: 13px;
 }
 
 .directory-heading-actions {
     display: flex;
-    flex: 1 0 100%;
     flex-wrap: wrap;
     gap: 8px;
 }
 
-.directory-heading-actions a {
+.directory-heading-actions a,
+.directory-heading > :is(a, button) {
     display: inline-flex;
     min-height: 44px;
     align-items: center;
-    gap: 7px;
-    padding: 8px 12px;
-    border: 1px solid #f7fbf550;
-    border-radius: 8px;
-    background: #f7fbf517;
-    color: inherit;
-    font-size: 0.84rem;
-    font-weight: 650;
+    gap: 8px;
+    padding: 0 14px;
+    border: 1px solid var(--ds-border-strong, #c3ccb9);
+    border-radius: var(--ds-radius, 8px);
+    background: var(--ds-surface, #fff);
+    color: var(--ds-link, #155b43);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
 }
 
-.directory-heading-actions a:hover {
-    background: #f7fbf52b;
+.directory-heading-actions a:hover,
+.directory-heading > :is(a, button):hover {
+    background: var(--ds-hover, #eef2ea);
 }
 
 .directory-heading-actions a:focus-visible {
-    outline: 2px solid #e5d5a6;
+    outline: 2px solid var(--ds-accent, #b59444);
     outline-offset: 2px;
+}
+
+.directory-heading label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--ds-text, #16352c);
+    font-size: 14px;
+    font-weight: 600;
 }
 
 .academic-student-search {
@@ -196,7 +214,7 @@
     border-collapse: collapse;
 }
 .academic-table th {
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 500;
     color: var(--usk-night-mint, var(--usk-day-muted, #94a282));
     text-align: left;
@@ -221,7 +239,7 @@
 }
 .academic-table td small {
     display: block;
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-mint, var(--usk-day-muted, #94a481));
     margin-top: 6px;
 }
@@ -236,7 +254,7 @@
     border: 0;
     border-bottom: 1px solid var(--usk-night-border, #b7c5a2);
     color: var(--usk-night-mint, var(--usk-day-green, #809c64));
-    font-size: 11px;
+    font-size: 13px;
     padding: 0 0 2px;
     margin-top: 9px;
     cursor: pointer;
@@ -250,7 +268,7 @@
     gap: 12px;
 }
 .academic-actions :is(button, a) {
-    font-size: 11px;
+    font-size: 13px;
 }
 .academic-fee-row {
     display: grid;
@@ -265,7 +283,7 @@
 }
 .academic-fee-row small {
     grid-column: 1/-1;
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-mint, #91a47a);
 }
 .academic-adjustment,
@@ -303,7 +321,7 @@
 .academic-rules small,
 .academic-offering-row small {
     display: block;
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.8;
     color: var(--usk-night-muted, #98a986);
     margin-top: 7px;
@@ -331,7 +349,7 @@
     margin: 12px 0 8px;
 }
 .academic-ticket small {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-muted, #96a783);
 }
 .academic-ticket p {
@@ -423,12 +441,12 @@
     border-top: 1px solid var(--usk-night-border, #e8edde);
     padding-top: 16px;
     margin: 16px 0;
-    font-size: 11px;
+    font-size: 13px;
 }
 .academic-audit span,
 .academic-audit small {
     display: block;
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.9;
     color: var(--usk-night-muted, #94a67f);
     margin-top: 6px;
@@ -475,13 +493,13 @@
 .academic-field small,
 .academic-plan p {
     display: block;
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-muted, #9aaa87);
     line-height: 1.9;
     margin-top: 9px;
 }
 .academic-field > p {
-    font-size: 11px;
+    font-size: 13px;
     color: var(--usk-night-danger, #b1795d);
 }
 .academic-field.is-check label {
@@ -513,7 +531,7 @@
     margin-bottom: 15px;
 }
 .academic-plan label {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-mint, #8ca273);
 }
 .academic-plan input {
@@ -760,7 +778,7 @@
 
 .academic-directory-grid dt {
     color: var(--usk-night-mint, #516454);
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 600;
 }
 

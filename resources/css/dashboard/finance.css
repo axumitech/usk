@@ -48,7 +48,7 @@
     position: absolute;
     z-index: -1;
     top: 0;
-    right: clamp(0.25rem, 6vw, 7rem);
+    right: clamp(0.75rem, 6vw, 7rem);
     width: clamp(11rem, 24vw, 21rem);
     height: auto;
     color: var(--usk-night-white, #f7e4a8);
@@ -472,7 +472,7 @@
     margin-top: 0.35rem;
     padding-inline-end: 0.2rem;
     color: var(--finance-muted);
-    font-size: 0.67rem;
+    font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
     line-height: 1;
     text-align: right;
@@ -547,7 +547,7 @@
 }
 
 .finance-month-label {
-    font-size: clamp(0.62rem, 0.85vw, 0.78rem);
+    font-size: clamp(0.75rem, 0.85vw, 0.78rem);
     line-height: 1.1;
 }
 
@@ -575,7 +575,7 @@
 .finance-month-detail dt,
 .finance-account-balances dt {
     color: var(--finance-muted);
-    font-size: 0.74rem;
+    font-size: 0.8125rem;
 }
 
 .finance-month-detail dd,
@@ -605,7 +605,7 @@
 
 .finance-coverage-score > span {
     color: var(--finance-muted);
-    font-size: 0.74rem;
+    font-size: 0.8125rem;
 }
 
 @property --finance-ring-position {
@@ -786,7 +786,7 @@
 .finance-fee-bars small,
 .finance-fee-bars .finance-fee-balance {
     color: var(--finance-muted);
-    font-size: 0.73rem;
+    font-size: 0.8125rem;
     font-weight: 500;
 }
 
@@ -1220,4 +1220,16 @@
     .tariff-hero-actions button {
         flex: 1 1 10rem;
     }
+}
+
+/* ORDRE 02 — justificatifs : lignes lisibles, action dédiée. */
+.proof-table td small {
+    display: block;
+    margin-top: 2px;
+    color: var(--ds-muted);
+    font-size: 13px;
+}
+.proof-table td:last-child {
+    text-align: right;
+    white-space: nowrap;
 }

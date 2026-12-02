@@ -1,57 +1,51 @@
+/* Sélecteur d'espaces pour les personnes cumulant plusieurs fonctions. */
 .workspace-switcher {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0.4rem;
-    margin: 0 auto 1rem;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid rgb(15 23 42 / 0.1);
-    border-radius: 0.75rem;
-    background: #fff;
-    color: #334155;
-    font-size: 0.85rem;
+    gap: 4px;
+    max-width: 100%;
+    margin: 0 0 20px;
+    padding: 4px;
+    overflow-x: auto;
+    border: 1px solid var(--ds-border, #dde3d6);
+    border-radius: var(--ds-radius-lg, 12px);
+    background: var(--ds-surface, #fff);
+    color: var(--ds-text, #16352c);
+    font-size: 14px;
+    scrollbar-width: none;
 }
 
 .workspace-switcher > span {
-    margin-right: 0.25rem;
-    color: #64748b;
-}
-
-.workspace-switcher a {
-    min-height: 2.25rem;
-    display: inline-flex;
-    align-items: center;
-    padding: 0 0.8rem;
-    border-radius: 999px;
+    flex-shrink: 0;
+    padding: 0 8px 0 10px;
+    color: var(--ds-muted, #4f5f4a);
+    font-size: 13px;
     font-weight: 600;
 }
 
-.workspace-switcher a:hover {
-    background: #ecfdf5;
-    color: #065f46;
+.workspace-switcher a {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: var(--ds-radius, 8px);
+    color: var(--ds-text, #16352c);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.workspace-switcher a:hover:not([aria-current='page']) {
+    background: var(--ds-hover, #eef2ea);
 }
 
 .workspace-switcher a:focus-visible {
-    outline: 2px solid #047857;
+    outline: 2px solid var(--ds-accent, #b59444);
     outline-offset: 2px;
 }
 
 .workspace-switcher a[aria-current='page'] {
-    background: #065f46;
-    color: #fff;
-}
-
-[data-dashboard-theme='dark'] .workspace-switcher {
-    border-color: rgb(148 163 184 / 0.25);
-    background: #16213a;
-    color: #e2e8f0;
-}
-
-[data-dashboard-theme='dark'] .workspace-switcher > span {
-    color: #cbd5e1;
-}
-
-[data-dashboard-theme='dark'] .workspace-switcher a:hover:not([aria-current='page']) {
-    background: rgb(16 185 129 / 0.16);
-    color: #d1fae5;
+    background: var(--ds-brand, #073e32);
+    color: var(--ds-on-brand, #fff);
 }

@@ -24,7 +24,7 @@ import { EmptyState } from './PortalCards';
 import { programPeriod } from './programCalendar';
 import ScheduleExamPeriods from './ScheduleExamPeriods';
 import CoursesBySemester from './StudentCourseCards';
-import { money, type Academic, type Balance, type Permission, type PortalProps, type StudentOverviewData } from './types';
+import { labels, money, type Academic, type Balance, type Permission, type PortalProps, type StudentOverviewData } from './types';
 
 const date = (value: string, options: Intl.DateTimeFormatOptions = {}) =>
     new Intl.DateTimeFormat('fr-FR', { timeZone: zone, ...options }).format(new Date(value));
@@ -207,52 +207,15 @@ export default function StudentOverview({
     const events = data.upcoming_events ?? [];
     return (
         <div className="student-overview overview-ordered">
-            <section id="home-events" className="overview-home-section" aria-labelledby="home-events-title">
-                <header>
-                    <div className="overview-panel-title">
-                        <CalendarCheck size={20} aria-hidden="true" />
-                        <h2 id="home-events-title">Prochains événements</h2>
-                    </div>
-                    <Link href={href('program')}>
-                        Agenda académique <ArrowUpRight size={15} aria-hidden="true" />
-                    </Link>
-                </header>
-                {events.length ? (
-                    <ul className="overview-program-events" role="list">
-                        {events.map((event) => {
-                            const start = `${event.start_date}T12:00:00Z`;
-                            const ongoing = event.start_date < today && event.end_date >= today;
-                            return (
-                                <li key={event.id}>
-                                    <Link href={event.detail_url}>
-                                        <time
-                                            className="overview-program-date"
-                                            dateTime={event.start_date}
-                                            aria-label={programPeriod(event.start_date, event.start_date)}
-                                        >
-                                            <strong>{date(start, { day: 'numeric' })}</strong>
-                                            <span>{date(start, { month: 'short' })}</span>
-                                        </time>
-                                        <span className="overview-program-copy">
-                                            <strong>{event.title}</strong>
-                                            <small>
-                                                {ongoing && 'En cours · '}
-                                                {event.start_date === event.end_date
-                                                    ? event.category_label
-                                                    : programPeriod(event.start_date, event.end_date, true)}
-                                            </small>
-                                        </span>
-                                        <ChevronRight size={17} aria-hidden="true" />
-                                    </Link>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                ) : (
-                    <p className="overview-section-description">Aucun événement à venir dans cette année académique.</p>
-                )}
-            </section>
-            {canSeeCourses && <LatestAnnouncements announcements={data.announcements ?? []} academic={academic.id} />}
+            <StudentPriorities
+                academic={academic}
+                balance={balance}
+                evaluations={evaluations}
+                sessions={sessions}
+                feesHref={href('fees')}
+                evaluationsHref={href('evaluations')}
+                canSeeEvaluations={Boolean(evaluationAccess?.allowed)}
+            />
             <section id="home-schedule" className="overview-home-section" aria-labelledby="home-schedule-title">
                 <header>
                     <div className="overview-panel-title">
@@ -319,6 +282,52 @@ export default function StudentOverview({
                     </>
                 )}
             </section>
+            <section id="home-events" className="overview-home-section" aria-labelledby="home-events-title">
+                <header>
+                    <div className="overview-panel-title">
+                        <CalendarCheck size={20} aria-hidden="true" />
+                        <h2 id="home-events-title">Prochains événements</h2>
+                    </div>
+                    <Link href={href('program')}>
+                        Agenda académique <ArrowUpRight size={15} aria-hidden="true" />
+                    </Link>
+                </header>
+                {events.length ? (
+                    <ul className="overview-program-events" role="list">
+                        {events.map((event) => {
+                            const start = `${event.start_date}T12:00:00Z`;
+                            const ongoing = event.start_date < today && event.end_date >= today;
+                            return (
+                                <li key={event.id}>
+                                    <Link href={event.detail_url}>
+                                        <time
+                                            className="overview-program-date"
+                                            dateTime={event.start_date}
+                                            aria-label={programPeriod(event.start_date, event.start_date)}
+                                        >
+                                            <strong>{date(start, { day: 'numeric' })}</strong>
+                                            <span>{date(start, { month: 'short' })}</span>
+                                        </time>
+                                        <span className="overview-program-copy">
+                                            <strong>{event.title}</strong>
+                                            <small>
+                                                {ongoing && 'En cours · '}
+                                                {event.start_date === event.end_date
+                                                    ? event.category_label
+                                                    : programPeriod(event.start_date, event.end_date, true)}
+                                            </small>
+                                        </span>
+                                        <ChevronRight size={17} aria-hidden="true" />
+                                    </Link>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                ) : (
+                    <p className="overview-section-description">Aucun événement à venir dans cette année académique.</p>
+                )}
+            </section>
+            {canSeeCourses && <LatestAnnouncements announcements={data.announcements ?? []} academic={academic.id} />}
             <section className="overview-home-section overview-courses-section" aria-labelledby="home-courses-title">
                 <header>
                     <div className="overview-panel-title">
@@ -387,5 +396,106 @@ export default function StudentOverview({
                 </section>
             )}
         </div>
+    );
+}
+
+/**
+ * ORDRE 02 — l'essentiel en tête de l'accueil : situation administrative, situation financière
+ * et prochaine action, calculés uniquement à partir des données transmises par le serveur.
+ */
+function StudentPriorities({
+    academic,
+    balance,
+    evaluations,
+    sessions,
+    feesHref,
+    evaluationsHref,
+    canSeeEvaluations,
+}: {
+    academic: Academic;
+    balance: Balance;
+    evaluations: StudentOverviewData['ongoing_evaluations'];
+    sessions: StudentOverviewData['today_sessions'];
+    feesHref: string;
+    evaluationsHref: string;
+    canSeeEvaluations: boolean;
+}) {
+    const confirmed = academic.enrollment_status === 'confirmed';
+    const overdue = balance.overdue_cents > 0;
+    const owing = balance.assessed && balance.balance_cents > 0;
+    const nextEvaluation = canSeeEvaluations
+        ? [...evaluations].filter((item) => item.closes_at).sort((a, b) => String(a.closes_at).localeCompare(String(b.closes_at)))[0]
+        : undefined;
+    const nextSession = sessions.find((session) => session.ongoing) ?? sessions[0];
+    const next = overdue
+        ? {
+              tone: 'danger',
+              title: 'Régler l’échéance dépassée',
+              detail: `${money(balance.overdue_cents, balance.currency)} en retard`,
+              href: feesHref,
+              cta: 'Voir mes frais',
+          }
+        : nextEvaluation
+          ? {
+                tone: 'warning',
+                title: `Remettre « ${nextEvaluation.title} »`,
+                detail: `Avant le ${date(String(nextEvaluation.closes_at), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`,
+                href: `${evaluationsHref}&work=${nextEvaluation.id}`,
+                cta: 'Ouvrir le travail',
+            }
+          : nextSession
+            ? {
+                  tone: 'info',
+                  title: nextSession.ongoing ? `En cours : ${nextSession.course}` : `Cours à ${time(nextSession.starts_at)}`,
+                  detail: nextSession.ongoing ? nextSession.location || nextSession.room || 'Salle à préciser' : nextSession.course,
+                  href: null,
+                  cta: null,
+              }
+            : { tone: 'success', title: 'Aucune action urgente', detail: 'Consultez vos cours et vos annonces.', href: null, cta: null };
+    return (
+        <section className="overview-priorities" aria-labelledby="home-priorities-title">
+            <h2 id="home-priorities-title" className="sr-only">
+                L’essentiel
+            </h2>
+            <article data-tone={confirmed ? 'success' : 'warning'}>
+                <span>Inscription {academic.year}</span>
+                <strong>
+                    {confirmed ? <CircleCheck size={18} aria-hidden="true" /> : <Clock3 size={18} aria-hidden="true" />}
+                    {labels[academic.enrollment_status] ?? academic.enrollment_status}
+                </strong>
+                <p>
+                    {academic.level}
+                    {academic.group ? ` · ${academic.group}` : ''}
+                </p>
+            </article>
+            <article data-tone={overdue ? 'danger' : owing ? 'warning' : 'success'}>
+                <span>Solde à payer</span>
+                <strong>
+                    <Wallet size={18} aria-hidden="true" />
+                    {balance.assessed ? money(balance.balance_cents, balance.currency) : 'Tarif à confirmer'}
+                </strong>
+                <p>
+                    {balance.assessed
+                        ? `Payé ${money(balance.paid_cents, balance.currency)} sur ${money(balance.due_cents, balance.currency)}${balance.pending_cents > 0 ? ` · ${money(balance.pending_cents, balance.currency)} en vérification` : ''}`
+                        : 'Le service financier n’a pas encore fixé vos frais.'}
+                </p>
+                <Link href={feesHref}>
+                    Détail des frais <ChevronRight size={15} aria-hidden="true" />
+                </Link>
+            </article>
+            <article data-tone={next.tone} className="overview-priorities-next">
+                <span>Prochaine action</span>
+                <strong>
+                    {next.tone === 'success' ? <CircleCheck size={18} aria-hidden="true" /> : <CircleAlert size={18} aria-hidden="true" />}
+                    {next.title}
+                </strong>
+                <p>{next.detail}</p>
+                {next.href && (
+                    <Link href={next.href}>
+                        {next.cta} <ChevronRight size={15} aria-hidden="true" />
+                    </Link>
+                )}
+            </article>
+        </section>
     );
 }

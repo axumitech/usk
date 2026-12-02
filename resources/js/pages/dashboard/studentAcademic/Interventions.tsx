@@ -1,7 +1,10 @@
 import Pagination from '@/components/admin/Pagination';
+import Alert from '@/components/design/Alert';
+import { Button } from '@/components/design/Button';
+import EmptyState from '@/components/design/EmptyState';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { RefreshCw, Users } from 'lucide-react';
+import { CheckCircle2, RefreshCw, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import '../../../../css/dashboard/academic-results.css';
 import '../../../../css/dashboard/accounts.css';
@@ -71,13 +74,13 @@ export default function Interventions({ years, year, categories, category, entri
         <Dashboard hideAppsNavigation>
             <Head title="Suivi pédagogique" />
             <main className="student-portal academic-administration results-workspace accounts-workspace">
-                <header className="directory-heading">
+                <header className="ds-page-header">
                     <div>
                         <h1>Suivi pédagogique</h1>
                         <p>Les étudiants confirmés dont le parcours demande encore une action de la scolarité.</p>
                     </div>
-                    <label className="admin-field">
-                        Année
+                    <label className="ds-field" style={{ minWidth: 200 }}>
+                        <span className="ds-label">Année académique</span>
                         <select
                             value={year?.id ?? ''}
                             onChange={(event) => router.get(route(prefix + 'index'), { year: event.target.value, category })}
@@ -91,38 +94,47 @@ export default function Interventions({ years, year, categories, category, entri
                     </label>
                 </header>
                 {page.props.flash?.success && (
-                    <p role="status" className="portal-alert">
+                    <Alert tone="success" role="status">
                         {page.props.flash.success}
-                    </p>
+                    </Alert>
                 )}
                 {error && (
-                    <p role="alert" className="account-alert">
+                    <Alert tone="danger" role="alert">
                         {error}
-                    </p>
+                    </Alert>
                 )}
-                <nav className="directory-tabs" aria-label="Situations à traiter">
+                <nav className="ds-tabs" aria-label="Situations à traiter">
                     {categories.map((item) => (
                         <Link
                             key={item.key}
                             href={route(prefix + 'index', { year: year?.id, category: item.key })}
                             aria-current={item.key === category ? 'page' : undefined}
-                            className={item.key === category ? 'admin-primary' : 'admin-secondary'}
+                            preserveScroll
                         >
-                            {item.label} ({item.count})
+                            {item.label}
+                            <span className={`ds-count${item.count > 0 ? 'ds-count--alert' : ''}`} aria-label={`${item.count} étudiant(s)`}>
+                                {item.count}
+                            </span>
                         </Link>
                     ))}
                 </nav>
-                <section className="portal-panel account-panel" aria-labelledby="intervention-list">
-                    <h2 id="intervention-list">
-                        <Users size={18} aria-hidden="true" /> {categories.find(({ key }) => key === category)?.label}
-                    </h2>
-                    <p>{guidance[category]}</p>
+                <section className="ds-card" aria-labelledby="intervention-list">
+                    <div className="ds-card__header">
+                        <div>
+                            <h2 id="intervention-list" className="ds-section-title">
+                                <Users size={18} aria-hidden="true" /> {categories.find(({ key }) => key === category)?.label}
+                            </h2>
+                            <p>{guidance[category]}</p>
+                        </div>
+                    </div>
                     {rows.length === 0 ? (
-                        <p role="status">Aucun étudiant dans cette situation.</p>
+                        <EmptyState icon={CheckCircle2} title="Aucun étudiant dans cette situation.">
+                            Rien à traiter ici pour {year?.title ?? 'cette année'}. Consultez les autres onglets.
+                        </EmptyState>
                     ) : (
                         <>
-                            <div className="as-scroll" style={{ overflowX: 'auto' }}>
-                                <table className="as-table">
+                            <div className="ds-table-wrap">
+                                <table className="ds-table interventions-table">
                                     <thead>
                                         <tr>
                                             <th scope="col">
@@ -177,15 +189,15 @@ export default function Interventions({ years, year, categories, category, entri
                             {entries && <Pagination value={entries} />}
                             {open ? (
                                 <form
-                                    className="account-form"
+                                    className="ds-toolbar interventions-actions"
                                     onSubmit={(event) => {
                                         event.preventDefault();
                                         submit(category === 'group' ? 'group' : 'synchronise');
                                     }}
                                 >
                                     {category === 'group' && (
-                                        <label className="admin-field">
-                                            Groupe
+                                        <label className="ds-field">
+                                            <span className="ds-label">Groupe</span>
                                             <select
                                                 required
                                                 value={form.data.class_id}
@@ -206,9 +218,10 @@ export default function Interventions({ years, year, categories, category, entri
                                             </select>
                                         </label>
                                     )}
-                                    <label className="admin-field">
-                                        Motif
+                                    <label className="ds-field">
+                                        <span className="ds-label">Motif (10 caractères minimum)</span>
                                         <input
+                                            className="ds-input"
                                             required
                                             minLength={10}
                                             maxLength={1000}
@@ -216,22 +229,26 @@ export default function Interventions({ years, year, categories, category, entri
                                             onChange={(event) => form.setData('reason', event.target.value)}
                                         />
                                     </label>
-                                    <button className="admin-primary" disabled={form.processing || selected.length === 0}>
-                                        <RefreshCw size={16} aria-hidden="true" />{' '}
+                                    <Button type="submit" variant="primary" loading={form.processing} disabled={selected.length === 0}>
+                                        <RefreshCw aria-hidden="true" />
                                         {category === 'group' ? 'Affecter au groupe' : 'Mettre à jour les inscriptions'} ({selected.length})
-                                    </button>
+                                    </Button>
                                 </form>
                             ) : (
-                                <p>L’année n’est pas ouverte : consultation uniquement.</p>
+                                <Alert tone="info">L’année n’est pas ouverte : consultation uniquement.</Alert>
                             )}
                         </>
                     )}
                 </section>
                 {missingOfferings.length > 0 && (
-                    <section className="portal-panel account-panel" aria-labelledby="missing-offerings">
-                        <h2 id="missing-offerings">Enseignements obligatoires non publiés</h2>
-                        <p>Leur publication inscrira automatiquement les étudiants concernés.</p>
-                        <ul>
+                    <section className="ds-card" aria-labelledby="missing-offerings" style={{ marginTop: 16 }}>
+                        <div className="ds-card__header">
+                            <div>
+                                <h2 id="missing-offerings">Enseignements obligatoires non publiés</h2>
+                                <p>Leur publication inscrira automatiquement les étudiants concernés.</p>
+                            </div>
+                        </div>
+                        <ul className="ds-list">
                             {missingOfferings.map((item) => (
                                 <li key={item.program + item.level}>
                                     <strong>

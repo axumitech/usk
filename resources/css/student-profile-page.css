@@ -246,7 +246,7 @@
 
 .sp-study dt {
     color: var(--sp-muted);
-    font-size: clamp(0.69rem, 2.4vw, 0.81rem);
+    font-size: clamp(0.75rem, 2.4vw, 0.81rem);
     line-height: 1.2;
 }
 

@@ -47,7 +47,7 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 6px;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 650;
 }
 
@@ -85,7 +85,7 @@
 .student-course-cards {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
-    gap: clamp(0.55rem, 2vw, 1rem);
+    gap: clamp(0.75rem, 2vw, 1rem);
 }
 
 .student-course-cards > .student-course-unit {
@@ -97,7 +97,7 @@
     flex: 1;
     gap: 0.7rem;
     min-width: 0;
-    padding: clamp(0.65rem, 2vw, 1.05rem);
+    padding: clamp(0.75rem, 2vw, 1.05rem);
     border: 1px solid var(--student-app-line);
     border-radius: 0.9rem;
     background: var(--usk-night-surface, #f4f8f5);
@@ -130,7 +130,7 @@
     align-items: center;
     gap: 0.2rem 0.4rem;
     color: var(--student-app-muted);
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
     font-weight: 650;
 }
 
@@ -140,7 +140,7 @@
     border-radius: 0.45rem;
     background: var(--usk-night-positive, #e1eee6);
     color: var(--student-app-accent);
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
     font-weight: 750;
 }
 
@@ -218,7 +218,7 @@
     border-radius: 2rem;
     color: var(--student-app-accent);
     background: var(--usk-night-positive, #e7f4eb);
-    font-size: 0.73rem;
+    font-size: 0.8125rem;
     font-weight: 700;
 }
 
@@ -231,7 +231,7 @@
 .student-course-credits {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(0.4rem, 2vw, 0.85rem);
+    gap: clamp(0.75rem, 2vw, 0.85rem);
     margin: 0 0 1.1rem;
 }
 
@@ -239,7 +239,7 @@
     display: grid;
     align-content: space-between;
     gap: 0.55rem;
-    padding: clamp(0.65rem, 3vw, 1.15rem);
+    padding: clamp(0.75rem, 3vw, 1.15rem);
     border: 1px solid var(--student-app-line);
     border-radius: 0.95rem;
     color: var(--usk-night-text, #244737);
@@ -253,7 +253,7 @@
     background: var(--usk-night-info-surface, #e8f2fb);
 }
 .student-course-credits dt {
-    font-size: clamp(0.68rem, 2.65vw, 0.88rem);
+    font-size: clamp(0.75rem, 2.65vw, 0.88rem);
     font-weight: 650;
     line-height: 1.25;
 }

@@ -1,5 +1,7 @@
 import Pagination from '@/components/admin/Pagination';
+import { Button } from '@/components/design/Button';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
+import { scoreError } from '@/lib/scoreInput';
 import { dateTime, participationLabels } from '@/pages/dashboard/teaching/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
@@ -140,7 +142,15 @@ const points = (value: number | null | undefined) => (value == null ? '' : (valu
 const reason: Field = { name: 'reason', label: 'Motif', type: 'textarea', required: true, minLength: 5, help: 'Au moins 5 caractères.' };
 const actionUrl = (path: string, filters: Props['filters']) => {
     const url = new URL(path, window.location.origin);
-    for (const name of ['year', 'from_gradebook', 'gradebook_semester', 'grades_students_page', 'grades_assessments_page', 'participant_q', 'participant_group'] as const) {
+    for (const name of [
+        'year',
+        'from_gradebook',
+        'gradebook_semester',
+        'grades_students_page',
+        'grades_assessments_page',
+        'participant_q',
+        'participant_group',
+    ] as const) {
         const value = filters[name];
         if (value !== null && value !== undefined && value !== '') {
             url.searchParams.set(name, typeof value === 'boolean' ? (value ? '1' : '0') : String(value));
@@ -776,18 +786,26 @@ function CorrectionForm({ props, item, row }: { props: Props; item: Details; row
         reason: '',
     });
     const graded = ['submitted', 'late_submission', 'present', 'late'].includes(form.data.participation);
+    // Bornes vérifiées dès la saisie ; le serveur reste l'autorité finale.
+    const pointsError = graded && !item.rubric.length ? scoreError(form.data.points, item.maximum_points) : null;
+    const criteriaErrors = item.rubric.map((criterion, index) => (graded ? scoreError(form.data.criteria[index] ?? '', criterion.maximum) : null));
+    const blocked = Boolean(pointsError || criteriaErrors.some(Boolean));
     return (
         <form
-            className="portal-form"
+            className="portal-form correction-form"
             onSubmit={(e) => {
                 e.preventDefault();
+                if (blocked) return;
                 form.transform((data) => ({
                     ...data,
                     points: graded ? data.points : null,
                     adjustment: graded ? data.adjustment : null,
                     criteria: graded && data.criteria.some(Boolean) ? data.criteria : null,
                 }));
-                form.post(actionUrl(route(props.prefix + 'correct', [item.resource_id, row.id]), props.filters), { forceFormData: true, preserveScroll: true });
+                form.post(actionUrl(route(props.prefix + 'correct', [item.resource_id, row.id]), props.filters), {
+                    forceFormData: true,
+                    preserveScroll: true,
+                });
             }}
         >
             <label>
@@ -805,14 +823,30 @@ function CorrectionForm({ props, item, row }: { props: Props; item: Details; row
                     {!item.rubric.length && (
                         <label>
                             Note sur {points(item.maximum_points)}{' '}
-                            <input inputMode="decimal" value={form.data.points} onChange={(e) => form.setData('points', e.target.value)} />
+                            <input
+                                className="correction-score"
+                                inputMode="decimal"
+                                autoComplete="off"
+                                aria-invalid={pointsError || form.errors.points ? true : undefined}
+                                aria-describedby={pointsError ? `score-error-${row.id}` : undefined}
+                                value={form.data.points}
+                                onChange={(e) => form.setData('points', e.target.value)}
+                            />
+                            {pointsError && (
+                                <span className="ds-error" id={`score-error-${row.id}`} role="alert">
+                                    {pointsError}
+                                </span>
+                            )}
                         </label>
                     )}
                     {item.rubric.map((criterion, index) => (
                         <label key={criterion.label}>
                             {criterion.label} sur {points(criterion.maximum)}{' '}
                             <input
+                                className="correction-score"
                                 inputMode="decimal"
+                                autoComplete="off"
+                                aria-invalid={criteriaErrors[index] ? true : undefined}
                                 value={form.data.criteria[index]}
                                 onChange={(e) =>
                                     form.setData(
@@ -821,6 +855,11 @@ function CorrectionForm({ props, item, row }: { props: Props; item: Details; row
                                     )
                                 }
                             />
+                            {criteriaErrors[index] && (
+                                <span className="ds-error" role="alert">
+                                    {criteriaErrors[index]}
+                                </span>
+                            )}
                         </label>
                     ))}
                     {row.group_points !== null && (
@@ -842,9 +881,13 @@ function CorrectionForm({ props, item, row }: { props: Props; item: Details; row
             </label>
             {form.progress && <progress value={form.progress.percentage} max={100} aria-label="Envoi de la correction" />}
             <Errors errors={form.errors} />
-            <button className="admin-primary" disabled={form.processing}>
-                Enregistrer la correction
-            </button>
+            <div className="correction-footer">
+                {form.isDirty && !form.processing && <span className="correction-dirty">Modifications non enregistrées</span>}
+                {form.recentlySuccessful && <span className="correction-saved">Correction enregistrée</span>}
+                <Button type="submit" variant="primary" loading={form.processing} disabled={blocked}>
+                    Enregistrer la correction
+                </Button>
+            </div>
         </form>
     );
 }
@@ -1117,7 +1160,14 @@ export default function Assessments(props: Props) {
         });
     }
     const action = (title: string, path: string, values: FormSpec['values'], fields: Field[] = [reason]) =>
-        setModal({ title, description: 'Vérifiez le contexte et confirmez cette opération pédagogique.', action: actionUrl(path, filters), fields, values, requireSuccessFlash: true });
+        setModal({
+            title,
+            description: 'Vérifiez le contexte et confirmez cette opération pédagogique.',
+            action: actionUrl(path, filters),
+            fields,
+            values,
+            requireSuccessFlash: true,
+        });
     const batch = (kind: string, title: string) =>
         selected &&
         action(
@@ -1195,13 +1245,7 @@ export default function Assessments(props: Props) {
     return (
         <Dashboard hideAppsNavigation>
             <Head title={selected ? selected.title + ' · Évaluations' : 'Évaluations et corrections'} />
-            {modal && (
-                <AcademicForm
-                    spec={modal}
-                    onClose={() => setModal(null)}
-                    onSuccess={() => setModal(null)}
-                />
-            )}
+            {modal && <AcademicForm spec={modal} onClose={() => setModal(null)} onSuccess={() => setModal(null)} />}
             <div className="student-portal academic-administration assessments-workspace">
                 {selected ? (
                     <nav className="assessment-detail-nav" aria-label="Navigation de la fiche">

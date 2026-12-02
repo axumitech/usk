@@ -42,7 +42,7 @@
 }
 .review-stats small {
     color: var(--usk-night-mint, #89967d);
-    font-size: 10px;
+    font-size: 12px;
 }
 .review-filters {
     display: grid;
@@ -60,7 +60,7 @@
 }
 .review-filters label {
     display: block;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 500;
     color: var(--usk-night-mint, var(--usk-day-green, #7b8d6e));
     margin-bottom: 8px;
@@ -87,7 +87,7 @@
 }
 .review-text-button {
     color: var(--usk-night-gold, var(--usk-day-gold, #8b7540));
-    font-size: 11px;
+    font-size: 13px;
     cursor: pointer;
     background: transparent;
     border: 0;
@@ -125,7 +125,7 @@
 }
 .review-list header > span,
 .review-panel header > span {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-muted, var(--usk-day-muted, #96a086));
 }
 .review-list td > strong {
@@ -135,7 +135,7 @@
 }
 .review-list td > small {
     display: block;
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-mint, var(--usk-day-muted, #8d9981));
     margin-top: 6px;
 }
@@ -144,7 +144,7 @@
     align-items: center;
     width: fit-content;
     white-space: nowrap;
-    font-size: 10px;
+    font-size: 12px;
     padding: 6px 10px;
     border-radius: 5px;
     background: var(--usk-night-raised, #eef1e7);
@@ -168,7 +168,7 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    font-size: 11px;
+    font-size: 13px;
     white-space: nowrap;
 }
 .review-doc-count {
@@ -206,7 +206,7 @@
     align-items: center;
     gap: 8px;
     color: var(--usk-night-mint, #859479);
-    font-size: 11px;
+    font-size: 13px;
     margin-bottom: 24px;
 }
 .review-notice {
@@ -237,7 +237,7 @@
     margin: 0;
 }
 .review-information dt {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-mint, var(--usk-day-muted, #93a086));
     margin-bottom: 7px;
 }
@@ -257,7 +257,7 @@
 .review-decision-card > span,
 .review-dialog-eyebrow {
     display: block;
-    font-size: 9px;
+    font-size: 11.5px;
     letter-spacing: 0.13em;
     color: var(--usk-night-gold, var(--usk-day-gold, #9d8243));
     font-weight: 600;
@@ -282,7 +282,7 @@
 .review-decision-card > small {
     display: block;
     color: var(--usk-night-mint, var(--usk-day-muted, #92a080));
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.7;
 }
 .review-reject,
@@ -315,7 +315,7 @@
     border-radius: 7px;
 }
 .review-final-state p {
-    font-size: 11px;
+    font-size: 13px;
     color: var(--usk-night-mint, #819071);
     line-height: 1.7;
     margin-top: 15px;
@@ -326,7 +326,7 @@
     border-top: 1px solid var(--usk-night-border, #d9e1cd);
 }
 .review-rejection-reason strong {
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 500;
     color: var(--usk-night-danger, #a0674d);
 }
@@ -356,7 +356,7 @@
     min-width: 180px;
     max-width: 260px;
     text-align: left;
-    font-size: 11px;
+    font-size: 13px;
     cursor: pointer;
     flex-shrink: 0;
 }
@@ -367,7 +367,7 @@
 .review-document-tabs small {
     display: block;
     color: var(--usk-night-muted, var(--usk-day-muted, #9aa58d));
-    font-size: 9px;
+    font-size: 11.5px;
     margin-top: 6px;
 }
 .review-document-tabs svg {
@@ -391,7 +391,7 @@
     flex-wrap: wrap;
 }
 .review-document-toolbar strong {
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 500;
     overflow-wrap: anywhere;
 }
@@ -404,7 +404,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-mint, var(--usk-day-green, #7d915f));
 }
 .review-document-view > img {
@@ -423,7 +423,7 @@
     background: var(--usk-night-surface, #fff);
 }
 .review-file-help {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-muted, var(--usk-day-muted, #99a38c));
     margin-top: 12px;
     line-height: 1.6;
@@ -444,12 +444,12 @@
     min-width: 0;
 }
 .review-history strong {
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 500;
 }
 .review-history small {
     display: block;
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-muted, var(--usk-day-muted, #98a38b));
     margin-top: 5px;
 }
@@ -507,7 +507,7 @@
 }
 .review-reason-field label span {
     color: var(--usk-night-gold, #9a8460);
-    font-size: 10px;
+    font-size: 12px;
 }
 .review-reason-field textarea {
     width: 100%;
@@ -523,7 +523,7 @@
 .review-reason-field small {
     display: block;
     color: var(--usk-night-mint, #8b9b78);
-    font-size: 10px;
+    font-size: 12px;
     margin-top: 9px;
 }
 .review-attestation {
@@ -535,7 +535,7 @@
     background: var(--usk-night-raised, #f0f4e7);
     border-radius: 7px;
     color: var(--usk-night-mint, #738b5b);
-    font-size: 11px;
+    font-size: 13px;
     line-height: 1.8;
 }
 .review-attestation input {
@@ -618,7 +618,7 @@
         height: 32px;
     }
     .review-stats small {
-        font-size: 9px;
+        font-size: 11.5px;
     }
     .review-information {
         grid-template-columns: 1fr;
@@ -689,7 +689,7 @@
 .review-start-analysis small {
     color: var(--usk-night-mint, #819671);
     line-height: 1.8;
-    font-size: 11px;
+    font-size: 13px;
 }
 .review-proof-summary {
     display: grid;
@@ -705,7 +705,7 @@
     color: var(--usk-night-mint, var(--usk-day-green, #709258));
 }
 .review-proof-summary > span {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-muted, var(--usk-day-muted, #94a77e));
 }
 .review-proof-decision {
@@ -723,7 +723,7 @@
     margin-bottom: 23px;
 }
 .review-proof-decision header div > span {
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 0.13em;
     color: var(--usk-night-gold, var(--usk-day-gold, #ac975f));
 }
@@ -742,7 +742,7 @@
     border-radius: 5px;
     background: var(--usk-night-raised, #f0f4e7);
     color: var(--usk-night-muted, var(--usk-day-green, #93a77f));
-    font-size: 10px;
+    font-size: 12px;
 }
 .review-proof-status.is-accepted {
     color: var(--usk-night-mint, #6e9252);
@@ -789,7 +789,7 @@
     border: 1px solid var(--usk-night-border, #dce5d1);
     border-radius: 6px;
     color: var(--usk-night-mint, var(--usk-day-green, #8ca674));
-    font-size: 11px;
+    font-size: 13px;
 }
 .review-verdict-options input:checked + span {
     border-color: var(--usk-night-border, #a7be91);
@@ -803,7 +803,7 @@
 .review-proof-label {
     display: block;
     color: var(--usk-night-mint, var(--usk-day-green, #819c68));
-    font-size: 11px;
+    font-size: 13px;
     margin-bottom: 10px;
 }
 .review-reason-choices {
@@ -839,7 +839,7 @@
 }
 .review-proof-decision small {
     display: block;
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.8;
     color: var(--usk-night-muted, var(--usk-day-muted, #9eaf8b));
     margin: 10px 0 18px;
@@ -869,7 +869,7 @@
     gap: 15px;
 }
 .review-student-feedback header span {
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 0.13em;
     color: var(--usk-night-gold, #ab965f);
 }
@@ -905,7 +905,7 @@
 }
 .review-student-document > div > span {
     margin-left: auto;
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-gold, #af9a5f);
 }
 .review-student-document > p {
@@ -927,7 +927,7 @@
     color: var(--usk-night-mint, #7f9b67);
 }
 .review-replacement-form small {
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.8;
     color: var(--usk-night-muted, #a0b18c);
 }
@@ -996,7 +996,7 @@
     border-radius: 4px;
     background: var(--usk-night-warm, #f5e8c4);
     color: var(--usk-night-danger, #89692c);
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 600;
     margin-top: 7px;
     line-height: 1.5;
@@ -1057,7 +1057,7 @@
 .review-document-tabs .review-proof-status {
     display: table;
     margin: 9px 0 0;
-    font-size: 9px;
+    font-size: 11.5px;
     padding: 4px 7px;
     letter-spacing: 0;
 }

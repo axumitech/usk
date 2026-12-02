@@ -133,8 +133,7 @@
     flex-wrap: wrap;
     gap: 8px;
     color: var(--usk-night-white, #d2e3db);
-    font:
-        650 10px/1.4 ui-monospace,
+    font: 650 12px/1.4 ui-monospace,
         monospace;
     letter-spacing: 0.075em;
 }

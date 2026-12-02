@@ -54,7 +54,7 @@
 
 .materials-counters dt {
     grid-area: label;
-    font-size: clamp(0.68rem, 3vw, 0.84rem);
+    font-size: clamp(0.75rem, 3vw, 0.84rem);
     line-height: 1.15;
     overflow-wrap: anywhere;
 }
@@ -136,7 +136,7 @@
     align-items: start;
     gap: 0.55rem;
     min-width: 0;
-    padding: clamp(0.65rem, 2.65vw, 0.95rem);
+    padding: clamp(0.75rem, 2.65vw, 0.95rem);
     border-radius: inherit;
     color: var(--material-ink);
 }
@@ -166,7 +166,7 @@
 }
 
 .material-file-icon > span {
-    font-size: 0.56rem;
+    font-size: 0.75rem;
     line-height: 1.05;
     font-weight: 850;
     overflow-wrap: anywhere;
@@ -207,7 +207,7 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 0.24rem;
-    font-size: clamp(0.69rem, 3vw, 0.8rem);
+    font-size: clamp(0.75rem, 3vw, 0.8rem);
 }
 
 .materials-list-course {
@@ -235,7 +235,7 @@
     border-radius: 0.4rem;
     background: var(--material-tint);
     color: var(--material-accent);
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-weight: 750;
 }
 
@@ -249,7 +249,7 @@
     justify-content: flex-end;
     flex-wrap: wrap;
     gap: 0.35rem;
-    padding: 0.3rem clamp(0.65rem, 2.65vw, 0.95rem);
+    padding: 0.3rem clamp(0.75rem, 2.65vw, 0.95rem);
     border-top: 1px solid var(--material-line);
 }
 
@@ -311,7 +311,7 @@
 .material-description,
 .material-preview {
     min-width: 0;
-    padding: clamp(0.65rem, 3.4vw, 1.1rem);
+    padding: clamp(0.75rem, 3.4vw, 1.1rem);
     border: 1px solid var(--material-line);
     border-radius: 0.92rem;
     background: var(--material-card);

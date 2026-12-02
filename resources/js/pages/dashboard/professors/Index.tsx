@@ -1,11 +1,13 @@
 import Pagination from '@/components/admin/Pagination';
+import { Button } from '@/components/design/Button';
+import StatusBadge from '@/components/design/StatusBadge';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import AssignmentForm from '@/components/teaching/AssignmentForm';
 import ProfessorAvatar from '@/components/teaching/ProfessorAvatar';
 import ProfessorForm from '@/components/teaching/ProfessorForm';
 import { professorName, type Professor, type TeachingCourse, type Year } from '@/components/teaching/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ArrowUpRight, BookOpen, Mail, Pencil, Phone, Plus, Search, Users } from 'lucide-react';
+import { BookOpen, Mail, Pencil, Phone, Plus, Search, Users } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import '../../../../css/dashboard/professor-portraits.css';
 import '../../../../css/dashboard/teaching.css';
@@ -91,60 +93,80 @@ export default function ProfessorsIndex() {
                     </button>
                 </form>
                 {props.professors.data.length ? (
-                    <div className="teaching-professor-grid" data-dashboard-panel="q status page">
-                        {props.professors.data.map((professor) => (
-                            <article className="teaching-professor-card" key={professor.id}>
-                                <header className="professor-card-identity">
-                                    <ProfessorAvatar name={professorName(professor)} photoUrl={professor.photo_url} />
-                                    <h2>{professorName(professor)}</h2>
-                                    {professor.speciality && <p>{professor.speciality}</p>}
-                                    <span className={`teaching-status ${professor.is_active ? '' : 'is-inactive'}`}>
-                                        {professor.is_active ? 'Actif' : 'Inactif'}
-                                    </span>
-                                </header>
-                                <div className="professor-card-contact">
-                                    {professor.email && (
-                                        <a href={`mailto:${professor.email}`}>
-                                            <Mail size={15} aria-hidden="true" /> <span>{professor.email}</span>
-                                        </a>
-                                    )}
-                                    {professor.phone && (
-                                        <a href={`tel:${professor.phone}`}>
-                                            <Phone size={15} aria-hidden="true" /> <span>{professor.phone}</span>
-                                        </a>
-                                    )}
-                                    <p>
-                                        <BookOpen size={15} aria-hidden="true" /> {professor.offerings_count ?? 0}{' '}
-                                        {(professor.offerings_count ?? 0) > 1 ? 'affectations' : 'affectation'}
-                                    </p>
-                                </div>
-                                <Link
-                                    className="professor-card-link"
-                                    href={route('dashboard.admin.professors.show', professor.id)}
-                                    aria-label={`Voir le profil de ${professorName(professor)}`}
-                                >
-                                    Voir le profil <ArrowUpRight size={16} aria-hidden="true" />
-                                </Link>
-                                <footer>
-                                    {props.canManageProfiles && (
-                                        <button
-                                            className="admin-secondary"
-                                            onClick={() => {
-                                                setEditing(professor);
-                                                setFormOpen(true);
-                                            }}
-                                        >
-                                            <Pencil size={15} /> Modifier
-                                        </button>
-                                    )}
-                                    {props.canAssign && professor.is_active && (
-                                        <button className="admin-secondary" onClick={() => setAssigning(professor)}>
-                                            <Plus size={15} /> Affecter un cours
-                                        </button>
-                                    )}
-                                </footer>
-                            </article>
-                        ))}
+                    <div className="ds-table-wrap professor-table" data-dashboard-panel="q status page">
+                        <table className="ds-table">
+                            <caption className="ds-visually-hidden">Enseignants ({props.professors.data.length} sur cette page)</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Enseignant</th>
+                                    <th scope="col" className="professor-col-contact">
+                                        Contact
+                                    </th>
+                                    <th scope="col" className="ds-num">
+                                        Affectations
+                                    </th>
+                                    <th scope="col">État</th>
+                                    <th scope="col">
+                                        <span className="ds-visually-hidden">Actions</span>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {props.professors.data.map((professor) => (
+                                    <tr key={professor.id}>
+                                        <td>
+                                            <div className="professor-identity">
+                                                <ProfessorAvatar name={professorName(professor)} photoUrl={professor.photo_url} />
+                                                <div>
+                                                    <Link className="professor-name" href={route('dashboard.admin.professors.show', professor.id)}>
+                                                        {professorName(professor)}
+                                                    </Link>
+                                                    {professor.speciality && <small>{professor.speciality}</small>}
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td className="professor-col-contact">
+                                            {professor.email && (
+                                                <a className="professor-contact" href={`mailto:${professor.email}`}>
+                                                    <Mail size={14} aria-hidden="true" /> {professor.email}
+                                                </a>
+                                            )}
+                                            {professor.phone && (
+                                                <a className="professor-contact" href={`tel:${professor.phone}`}>
+                                                    <Phone size={14} aria-hidden="true" /> {professor.phone}
+                                                </a>
+                                            )}
+                                        </td>
+                                        <td className="ds-num">{professor.offerings_count ?? 0}</td>
+                                        <td>
+                                            <StatusBadge status={professor.is_active ? 'active' : 'inactive'} />
+                                        </td>
+                                        <td>
+                                            <div className="professor-actions">
+                                                {props.canAssign && professor.is_active && (
+                                                    <Button size="sm" onClick={() => setAssigning(professor)}>
+                                                        <Plus aria-hidden="true" /> Affecter un cours
+                                                    </Button>
+                                                )}
+                                                {props.canManageProfiles && (
+                                                    <Button
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        aria-label={`Modifier ${professorName(professor)}`}
+                                                        onClick={() => {
+                                                            setEditing(professor);
+                                                            setFormOpen(true);
+                                                        }}
+                                                    >
+                                                        <Pencil aria-hidden="true" /> Modifier
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
                     </div>
                 ) : (
                     <div className="teaching-empty" data-dashboard-panel="q status page">

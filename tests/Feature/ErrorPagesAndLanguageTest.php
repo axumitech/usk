@@ -47,6 +47,14 @@ final class ErrorPagesAndLanguageTest extends TestCase
         $this->get('/adresse-inconnue')->assertNotFound()->assertSee('Accueil')->assertDontSee('Retour à mon espace');
     }
 
+    public function test_an_unknown_space_address_never_asks_a_signed_in_person_to_sign_in(): void
+    {
+        // The router answers before the session starts, so the way back opens the space itself.
+        $this->actingAs(User::factory()->create())->get('/app/dashboard/adresse-inconnue-ordre-02')->assertNotFound()
+            ->assertDontSee('Se connecter')->assertSee('href="/app/dashboard"', false)->assertSee('/assets/usk/logo.png', false);
+        $this->get('/app/adresse-inconnue')->assertNotFound()->assertDontSee('Se connecter');
+    }
+
     public function test_only_messages_written_by_the_application_are_shown(): void
     {
         Route::middleware('web')->get('/app/motif', fn () => abort(403, 'La consultation des cours est ouverte après confirmation.'));

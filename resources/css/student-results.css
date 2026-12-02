@@ -68,7 +68,7 @@
     gap: 0.65rem;
     min-width: 0;
     min-height: 3.5rem;
-    padding: clamp(0.65rem, 2vw, 1rem);
+    padding: clamp(0.75rem, 2vw, 1rem);
     border: 1px solid var(--results-border);
     border-radius: 0.9rem;
     background: var(--results-surface);
@@ -106,7 +106,7 @@
 .student-results-semesters small {
     margin-top: 0.22rem;
     color: var(--results-muted);
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
     line-height: 1.3;
 }
 
@@ -348,7 +348,7 @@
 
 .student-results-sheet-identity dt {
     color: var(--results-muted);
-    font-size: 0.73rem;
+    font-size: 0.8125rem;
 }
 
 .student-results-sheet-identity dd {
@@ -588,7 +588,7 @@
     gap: 0.2rem 0.4rem;
     margin-top: 0.15rem;
     color: var(--results-muted);
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
     font-weight: 600;
 }
 
@@ -614,7 +614,7 @@
     display: block;
     margin-top: 0.15rem;
     color: var(--results-muted);
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
     font-weight: 500;
 }
 
@@ -761,7 +761,7 @@
 
     .student-results-grade-table .student-results-decision {
         padding: 0.15rem 0.25rem;
-        font-size: 0.68rem;
+        font-size: 0.75rem;
     }
 }
 

@@ -19,7 +19,7 @@
 }
 .student-page-heading > div > span,
 .student-eyebrow {
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 1.7px;
     color: var(--usk-night-muted, var(--usk-day-muted, #8b9268));
     font-weight: 600;
@@ -122,7 +122,7 @@
     line-height: 1.3;
 }
 .student-stats span {
-    font-size: 11px;
+    font-size: 13px;
     color: var(--student-muted);
 }
 .student-filters {
@@ -138,7 +138,7 @@
 }
 .student-filters label {
     display: block;
-    font-size: 11px;
+    font-size: 13px;
     color: var(--usk-night-mint, var(--usk-day-green, #738268));
     margin-bottom: 9px;
 }
@@ -180,7 +180,7 @@
     font-weight: 500;
 }
 .student-results > span {
-    font-size: 11px;
+    font-size: 13px;
     color: var(--student-muted);
 }
 .student-card-grid {
@@ -213,7 +213,7 @@
     margin-bottom: 27px;
 }
 .student-reference {
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 600;
     letter-spacing: 0.7px;
     color: var(--usk-night-mint, var(--usk-day-muted, #778367));
@@ -224,7 +224,7 @@
     gap: 6px;
     padding: 6px 10px;
     line-height: 1.4;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 600;
     border-radius: 5px;
     background: var(--usk-night-raised, #f0f2eb);
@@ -266,7 +266,7 @@
     min-width: 0;
 }
 .student-card-program p {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--student-muted);
     margin: 0 0 5px;
     overflow-wrap: anywhere;
@@ -288,11 +288,11 @@
     gap: 14px;
 }
 .student-card-facts dt {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--student-muted);
 }
 .student-card-facts dd {
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 500;
     text-align: right;
     margin: 0;
@@ -304,7 +304,7 @@
     background: var(--usk-night-surface, #f7f8f2);
     padding: 12px;
     border-radius: 6px;
-    font-size: 11px;
+    font-size: 13px;
     color: var(--usk-night-mint, var(--usk-day-green, #78886b));
 }
 .student-card-documents strong {
@@ -397,7 +397,7 @@
     align-items: center;
 }
 .student-matricule {
-    font-size: 11px;
+    font-size: 13px;
     color: var(--usk-night-mint, #6b7e5a);
 }
 .student-detail-layout {
@@ -437,7 +437,7 @@
 }
 .student-progress header > p {
     color: var(--student-muted);
-    font-size: 11px;
+    font-size: 13px;
     margin: 6px 0 24px;
 }
 .student-progress ol {
@@ -462,7 +462,7 @@
     color: inherit;
 }
 .student-progress li > span {
-    font-size: 11px;
+    font-size: 13px;
     height: 23px;
     display: flex;
     align-items: center;
@@ -475,7 +475,7 @@
 }
 .student-progress small {
     display: block;
-    font-size: 10px;
+    font-size: 12px;
     margin-top: 5px;
     line-height: 1.5;
 }
@@ -529,7 +529,7 @@
     margin: 22px 0 0;
 }
 .student-information-grid dt {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-mint, #8a977d);
     margin-bottom: 7px;
 }
@@ -575,7 +575,7 @@
     line-height: 1.7;
 }
 .student-document header p {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-mint, #8a977d);
     line-height: 1.8;
     margin: 5px 0 0;
@@ -589,7 +589,7 @@
 }
 .student-document-comment strong,
 .student-decision-note strong {
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 600;
 }
 .student-document-comment p,
@@ -608,7 +608,7 @@
     margin-top: 17px;
 }
 .student-document-actions small {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-mint, #879878);
 }
 .student-enrollments .review-replacement-form {
@@ -624,17 +624,17 @@
 }
 .student-enrollments .review-replacement-form input {
     max-width: 100%;
-    font-size: 11px;
+    font-size: 13px;
 }
 .student-enrollments .review-replacement-form small {
     display: block;
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.8;
     color: var(--usk-night-mint, #859276);
     margin: 12px 0;
 }
 .student-enrollments .review-replacement-form .admin-primary {
-    font-size: 11px;
+    font-size: 13px;
 }
 .student-empty-compact {
     padding: 30px 16px;
@@ -682,7 +682,7 @@
     margin-bottom: 6px;
 }
 .student-timeline small {
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.7;
     color: var(--usk-night-muted, #929d86);
 }
@@ -724,7 +724,7 @@
     margin-top: 20px;
 }
 .student-payment > p {
-    font-size: 11px;
+    font-size: 13px;
     margin-bottom: 0;
 }
 .student-help {
@@ -738,7 +738,7 @@
     margin-top: 3px;
 }
 .student-help p {
-    font-size: 11px;
+    font-size: 13px;
     line-height: 1.9;
     margin: 0;
 }
@@ -842,7 +842,7 @@
         padding: 0 10px;
     }
     .student-tabs > button {
-        font-size: 11px;
+        font-size: 13px;
         padding: 18px 10px;
         gap: 6px;
     }
@@ -935,4 +935,64 @@
 .student-document.is-replacement-pending .student-badge {
     background: var(--usk-night-raised, #e7eff9);
     color: var(--usk-night-info, #577c9f);
+}
+
+/* ORDRE 02 — progression lisible d'une candidature. */
+.application-progress {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin: 4px 0 14px;
+    padding: 0;
+    list-style: none;
+}
+.application-progress li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--ds-muted, #4f5f4a);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+.application-progress li > span[aria-hidden] {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--ds-border, #dde3d6);
+}
+.application-progress li[data-state='done'] > span[aria-hidden] {
+    background: var(--ds-success, #22603f);
+}
+.application-progress li[data-state='current'] {
+    color: var(--ds-text, #16352c);
+}
+.application-progress li[data-state='current'] > span[aria-hidden] {
+    background: linear-gradient(90deg, var(--ds-brand, #073e32) 50%, var(--ds-border, #dde3d6) 50%);
+}
+.application-progress li[data-state='attention'] {
+    color: var(--ds-danger, #9b2c22);
+}
+.application-progress li[data-state='attention'] > span[aria-hidden] {
+    background: var(--ds-danger, #9b2c22);
+}
+.application-missing {
+    display: flex;
+    gap: 10px;
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border: 1px solid color-mix(in srgb, var(--ds-warning, #7a5410) 30%, transparent);
+    border-left-width: 4px;
+    border-radius: var(--ds-radius, 8px);
+    background: var(--ds-warning-soft, #fbf0d8);
+    color: var(--ds-text, #16352c);
+    font-size: 14px;
+}
+.application-missing svg {
+    flex-shrink: 0;
+    color: var(--ds-warning, #7a5410);
+}
+.application-missing ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    list-style: disc;
 }

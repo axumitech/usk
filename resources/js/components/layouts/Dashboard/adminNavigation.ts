@@ -53,7 +53,7 @@ export const adminNavigation: AdminGroup[] = [
     {
         id: 'preparation',
         title: 'Préparation académique',
-        shortLabel: 'Préparation',
+        shortLabel: 'Année',
         icon: CalendarDays,
         items: [
             ['Années académiques', destination('academic-years', access, publish)],
@@ -111,7 +111,7 @@ export const adminNavigation: AdminGroup[] = [
     {
         id: 'evaluations',
         title: 'Évaluations et résultats',
-        shortLabel: 'Évaluations',
+        shortLabel: 'Résultats',
         icon: NotebookPen,
         items: [
             ['Évaluations, devoirs et corrections', destination('assessments', publish)],
@@ -146,7 +146,7 @@ export const adminNavigation: AdminGroup[] = [
     {
         id: 'communication',
         title: 'Communication',
-        shortLabel: 'Communication',
+        shortLabel: 'Annonces',
         icon: Megaphone,
         items: [
             ['Annonces et publications', destination('student-academic?tab=teaching', publish)],

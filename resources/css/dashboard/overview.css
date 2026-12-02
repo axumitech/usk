@@ -309,7 +309,7 @@
 }
 .admin-overview-activity time {
     color: var(--admin-overview-muted);
-    font-size: 0.73rem;
+    font-size: 0.8125rem;
     text-align: right;
 }
 .admin-overview-shortcuts {

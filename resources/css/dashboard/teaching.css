@@ -192,7 +192,7 @@
         gap: 5px;
     }
     .teaching-stats span {
-        font-size: 11px;
+        font-size: 13px;
         text-align: center;
     }
     .teaching-profile,
@@ -250,4 +250,56 @@
 .professor-directory .teaching-professor-card :is(footer, a[href^='mailto:']) {
     position: relative;
     z-index: 1;
+}
+
+/* ORDRE 02 — liste compacte des enseignants. */
+.professor-table .professor-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 200px;
+}
+.professor-table .professor-identity > :first-child {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    font-size: 14px;
+}
+.professor-table .professor-identity small {
+    display: block;
+    color: var(--ds-muted);
+    font-size: 13px;
+}
+.professor-table .professor-name {
+    color: var(--ds-text);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--ds-text) 30%, transparent);
+    text-underline-offset: 3px;
+}
+.professor-table .professor-name:hover {
+    text-decoration-color: currentColor;
+}
+.professor-table .professor-contact {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ds-muted);
+    font-size: 13.5px;
+    overflow-wrap: anywhere;
+}
+.professor-table .professor-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+@media (max-width: 760px) {
+    .professor-table .professor-col-contact {
+        display: none;
+    }
+    .professor-table .professor-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
 }

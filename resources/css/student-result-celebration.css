@@ -55,7 +55,7 @@
 }
 
 .result-celebration-stage::after {
-    inset: clamp(0.35rem, 1.45vw, 1.2rem);
+    inset: clamp(0.75rem, 1.45vw, 1.2rem);
     border: 1px solid #eacd872e;
     background:
         linear-gradient(#f5d583b3, #f5d583b3) left top / 2rem 1px no-repeat,
@@ -79,14 +79,14 @@
     justify-content: space-between;
     gap: 0.75rem;
     margin: 0 auto;
-    padding: clamp(0.65rem, 2.5vw, 1.8rem) clamp(0.15rem, 2vw, 1.8rem);
+    padding: clamp(0.75rem, 2.5vw, 1.8rem) clamp(0.75rem, 2vw, 1.8rem);
 }
 
 .result-celebration-brand {
     display: flex;
     min-width: 0;
     align-items: center;
-    gap: clamp(0.45rem, 1.25vw, 0.8rem);
+    gap: clamp(0.75rem, 1.25vw, 0.8rem);
     text-align: start;
 }
 
@@ -106,7 +106,7 @@
 
 .result-celebration-brand strong {
     color: #fff8e8;
-    font-size: clamp(0.71rem, 2.35vw, 1rem);
+    font-size: clamp(0.75rem, 2.35vw, 1rem);
     font-weight: 700;
     line-height: 1.28;
 }
@@ -114,7 +114,7 @@
 .result-celebration-brand span {
     margin-top: 0.18rem;
     color: #ecdab0;
-    font-size: clamp(0.65rem, 2vw, 0.83rem);
+    font-size: clamp(0.75rem, 2vw, 0.83rem);
     line-height: 1.32;
 }
 
@@ -268,7 +268,7 @@
 .result-celebration-copy {
     width: min(100%, 52rem);
     margin-inline: auto;
-    padding: clamp(0.95rem, 3vw, 1.65rem) clamp(0.55rem, 3vw, 1.75rem);
+    padding: clamp(0.95rem, 3vw, 1.65rem) clamp(0.75rem, 3vw, 1.75rem);
     border: 1px solid #d9b9755e;
     border-radius: 1rem;
     background: radial-gradient(ellipse at 50% 0%, #243b2b, #0b211a 78%);
@@ -282,7 +282,7 @@
 .student-result-celebration .result-celebration-title,
 .usk-dashboard .student-portal .student-result-celebration .result-celebration-title {
     display: grid;
-    gap: clamp(0.1rem, 0.65vw, 0.4rem);
+    gap: clamp(0.75rem, 0.65vw, 0.4rem);
     margin: 0;
     color: #fff1ce;
     font-family: 'Libre Caslon Display', Georgia, serif;
@@ -305,7 +305,7 @@
 }
 
 .student-result-celebration .result-celebration-message {
-    margin: clamp(0.65rem, 2vh, 1.1rem) 0 0;
+    margin: clamp(0.75rem, 2vh, 1.1rem) 0 0;
     color: #fff5da;
     font-size: clamp(1rem, 2.65vw, 1.4rem);
     font-weight: 700;
@@ -319,7 +319,7 @@
     gap: 0.7rem;
     margin: 0.48rem 0 0;
     color: #e9d19a;
-    font-size: clamp(0.74rem, 1.8vw, 0.91rem);
+    font-size: clamp(0.75rem, 1.8vw, 0.91rem);
     font-weight: 700;
     letter-spacing: 0.12em;
 }
@@ -523,4 +523,9 @@
         transform: rotate(-280deg) scaleX(1.32);
         opacity: 0.35;
     }
+}
+
+/* ORDRE 02 — sobriété : la publication des résultats ne déclenche pas de confettis. */
+.result-celebration-confetti {
+    display: none;
 }

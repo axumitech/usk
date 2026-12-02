@@ -33,7 +33,7 @@
     align-items: center;
     gap: 0.45rem;
     color: var(--sf-accent);
-    font-size: 0.73rem;
+    font-size: 0.8125rem;
     font-weight: 800;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -314,7 +314,7 @@
 
 .sf-progress-totals dt {
     color: var(--sf-muted);
-    font-size: 0.74rem;
+    font-size: 0.8125rem;
 }
 
 .sf-progress-totals dd {
@@ -361,7 +361,7 @@
     border-radius: 0.42rem;
     background: var(--usk-night-raised, #edf3ee);
     color: var(--sf-muted);
-    font-size: 0.69rem;
+    font-size: 0.75rem;
     font-weight: 770;
     line-height: 1.35;
 }
@@ -469,7 +469,7 @@
 
 .sf-actions a small {
     color: var(--sf-muted);
-    font-size: 0.71rem;
+    font-size: 0.75rem;
 }
 
 .sf-actions a > svg {
@@ -556,7 +556,7 @@
 
 .sf-line small {
     color: var(--sf-muted);
-    font-size: 0.73rem;
+    font-size: 0.8125rem;
     line-height: 1.35;
 }
 
@@ -641,7 +641,7 @@
 .sf-installment-header p,
 .sf-installment-amounts dt {
     color: var(--sf-muted);
-    font-size: 0.73rem;
+    font-size: 0.8125rem;
 }
 
 .sf-installment-header time {
@@ -748,7 +748,7 @@
 
 .sf-annual-kind-totals dt {
     color: var(--sf-muted);
-    font-size: 0.74rem;
+    font-size: 0.8125rem;
 }
 
 .sf-annual-kind-totals dd {

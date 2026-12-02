@@ -193,7 +193,7 @@
 .assessment-summary-rail small {
     margin-inline-start: 7px;
     color: var(--assessment-muted);
-    font-size: 0.73rem;
+    font-size: 0.8125rem;
 }
 
 .assessments-grid {
@@ -314,7 +314,7 @@
 .assessment-status-nav a span {
     min-width: 1.1rem;
     text-align: center;
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
     font-variant-numeric: tabular-nums;
 }
 
@@ -613,5 +613,39 @@
         transition:
             background-color 150ms ease,
             border-color 150ms ease;
+    }
+}
+
+/* ORDRE 02 — saisie des notes : champ aligné, bornes, état des modifications. */
+.correction-form .correction-score {
+    max-width: 140px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    font-size: 16px;
+}
+.correction-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+.correction-dirty,
+.correction-saved {
+    font-size: 14px;
+    font-weight: 600;
+}
+.correction-dirty {
+    color: var(--ds-warning, #7a5410);
+}
+.correction-saved {
+    color: var(--ds-success, #22603f);
+}
+
+/* ORDRE 02 — the teacher tools (theme, notifications, profile) float top-right on desktop:
+   keep the detail actions clear of them. */
+@media (min-width: 1024px) {
+    .assessment-detail-nav {
+        padding-right: 11rem;
     }
 }

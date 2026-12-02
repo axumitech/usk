@@ -123,7 +123,7 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     min-height: 3rem;
-    padding: 0.46rem clamp(0.38rem, 2vw, 0.78rem);
+    padding: 0.46rem clamp(0.75rem, 2vw, 0.78rem);
     background: var(--teacher-soft);
     text-align: start;
 }
@@ -189,7 +189,7 @@
     padding: 0.3rem 0.13rem;
     border-radius: 0.6rem;
     color: var(--teacher-muted);
-    font-size: clamp(0.71rem, 1.5vw, 0.94rem);
+    font-size: clamp(0.75rem, 1.5vw, 0.94rem);
     font-weight: 720;
     line-height: 1.15;
     text-align: center;
@@ -372,7 +372,7 @@
     border-radius: 0.55rem;
     background: var(--teacher-soft);
     color: var(--teacher-green);
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 650;
     line-height: 1.1;
 }
@@ -388,7 +388,7 @@
     border-radius: 0.42rem;
     background: var(--teacher-paper);
     color: var(--teacher-muted);
-    font-size: 0.71rem;
+    font-size: 0.75rem;
     font-weight: 750;
     line-height: 1.25;
     overflow-wrap: anywhere;
@@ -454,14 +454,14 @@ button.teacher-course-entry-action {
     }
 
     .teacher-course-tabs[data-tab-count='6'] a {
-        font-size: 0.73rem;
+        font-size: 0.8125rem;
     }
 
     .teacher-course-tabs a {
         flex-direction: column;
         gap: 0.3rem;
         padding-inline: 0.08rem;
-        font-size: clamp(0.61rem, 2.65vw, 0.72rem);
+        font-size: clamp(0.75rem, 2.65vw, 0.72rem);
         overflow-wrap: normal;
     }
 

@@ -1,8 +1,8 @@
 import Pagination from '@/components/admin/Pagination';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
-import { correctionsRequired, formatDate, nextStep, statusLabels, type StudentEnrollment } from '@/lib/studentEnrollment';
+import { applicationStages, correctionsRequired, formatDate, nextStep, statusLabels, type StudentEnrollment } from '@/lib/studentEnrollment';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowUpRight, CheckCircle2, Clock3, FileCheck2, FilePenLine, FolderOpen, GraduationCap, Plus, Search } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, CircleAlert, Clock3, FileCheck2, FilePenLine, FolderOpen, GraduationCap, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import '../../../../css/student-enrollments.css';
 
@@ -51,61 +51,69 @@ export default function Index({ enrollments, filters, stats, success }: Props) {
                         {success}
                     </p>
                 )}
-                <div className="student-stats">
-                    {[
-                        { label: 'Dossiers', value: stats.total, icon: FolderOpen },
-                        { label: 'Brouillons', value: stats.draft, icon: FilePenLine },
-                        { label: 'En cours', value: stats.in_progress, icon: Clock3 },
-                        { label: 'Admis', value: stats.validated, icon: CheckCircle2 },
-                    ].map((item) => (
-                        <div key={item.label}>
-                            <item.icon size={21} strokeWidth={1.5} />
-                            <div>
-                                <strong>{item.value}</strong>
-                                <span>{item.label}</span>
+                {(stats.total > 1 || filters.q || filters.status) && (
+                    <div className="student-stats">
+                        {[
+                            { label: 'Dossiers', value: stats.total, icon: FolderOpen },
+                            { label: 'Brouillons', value: stats.draft, icon: FilePenLine },
+                            { label: 'En cours', value: stats.in_progress, icon: Clock3 },
+                            { label: 'Admis', value: stats.validated, icon: CheckCircle2 },
+                        ].map((item) => (
+                            <div key={item.label}>
+                                <item.icon size={21} strokeWidth={1.5} />
+                                <div>
+                                    <strong>{item.value}</strong>
+                                    <span>{item.label}</span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+                {(stats.total > 3 || filters.q || filters.status) && (
+                    <form
+                        className="student-filters"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            apply();
+                        }}
+                    >
+                        <div>
+                            <label htmlFor="student-search">Retrouver un dossier</label>
+                            <div className="student-search">
+                                <Search size={17} />
+                                <input
+                                    id="student-search"
+                                    type="search"
+                                    placeholder="Référence, formation, faculté ou année…"
+                                    maxLength={150}
+                                    value={search.q}
+                                    onChange={(event) => setSearch({ ...search, q: event.target.value })}
+                                />
                             </div>
                         </div>
-                    ))}
-                </div>
-                <form
-                    className="student-filters"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        apply();
-                    }}
-                >
-                    <div>
-                        <label htmlFor="student-search">Retrouver un dossier</label>
-                        <div className="student-search">
-                            <Search size={17} />
-                            <input
-                                id="student-search"
-                                type="search"
-                                placeholder="Référence, formation, faculté ou année…"
-                                maxLength={150}
-                                value={search.q}
-                                onChange={(event) => setSearch({ ...search, q: event.target.value })}
-                            />
+                        <div>
+                            <label htmlFor="student-status">Statut du dossier</label>
+                            <select
+                                id="student-status"
+                                value={search.status}
+                                onChange={(event) => setSearch({ ...search, status: event.target.value })}
+                            >
+                                <option value="">Tous les statuts</option>
+                                {Object.entries(statusLabels).map(([value, label]) => (
+                                    <option key={value} value={value}>
+                                        {label}
+                                    </option>
+                                ))}
+                            </select>
                         </div>
-                    </div>
-                    <div>
-                        <label htmlFor="student-status">Statut du dossier</label>
-                        <select id="student-status" value={search.status} onChange={(event) => setSearch({ ...search, status: event.target.value })}>
-                            <option value="">Tous les statuts</option>
-                            {Object.entries(statusLabels).map(([value, label]) => (
-                                <option key={value} value={value}>
-                                    {label}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                    <button className="student-primary" disabled={loading}>
-                        {loading ? 'Recherche…' : 'Rechercher'}
-                    </button>
-                    <button type="button" className="student-text-button" disabled={loading} onClick={() => apply(true)}>
-                        Réinitialiser
-                    </button>
-                </form>
+                        <button className="student-primary" disabled={loading}>
+                            {loading ? 'Recherche…' : 'Rechercher'}
+                        </button>
+                        <button type="button" className="student-text-button" disabled={loading} onClick={() => apply(true)}>
+                            Réinitialiser
+                        </button>
+                    </form>
+                )}
                 <div className="student-results">
                     <h2>Vos dossiers de candidature</h2>
                     <span>
@@ -145,6 +153,38 @@ export default function Index({ enrollments, filters, stats, success }: Props) {
                                             <dd>{formatDate(entry.created_at)}</dd>
                                         </div>
                                     </dl>
+                                    <ol className="application-progress" aria-label={`Avancement du dossier ${entry.reference}`}>
+                                        {applicationStages(entry).map((stage) => (
+                                            <li
+                                                key={stage.key}
+                                                data-state={stage.state}
+                                                aria-current={stage.state === 'current' || stage.state === 'attention' ? 'step' : undefined}
+                                            >
+                                                <span aria-hidden="true" />
+                                                {stage.label}
+                                                <span className="sr-only">
+                                                    {stage.state === 'done'
+                                                        ? ' (terminé)'
+                                                        : stage.state === 'todo'
+                                                          ? ' (à venir)'
+                                                          : ' (étape actuelle)'}
+                                                </span>
+                                            </li>
+                                        ))}
+                                    </ol>
+                                    {entry.status === 'draft' && (entry.missing_documents?.length ?? 0) > 0 && (
+                                        <div className="application-missing" role="note">
+                                            <CircleAlert size={18} aria-hidden="true" />
+                                            <div>
+                                                <strong>Pièces manquantes</strong>
+                                                <ul>
+                                                    {entry.missing_documents!.map((name) => (
+                                                        <li key={name}>{name}</li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    )}
                                     <div className="student-card-documents">
                                         <FileCheck2 size={18} />
                                         <span>Pièces acceptées</span>

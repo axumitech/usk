@@ -189,3 +189,90 @@
 .account-filter :is(input, select) {
     min-height: 2.6rem;
 }
+
+/* ORDRE 02 — liste lisible : identité, fonctions, état. */
+.accounts-workspace .account-filter {
+    margin-bottom: 16px;
+}
+.accounts-workspace .account-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) auto 18px;
+    align-items: center;
+    gap: 8px 16px;
+}
+.account-row-identity,
+.account-row-functions {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+.account-row-identity small {
+    color: var(--ds-muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+.account-row-functions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+}
+.account-row-functions > small {
+    flex-basis: 100%;
+    color: var(--ds-muted);
+    font-size: 13px;
+}
+.account-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 2px 8px;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-raised);
+    color: var(--ds-text);
+    font-size: 13px;
+    font-weight: 500;
+}
+.account-chip--empty {
+    color: var(--ds-muted);
+    font-style: italic;
+}
+@media (max-width: 720px) {
+    .accounts-workspace .account-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .accounts-workspace .account-row > svg {
+        display: none;
+    }
+    .account-row-functions {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+}
+
+/* Suivi pédagogique */
+.interventions-table td small {
+    display: block;
+    margin-top: 2px;
+    color: var(--ds-muted);
+    font-size: 13px;
+}
+.interventions-table td:first-child,
+.interventions-table th:first-child {
+    width: 44px;
+}
+.interventions-actions {
+    margin: 16px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--ds-border);
+}
+.interventions-actions > .ds-field {
+    flex: 1 1 240px;
+}
+.ds-section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}

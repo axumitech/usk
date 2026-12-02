@@ -9,7 +9,7 @@
     --school-queue-warm: var(--usk-night-warm, #f7efdd);
     --school-queue-gold: var(--usk-night-gold, #785720);
     display: grid;
-    gap: clamp(0.65rem, 2vw, 1rem);
+    gap: clamp(0.75rem, 2vw, 1rem);
     min-width: 0;
     color: var(--school-queue-text);
 }
@@ -26,8 +26,8 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: clamp(0.5rem, 2vw, 0.85rem);
-    padding: clamp(0.72rem, 2.8vw, 1.15rem);
+    gap: clamp(0.75rem, 2vw, 0.85rem);
+    padding: clamp(0.75rem, 2.8vw, 1.15rem);
     background: var(--school-queue-raised);
 }
 
@@ -66,7 +66,7 @@
     flex-wrap: wrap;
     align-items: end;
     gap: 0.7rem;
-    padding: clamp(0.72rem, 2.8vw, 1.15rem);
+    padding: clamp(0.75rem, 2.8vw, 1.15rem);
 }
 
 .school-request-filters label {
@@ -124,7 +124,7 @@
         'icon copy status'
         'icon copy action';
     align-items: start;
-    column-gap: clamp(0.55rem, 2vw, 1rem);
+    column-gap: clamp(0.75rem, 2vw, 1rem);
     row-gap: 0.45rem;
     min-width: 0;
     padding: clamp(0.7rem, 2.8vw, 1.12rem);
@@ -224,7 +224,7 @@
     border-radius: 0.4rem;
     background: var(--school-queue-warm);
     color: var(--school-queue-gold);
-    font-size: 0.73rem;
+    font-size: 0.8125rem;
     font-weight: 760;
     line-height: 1.2;
     text-align: center;

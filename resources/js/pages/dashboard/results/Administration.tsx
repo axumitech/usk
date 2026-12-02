@@ -463,6 +463,12 @@ export default function Administration(props: Props) {
     const scope = { year: filters.year, version: filters.version, rule: filters.rule, state: filters.state };
     const canViewMinutes = run && (permissions.publish || (permissions.jury && Boolean(run.jury.members[String(actor)])));
     const landing = !run && !rule && !version;
+    // ORDRE 02 — the landing page shows one workspace at a time instead of every operation at once.
+    const [view, setView] = useState<ResultsView>(() => initialView(Boolean(version || rule)));
+    const showView = (next: ResultsView) => {
+        setView(next);
+        if (typeof window !== 'undefined') window.history.replaceState(window.history.state, '', `#${next}`);
+    };
     return (
         <Dashboard hideAppsNavigation>
             <Head title="Résultats et délibérations" />
@@ -529,20 +535,33 @@ export default function Administration(props: Props) {
                                 </div>
                             </li>
                         </ol>
-                        <nav className="jury-shortcuts" aria-label="Rubriques des résultats">
-                            <a href="#deliberations">
-                                Consulter les jurys <ArrowRight aria-hidden="true" />
-                            </a>
-                            <a href="#reglements">
-                                Maquettes et règlements <ArrowRight aria-hidden="true" />
-                            </a>
-                            {props.appeals && (
-                                <a href="#recours">
-                                    Recours <ArrowRight aria-hidden="true" />
-                                </a>
-                            )}
-                        </nav>
                     </section>
+                )}
+                {landing && (
+                    <div className="ds-tabs" role="tablist" aria-label="Rubriques des résultats">
+                        {(
+                            [
+                                ['deliberations', 'Délibérations', props.runs.total],
+                                ['reglements', 'Maquettes et règlements', null],
+                                ...(props.appeals ? [['recours', 'Recours', props.pending_appeals] as const] : []),
+                            ] as const
+                        ).map(([key, label, count]) => (
+                            <button
+                                key={key}
+                                type="button"
+                                role="tab"
+                                id={`results-tab-${key}`}
+                                aria-selected={view === key}
+                                aria-controls={key}
+                                onClick={() => showView(key)}
+                            >
+                                {label}
+                                {count !== null && count !== undefined && (
+                                    <span className={`ds-count${key === 'recours' && Number(count) > 0 ? 'ds-count--alert' : ''}`}>{count}</span>
+                                )}
+                            </button>
+                        ))}
+                    </div>
                 )}
                 {!run && (
                     <form
@@ -569,8 +588,8 @@ export default function Administration(props: Props) {
                         </button>
                     </form>
                 )}
-                {landing && <JuryDirectory {...props} />}
-                {!run && (
+                {landing && view === 'deliberations' && <JuryDirectory {...props} />}
+                {!run && (!landing || view === 'reglements') && (
                     <section className="portal-panel jury-panel" id="reglements">
                         <header>
                             <div>
@@ -709,6 +728,7 @@ export default function Administration(props: Props) {
                                 {states[run.state]}
                             </span>
                         </header>
+                        <RunProgress state={run.state} />
                         <div className="jury-current">
                             <h3>{run.state === 'published' ? 'Résultats publiés' : 'Suivi de la délibération'}</h3>
                             <p>{stageAdvice[run.state]}</p>
@@ -888,7 +908,7 @@ export default function Administration(props: Props) {
                         )}
                     </section>
                 )}
-                {props.appeals && (
+                {props.appeals && (!landing || view === 'recours') && (
                     <section className="portal-panel jury-panel" id="recours">
                         <h2>Recours sur résultats officiels</h2>
                         <p>
@@ -954,5 +974,41 @@ export default function Administration(props: Props) {
                 )}
             </main>
         </Dashboard>
+    );
+}
+
+type ResultsView = 'deliberations' | 'reglements' | 'recours';
+
+function initialView(scoped: boolean): ResultsView {
+    if (typeof window !== 'undefined') {
+        const hash = window.location.hash.slice(1);
+        if (hash === 'reglements' || hash === 'recours' || hash === 'deliberations') return hash;
+    }
+    return scoped ? 'reglements' : 'deliberations';
+}
+
+const runSteps = [
+    ['prepared', 'Préparation'],
+    ['open', 'Délibération'],
+    ['approved', 'Approbation'],
+    ['published', 'Publication'],
+] as const;
+
+/** Étape courante d'une session de jury ; les transitions restent décidées par le serveur. */
+function RunProgress({ state }: { state: string }) {
+    if (state === 'abandoned') return null;
+    const current = runSteps.findIndex(([key]) => key === state);
+    return (
+        <ol className="ds-steps" aria-label="Avancement de la session">
+            {runSteps.map(([key, label], index) => (
+                <li
+                    key={key}
+                    data-state={index < current || (state === 'published' && index === current) ? 'done' : index === current ? 'current' : undefined}
+                    aria-current={index === current ? 'step' : undefined}
+                >
+                    {label}
+                </li>
+            ))}
+        </ol>
     );
 }

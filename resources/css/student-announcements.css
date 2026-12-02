@@ -27,7 +27,7 @@
 
 .announcement-list-body,
 .announcement-detail-body {
-    padding: clamp(0.72rem, 2.8vw, 1.25rem);
+    padding: clamp(0.75rem, 2.8vw, 1.25rem);
 }
 
 .announcement-counters {
@@ -264,8 +264,8 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: start;
-    gap: clamp(0.45rem, 2vw, 0.85rem);
-    padding: clamp(0.53rem, 2.15vw, 0.83rem);
+    gap: clamp(0.75rem, 2vw, 0.85rem);
+    padding: clamp(0.75rem, 2.15vw, 0.83rem);
     border-radius: inherit;
     color: inherit;
 }
@@ -312,7 +312,7 @@
 }
 
 .announcement-thumb-symbol small {
-    font-size: clamp(0.55rem, 2.6vw, 0.69rem);
+    font-size: clamp(0.75rem, 2.6vw, 0.69rem);
     font-weight: 820;
     text-transform: uppercase;
 }
@@ -377,7 +377,7 @@
     border-radius: 0.4rem;
     background: var(--announcement-media-bg, var(--announcement-tint));
     color: var(--announcement-media-ink, var(--announcement-accent));
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 770;
     line-height: 1.2;
 }

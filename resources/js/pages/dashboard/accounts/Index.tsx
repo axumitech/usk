@@ -1,5 +1,8 @@
 import AdminModal from '@/components/admin/AdminModal';
 import Pagination from '@/components/admin/Pagination';
+import { Button } from '@/components/design/Button';
+import EmptyState from '@/components/design/EmptyState';
+import StatusBadge from '@/components/design/StatusBadge';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import { dateTime } from '@/pages/dashboard/teaching/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
@@ -376,15 +379,15 @@ export default function Accounts(props: Props) {
             <Head title="Comptes et fonctions" />
             {creating && <CreateModal props={props} onClose={() => setCreating(false)} />}
             <main className="student-portal academic-administration results-workspace accounts-workspace">
-                <header className="directory-heading">
+                <header className="ds-page-header">
                     <div>
                         <h1>Comptes et fonctions</h1>
                         <p>Ouvrez les comptes du personnel, attribuez leurs fonctions et leurs rattachements.</p>
                     </div>
-                    <div className="directory-heading-actions">
-                        <button type="button" className="admin-primary" onClick={() => setCreating(true)}>
-                            <UserPlus size={17} aria-hidden="true" /> Ouvrir un compte
-                        </button>
+                    <div className="ds-page-header__actions">
+                        <Button variant="primary" onClick={() => setCreating(true)}>
+                            <UserPlus aria-hidden="true" /> Ouvrir un compte
+                        </Button>
                     </div>
                 </header>
                 {page.props.flash?.success && (
@@ -412,12 +415,7 @@ export default function Accounts(props: Props) {
                                 </p>
                             </div>
                             <div>
-                                <span
-                                    className="account-state"
-                                    data-state={selected.active ? (selected.verified ? 'active' : 'pending') : 'inactive'}
-                                >
-                                    {selected.active ? (selected.verified ? 'Actif' : 'Activation attendue') : 'Désactivé'}
-                                </span>
+                                <AccountState account={selected} />
                                 {selected.active && !selected.verified && (
                                     <button
                                         type="button"
@@ -465,19 +463,21 @@ export default function Accounts(props: Props) {
                 ) : (
                     <>
                         <form
-                            className="jury-filter account-filter"
+                            className="ds-card ds-toolbar account-filter"
+                            role="search"
+                            aria-label="Filtrer les comptes"
                             onSubmit={(event) => {
                                 event.preventDefault();
                                 const values = Object.fromEntries([...new FormData(event.currentTarget)].filter(([, value]) => value !== ''));
                                 router.get(index, values as Record<string, string>);
                             }}
                         >
-                            <label>
-                                <span>Rechercher</span>
-                                <input name="q" type="search" defaultValue={filters.q} placeholder="Nom ou adresse e-mail" />
+                            <label className="ds-field">
+                                <span className="ds-label">Rechercher</span>
+                                <input className="ds-input" name="q" type="search" defaultValue={filters.q} placeholder="Nom ou adresse e-mail" />
                             </label>
-                            <label>
-                                <span>Fonction</span>
+                            <label className="ds-field">
+                                <span className="ds-label">Fonction</span>
                                 <select name="role" defaultValue={filters.role}>
                                     <option value="staff">Personnel</option>
                                     <option value="admin">Administrateurs institutionnels</option>
@@ -491,44 +491,42 @@ export default function Accounts(props: Props) {
                                     <option value="all">Tous les comptes</option>
                                 </select>
                             </label>
-                            <label>
-                                <span>État</span>
+                            <label className="ds-field ds-field--compact">
+                                <span className="ds-label">État du compte</span>
                                 <select name="state" defaultValue={filters.state}>
                                     <option value="">Tous</option>
                                     <option value="active">Actifs</option>
                                     <option value="inactive">Désactivés</option>
                                 </select>
                             </label>
-                            <button type="submit" className="admin-secondary">
-                                <ListFilter size={16} aria-hidden="true" /> Filtrer
-                            </button>
+                            <Button type="submit">
+                                <ListFilter aria-hidden="true" /> Filtrer
+                            </Button>
                         </form>
                         <section className="portal-panel jury-panel">
                             {accounts.data.length ? (
                                 <ul className="jury-list">
                                     {accounts.data.map((account) => (
                                         <li key={account.id}>
-                                            <Link className="jury-row" href={route(prefix + 'index', { ...list, account: account.id })}>
-                                                <span>
+                                            <Link className="jury-row account-row" href={route(prefix + 'index', { ...list, account: account.id })}>
+                                                <span className="account-row-identity">
                                                     <strong>{account.name}</strong>
-                                                    <small>
-                                                        {account.email} · {account.roles.join(' · ') || 'Sans fonction'}
-                                                        {account.faculties.length > 0 && ` · ${account.faculties.join(', ')}`}
-                                                    </small>
+                                                    <small>{account.email}</small>
                                                 </span>
-                                                <span
-                                                    className="account-state"
-                                                    data-state={account.active ? (account.verified ? 'active' : 'pending') : 'inactive'}
-                                                >
-                                                    {account.active ? (account.verified ? 'Actif' : 'Activation attendue') : 'Désactivé'}
+                                                <span className="account-row-functions">
+                                                    <AccountFunctions roles={account.roles} />
+                                                    {account.faculties.length > 0 && <small>{account.faculties.join(', ')}</small>}
                                                 </span>
+                                                <AccountState account={account} />
                                                 <ChevronRight aria-hidden="true" size={17} />
                                             </Link>
                                         </li>
                                     ))}
                                 </ul>
                             ) : (
-                                <p className="jury-empty">Aucun compte ne correspond à cette recherche.</p>
+                                <EmptyState title="Aucun compte ne correspond à cette recherche.">
+                                    Modifiez la recherche, la fonction ou l’état, ou ouvrez un nouveau compte.
+                                </EmptyState>
                             )}
                             <Pagination value={accounts} />
                         </section>
@@ -536,5 +534,31 @@ export default function Accounts(props: Props) {
                 )}
             </main>
         </Dashboard>
+    );
+}
+
+/** L'état du compte est distinct des fonctions : il ne se mêle plus à la liste des rôles. */
+function AccountState({ account }: { account: Pick<Account, 'active' | 'verified'> }) {
+    return account.active ? (
+        account.verified ? (
+            <StatusBadge status="active" label="Actif" />
+        ) : (
+            <StatusBadge status="pending" label="Activation attendue" />
+        )
+    ) : (
+        <StatusBadge status="disabled" label="Désactivé" tone="danger" />
+    );
+}
+
+function AccountFunctions({ roles }: { roles: string[] }) {
+    if (!roles.length) return <span className="account-chip account-chip--empty">Sans fonction</span>;
+    return (
+        <>
+            {roles.map((role) => (
+                <span key={role} className="account-chip">
+                    {role}
+                </span>
+            ))}
+        </>
     );
 }

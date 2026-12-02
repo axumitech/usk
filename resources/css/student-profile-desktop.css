@@ -30,7 +30,7 @@
         gap: 8px;
         margin-bottom: 20px;
         color: var(--usk-night-mint, var(--usk-day-green, #627660));
-        font-size: 11px;
+        font-size: 13px;
         text-decoration: none;
     }
     .student-profile-page-heading {
@@ -62,7 +62,7 @@
         min-width: 0;
     }
     .student-profile-page-heading > div > span {
-        font-size: 8px;
+        font-size: 11px;
         letter-spacing: 0.2em;
         color: var(--usk-night-gold, #d2c49b);
         font-weight: 600;
@@ -90,7 +90,7 @@
         background: #ffffff08;
         color: var(--usk-night-white, #fff);
         padding: 12px 16px;
-        font-size: 11px;
+        font-size: 13px;
         cursor: pointer;
     }
     .student-profile-page-heading button:hover {
@@ -134,7 +134,7 @@
     }
     .is-profile .portal-profile-eyebrow {
         color: var(--usk-night-mint, var(--usk-day-green, #708366));
-        font-size: 8px;
+        font-size: 11px;
         letter-spacing: 0.13em;
     }
     .is-profile .portal-profile-faculty {
@@ -156,7 +156,7 @@
         border: 1px solid var(--usk-night-border, #dbe5d0);
     }
     .is-profile .portal-profile-identifier span {
-        font-size: 9px;
+        font-size: 11.5px;
         color: var(--usk-night-mint, var(--usk-day-green, #718666));
         opacity: 1;
     }
@@ -177,7 +177,7 @@
         color: var(--usk-night-mint, var(--usk-day-green, #687e5b));
     }
     .is-profile .portal-profile-course-total small {
-        font-size: 10px;
+        font-size: 12px;
         color: var(--usk-night-mint, #5e7b4f);
     }
     .is-profile .profile-password-trigger {
@@ -205,7 +205,7 @@
         gap: 20px;
     }
     .is-profile .profile-editor-intro > div > span {
-        font-size: 8px;
+        font-size: 11px;
         letter-spacing: 0.16em;
         color: var(--usk-night-gold, #8b875e);
     }
@@ -253,7 +253,7 @@
         border: 1px solid transparent;
         border-radius: 6px;
         color: var(--usk-night-mint, var(--usk-day-green, #75896a));
-        font-size: 10px;
+        font-size: 12px;
         line-height: 1.5;
         white-space: nowrap;
         text-decoration: none;
@@ -302,7 +302,7 @@
         border-radius: 8px;
         background: var(--usk-night-raised, #f0f5e8);
         color: var(--usk-night-mint, var(--usk-day-green, #7e955f));
-        font-size: 10px;
+        font-size: 12px;
         font-weight: 500;
         padding: 0;
     }
@@ -314,7 +314,7 @@
         margin: 0 0 5px;
     }
     .is-profile .profile-form-section > header p {
-        font-size: 11px;
+        font-size: 13px;
         line-height: 1.8;
         color: var(--usk-night-mint, var(--usk-day-green, #7c8f6b));
     }
@@ -363,7 +363,7 @@
     }
     .is-profile .profile-field > small,
     .is-profile .profile-field-help {
-        font-size: 10px;
+        font-size: 12px;
         line-height: 1.8;
         color: var(--usk-night-mint, var(--usk-day-green, #7d906e));
     }
@@ -397,7 +397,7 @@
         gap: 16px;
     }
     .is-profile .profile-save-bar p {
-        font-size: 11px;
+        font-size: 13px;
         color: var(--usk-night-mint, var(--usk-day-green, #6f855f));
         margin: 0;
         align-items: center;
@@ -435,10 +435,10 @@
         padding: 27px;
     }
     .student-profile-page-heading small {
-        font-size: 11px;
+        font-size: 13px;
     }
     .student-profile-page-heading button {
-        font-size: 10px;
+        font-size: 12px;
         padding: 11px 13px;
     }
     .is-profile .portal-content-layout {
@@ -451,7 +451,7 @@
     }
     .is-profile .profile-section-nav a {
         padding: 9px;
-        font-size: 10px;
+        font-size: 12px;
     }
     .is-profile .profile-editor-intro,
     .is-profile .profile-form-section {
@@ -460,7 +460,7 @@
     }
     .is-profile .profile-save-bar p {
         max-width: 200px;
-        font-size: 10px;
+        font-size: 12px;
     }
 }
 @media (min-width: 1100px) and (min-height: 880px) {

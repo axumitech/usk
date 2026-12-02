@@ -155,10 +155,10 @@
     display: grid;
     grid-template-columns: clamp(3.15rem, 17vw, 4.5rem) minmax(0, 1fr) auto;
     align-items: center;
-    gap: clamp(0.45rem, 2vw, 0.75rem);
+    gap: clamp(0.75rem, 2vw, 0.75rem);
     height: 100%;
     min-height: 5.5rem;
-    padding: clamp(0.45rem, 2vw, 0.65rem);
+    padding: clamp(0.75rem, 2vw, 0.65rem);
     border: 1px solid var(--usk-night-border, #dbe7df);
     border-radius: 0.8rem;
     background: var(--usk-night-raised, #f5f8f4);
@@ -224,7 +224,7 @@
 .overview-announcement-content p,
 .overview-announcement-content time {
     color: var(--usk-night-muted, #52685b);
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
     line-height: 1.25;
 }
 
@@ -243,7 +243,7 @@
     border-radius: 0.35rem;
     background: color-mix(in srgb, var(--usk-night-mint, #24694e) 13%, var(--usk-night-raised, #f5f8f4));
     color: var(--usk-night-text, #173a2f);
-    font-size: 0.65rem;
+    font-size: 0.75rem;
     font-weight: 700;
 }
 

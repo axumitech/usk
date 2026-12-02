@@ -16,6 +16,7 @@ import { useCallback, useContext, useEffect, useRef, useState, type ComponentPro
 import '../../../../css/dashboard/admin-apps.css';
 import '../../../../css/dashboard/night.css';
 import '../../../../css/dashboard/usk-theme.css';
+import '../../../../css/dashboard/system.css';
 
 // Composant Dashboard principal
 const Dashboard = ({
