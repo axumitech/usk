@@ -13,9 +13,9 @@
 
 | # | Action | Pourquoi |
 |---|---|---|
-| P1 | **Travailler sur une copie** de `database/usk-demo.sqlite` et du dossier `storage/app/usk-demo`. Garder l'original intact pour pouvoir revenir à l'état de départ. | Les actions de la démo écrivent en base (validation d'un justificatif, saisie de note). |
-| P2 | Sur cette copie : `php artisan usk:backup`, puis `php artisan migrate`. **La base de démo actuelle a 4 migrations en attente** (voir `ETAT_LIVRAISON.md` §3). Sans elles, le choix du département et le rattachement des enseignants aux facultés ne fonctionnent pas. | Bloquant. Nécessite l'accord du responsable avant de toucher la base. |
-| P3 | Vérifier dans `.env` : `DB_DATABASE` et `LARAVEL_STORAGE_PATH` pointent vers la copie ; `MAIL_MAILER=log` (aucun email réel pendant la démo). | Sans `LARAVEL_STORAGE_PATH`, les PDF officiels répondent 503 et les pièces 404 (constaté en recette). |
+| P1 | **Partir d'une base neuve** : `database/database.sqlite` vide, puis `php artisan migrate` et `php artisan db:seed` (voir `README.md` §1). Pour rejouer la démo, recommencer ces trois étapes. | Les actions de la démo écrivent en base (validation d'un justificatif, saisie de note). |
+| P2 | Contrôler `php artisan migrate:status` : aucune migration en attente. | Une base construite par `migrate` puis `db:seed` est toujours à jour. |
+| P3 | Vérifier dans `.env` : `APP_URL=http://127.0.0.1:8000` **avant** `db:seed` ; `DB_DATABASE` et `LARAVEL_STORAGE_PATH` absents (valeurs par défaut) ; emails vers MailHog ou `MAIL_MAILER=log`. | Le QR code des PDF reprend `APP_URL` au moment du chargement. Une base et un stockage qui ne correspondent pas donnent des PDF en 503 et des pièces en 404. |
 | P4 | Lancer le serveur sur **le port 8000** : `php artisan serve` → <http://127.0.0.1:8000>. | Les PDF archivés contiennent un QR code vers `http://127.0.0.1:8000/verifier/document/…`. Sur un autre port, le lien du QR ne répond pas. |
 | P5 | Ouvrir une fenêtre de navigation privée par rôle, ou se déconnecter entre deux rôles (menu latéral → « Sortir » → « Confirmer »). | Évite de mélanger les sessions. |
 | P6 | Fermer une première fois la visite guidée de chaque compte étudiant (croix en haut à droite), sauf si on veut la montrer. | La visite s'ouvre à la première connexion. |
@@ -85,7 +85,7 @@ Durées indicatives. « Résultat attendu » = ce qui a été constaté pendant 
 
 | # | Rôle | Page | Action | Résultat attendu |
 |---|---|---|---|---|
-| 4.1 | Visiteur (non connecté) | `/verifier/document/9efa9db4-ee33-4da1-9da8-dab7ae851048` | Ouvrir le lien imprimé sous le QR code (copier-coller sur le poste de présentation) | Page publique de vérification : ATT-2025-00000001, statut du document |
+| 4.1 | Visiteur (non connecté) | `/verifier/document/{référence}` (lien imprimé sur le PDF ; la référence change à chaque chargement) | Ouvrir le lien imprimé sous le QR code (copier-coller sur le poste de présentation) | Page publique de vérification : ATT-2025-00000001, statut du document |
 | 4.2 | Visiteur | `/verifier/document/00000000-0000-0000-0000-000000000000` | Référence inventée | « Aucun document trouvé pour cette référence. » (404) |
 
 ### Acte 5 — L'enseignant (6 min)
@@ -134,14 +134,14 @@ Durées indicatives. « Résultat attendu » = ce qui a été constaté pendant 
 1. **QR code** : il encode `http://127.0.0.1:8000/…`. Le scanner avec un téléphone n'aboutit pas. Montrer la vérification en ouvrant le lien sur le poste.
 2. **Données fictives** : le dire dès le début. Aucune donnée officielle de l'USK n'est présente.
 3. **Choix du département** : dans la base de démo, toutes les inscriptions ont déjà un département. La démonstration du choix nécessite de préparer une inscription sans département sur la copie (comme en ORDRE 02) ; sinon, ne pas l'annoncer.
-4. **Écritures** : chaque action modifie la copie. Pour rejouer la démo, repartir d'une nouvelle copie de la base et du stockage.
+4. **Écritures** : chaque action modifie la base. Pour rejouer la démo, recréer `database/database.sqlite` puis `migrate` et `db:seed`.
 
 ## 5. Plan de secours
 
 | Incident | Réaction |
 |---|---|
-| Page blanche ou erreur 500 | Vérifier `LARAVEL_STORAGE_PATH`, puis `php artisan migrate:status` sur la copie |
-| PDF en erreur 503 | Stockage non trouvé : `LARAVEL_STORAGE_PATH` absent ou faux |
+| Page blanche ou erreur 500 | `php artisan config:clear`, puis `php artisan migrate:status` |
+| PDF en erreur 503 | Stockage non trouvé : la base a été chargée avec un autre `LARAVEL_STORAGE_PATH` ; recréer la base avec les réglages actuels |
 | Mot de passe refusé | Ne pas réinitialiser en direct ; passer au compte suivant du même rôle (`*.med`, `*.sp`, etc.) |
 | Saisie de note impossible faute d'évaluation ouverte | Montrer le carnet en lecture et la fiche de résultats de l'étudiant |
 | Coupure réseau | L'application tourne en local, mais certaines ressources viennent d'Internet : images `images.unsplash.com` et `commons.wikimedia.org`, avatars `ui-avatars.com`, carte Google, vidéos YouTube/Vimeo. Le comportement sans Internet **n'a pas été testé** : prévoir une connexion, ou éviter ces pages |

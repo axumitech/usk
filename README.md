@@ -8,20 +8,14 @@ Trois usages distincts, à ne jamais mélanger : **démonstration locale**, **in
 
 ## 1. Démonstration locale (données fictives)
 
-Utilisez toujours un fichier SQLite réservé à la démonstration.
+La base de démonstration n’est pas versionnée : elle est **reconstruite par les seeders**. Après un `git pull`, ces commandes donnent exactement les données du [guide de démonstration](docs/finalisation/Guide-demonstration-USK.pdf) (université, 5 facultés, 262 comptes `@usk.test`, candidatures, inscriptions, paiements, résultats, documents officiels).
 
 ```powershell
 composer install
 npm ci
 Copy-Item .env.example .env
 php artisan key:generate
-New-Item -ItemType File database/usk-demo.sqlite
-```
-
-Dans `.env` : `DB_CONNECTION=sqlite`, `DB_DATABASE=<chemin absolu>/database/usk-demo.sqlite`, `LARAVEL_STORAGE_PATH=<chemin absolu>/storage/app/usk-demo`.
-
-```powershell
-php artisan config:clear
+New-Item -ItemType File database/database.sqlite
 php artisan migrate
 php artisan db:seed
 php artisan storage:link
@@ -29,7 +23,10 @@ npm run build
 php artisan serve
 ```
 
-`db:seed` refuse une base qui contient déjà des données et ne modifie pas une démonstration déjà chargée. Pour repartir de zéro, créez un **nouveau fichier** SQLite et changez `DB_DATABASE` : `migrate:fresh` efface toutes les tables de la base configurée et n’est jamais nécessaire.
+Aucun réglage de chemin n’est nécessaire : avec `DB_CONNECTION=sqlite` et `DB_DATABASE` absent, la base est `database/database.sqlite` et les pièces générées vont dans `storage/app`. Le chargement dure environ deux minutes.
+
+- **`APP_URL` avant `db:seed`** : les PDF officiels portent un QR code vers `APP_URL/verifier/document/…`, figé au moment du chargement. En local, gardez `http://127.0.0.1:8000` et servez sur ce port ; en ligne, mettez l’adresse du site **avant** de lancer `db:seed`.
+- **Repartir de zéro** (après une démonstration qui a validé un justificatif, par exemple) : arrêtez le serveur, supprimez `database/database.sqlite`, recréez-le vide, puis `php artisan migrate` et `php artisan db:seed`. `db:seed` refuse une base qui contient déjà des données ; `migrate:fresh` n’est jamais nécessaire.
 
 Les comptes fictifs `…@usk.test` utilisent `DEMO_ACCOUNTS_PASSWORD`, ou `password` si la variable est vide. En environnement `production`, le chargement est refusé, sauf site public de démonstration déclaré (`USK_DEMO_DATA=true` et un mot de passe d’au moins 12 caractères).
 

@@ -4,6 +4,8 @@
 **Branche :** `feature/usk-finalisation-v1` — commit évalué `da4af8e` (Laravel 12.75.0)
 **Détail des contrôles :** `ORDRE_03_RECETTE_FINALE.md`
 
+> **Mise à jour du 4 décembre 2026 (après la recette).** La base de démonstration n'est plus un fichier conservé à part : elle est reconstruite par `php artisan migrate` puis `php artisan db:seed` dans `database/database.sqlite` (voir `README.md` §1). Une base ainsi chargée a été comparée table par table à la copie recettée. Elle contient les mêmes 113 tables et les mêmes données métier ; seuls diffèrent les identifiants aléatoires, les empreintes des PDF générés, et 112 traces et 60 notifications ajoutées par le code du 2 décembre. Les préalables **B1** (migrations en attente) et **B3** (`LARAVEL_STORAGE_PATH`) ne s'appliquent donc plus. **B2** (port 8000) devient : `APP_URL` doit être fixé avant `db:seed`. Les anciens fichiers `usk-demo.sqlite` et `usk-demo-presentation.sqlite` ont été supprimés.
+
 Trois niveaux, à ne pas confondre :
 
 | Niveau | Verdict | En une phrase |
