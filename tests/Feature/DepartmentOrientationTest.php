@@ -22,8 +22,100 @@ class DepartmentOrientationTest extends TestCase
 {
     use CreatesStudentContext, RefreshDatabase;
 
+    public function test_student_department_choice_can_start_in_the_third_year_after_a_common_core(): void
+    {
+        $student = $this->studentContext();
+        $first = $student->studentProfile->enrollments()->firstOrFail();
+        $first->level->update(['code' => 'L1', 'title' => 'Licence 1']);
+        $institution = University::create(['context_key' => 'current', 'code' => 'UNI', 'name' => 'Université']);
+        $first->level->faculty->forceFill(['university_id' => $institution->id])->save();
+        $department = AcademicDepartment::create([
+            'faculty_id' => $first->level->faculty_id, 'code' => 'CHIR', 'name' => 'Chirurgie', 'is_active' => true,
+        ]);
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::findOrCreate('admin', 'web'));
+        $this->actingAs($admin);
+        $directory = route('dashboard.admin.faculties.index', ['faculty' => $first->level->faculty_id]);
+
+        foreach ([1, 2, 3] as $year) {
+            $entry = $first;
+            $level = $first->level;
+            if ($year > 1) {
+                $level = Level::create(['faculty_id' => $first->level->faculty_id, 'code' => 'L'.$year, 'title' => 'Licence '.$year]);
+                $application = Enrollment::create([
+                    'student_id' => $student->id, 'level_id' => $level->id, 'academic_year_id' => $first->academic_year_id, 'status' => 'validated',
+                ]);
+                $entry = $first->replicate()->fill(['application_id' => $application->id, 'level_id' => $level->id]);
+                $entry->save();
+            }
+            $level->departmentOptions()->attach($department->id);
+            $config = route('dashboard.admin.academic-structure.department-options.update', $entry->level_id);
+            if ($year === 3) {
+                $this->put($config, ['student_department_choice_enabled' => false, 'department_ids' => []])
+                    ->assertRedirect($directory)->assertSessionHasNoErrors();
+            }
+            $this->put($config, [
+                'student_department_choice_enabled' => $year === 3,
+                'department_ids' => $year === 3 ? [$department->id] : [],
+            ])->assertRedirect($directory)->assertSessionHasNoErrors();
+            $this->assertTrue($level->departmentOptions()->whereKey($department->id)->exists());
+
+            $portal = '/app/dashboard/student/overview?academic='.$entry->id;
+            $choose = '/app/dashboard/student/department?academic='.$entry->id;
+            $this->actingAs($student)->get($portal)->assertOk()->assertInertia(fn (Assert $p) => $p
+                ->has('department_options', $year === 3 ? 1 : 0));
+            $response = $this->post($choose, ['academic_department_id' => $department->id]);
+            if ($year === 3) {
+                $response->assertRedirect($portal);
+                $this->assertEquals($department->id, $entry->fresh()->academic_department_id);
+            } else {
+                $response->assertForbidden();
+                $this->assertNull($entry->fresh()->academic_department_id);
+            }
+            $this->actingAs($admin);
+        }
+
+        $this->get($directory)->assertInertia(fn (Assert $p) => $p
+            ->where('faculties.0.levels.0.student_department_choice_enabled', false)
+            ->where('faculties.0.levels.1.student_department_choice_enabled', false)
+            ->where('faculties.0.levels.2.student_department_choice_enabled', true));
+    }
+
+    public function test_clearing_all_unused_choices_redirects_to_the_selected_faculty(): void
+    {
+        $student = $this->studentContext();
+        $level = $student->studentProfile->enrollments()->firstOrFail()->level;
+        $institution = University::create(['context_key' => 'current', 'code' => 'UNI', 'name' => 'Université']);
+        $level->faculty->forceFill(['university_id' => $institution->id])->save();
+        $department = AcademicDepartment::create([
+            'faculty_id' => $level->faculty_id, 'code' => 'CHIR', 'name' => 'Chirurgie', 'is_active' => true,
+        ]);
+        $level->departmentOptions()->attach($department->id);
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::findOrCreate('admin', 'web'));
+        $config = route('dashboard.admin.academic-structure.department-options.update', $level->id);
+        $directory = route('dashboard.admin.faculties.index', ['faculty' => $level->faculty_id]);
+        $headers = ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'text/html, application/xhtml+xml'];
+
+        $this->actingAs($admin)->withSession(['_previous' => ['url' => route('dashboard.index')]])
+            ->putJson($config, [], $headers)->assertRedirect($directory)
+            ->assertSessionHasErrors('department_ids')->assertSessionMissing('success');
+        $this->assertTrue($level->departmentOptions()->whereKey($department->id)->exists());
+        $this->get($directory)->assertInertia(fn (Assert $p) => $p
+            ->component('dashboard/faculties/Index')->where('selectedFacultyId', $level->faculty_id)
+            ->has('errors.department_ids'));
+
+        $this->putJson($config, ['department_ids' => []], $headers)->assertRedirect($directory)
+            ->assertSessionHasNoErrors()->assertSessionHas('success', 'Choix de département enregistrés.');
+        $this->assertFalse($level->departmentOptions()->exists());
+        $this->get($directory)->assertInertia(fn (Assert $p) => $p
+            ->where('selectedFacultyId', $level->faculty_id)->has('faculties.0.levels.0.department_options', 0));
+    }
+
     public function test_configured_choices_separate_courses_rooms_and_attendance_while_preserving_common_teaching(): void
     {
+        // Department membership is historised: the choice precedes the specialised sessions.
+        $this->travelTo('2026-10-15 09:00:00');
         $student = $this->studentContext();
         $entry = $student->studentProfile->enrollments()->firstOrFail();
         $level = $entry->level;
@@ -40,7 +132,7 @@ class DepartmentOrientationTest extends TestCase
         $this->actingAs($student)->get($portal)->assertInertia(fn (Assert $p) => $p->has('department_options', 0));
         $this->put($config, ['department_ids' => [$chirurgie->id]])->assertForbidden();
         $this->actingAs($admin)->put($config, ['department_ids' => [$unavailable->id]])->assertSessionHasErrors('department_ids');
-        $this->put($config, ['department_ids' => [$chirurgie->id, $pediatrie->id]])->assertRedirect();
+        $this->put($config, ['student_department_choice_enabled' => true, 'department_ids' => [$chirurgie->id, $pediatrie->id]])->assertRedirect();
         $this->get('/app/dashboard/admin/faculties')->assertInertia(fn (Assert $p) => $p->has('faculties.0.levels.0.department_options', 2));
 
         $offerings = collect([
@@ -84,9 +176,23 @@ class DepartmentOrientationTest extends TestCase
         $this->get('/app/dashboard/admin/schedule/'.$surgery->sessions()->firstOrFail()->id.'/attendance')
             ->assertInertia(fn (Assert $p) => $p->has('students', 1)->where('students.0.id', $entry->id));
         $this->put($config, ['department_ids' => [$pediatrie->id]])->assertSessionHasErrors('department_ids');
+        $directory = route('dashboard.admin.faculties.index', ['faculty' => $level->faculty_id]);
+        $this->withSession(['_previous' => ['url' => route('dashboard.index')]])
+            ->putJson($config, ['department_ids' => []], ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'text/html, application/xhtml+xml'])
+            ->assertRedirect($directory)->assertSessionMissing('success')->assertSessionHasErrors([
+                'department_ids' => 'Un département utilisé par des inscriptions ou des enseignements doit rester associé à ce niveau.',
+            ]);
+        $this->assertCount(2, $level->departmentOptions()->get());
+        $this->put($config, ['student_department_choice_enabled' => false, 'department_ids' => []])
+            ->assertRedirect($directory)->assertSessionHasNoErrors();
+        $this->assertEquals($chirurgie->id, $entry->fresh()->academic_department_id);
+        $this->assertEquals($chirurgie->id, $surgery->fresh()->academic_department_id);
+        $this->assertCount(2, $level->departmentOptions()->get());
+        $this->actingAs($student)->get($portal)->assertInertia(fn (Assert $p) => $p
+            ->where('department.name', 'Chirurgie')->has('department_options', 0)->has('courses', 2));
 
         $nextLevel = Level::create(['faculty_id' => $level->faculty_id, 'code' => 'L4', 'title' => 'Niveau suivant']);
-        $this->put(route('dashboard.admin.academic-structure.department-options.update', $nextLevel->id), [
+        $this->actingAs($admin)->put(route('dashboard.admin.academic-structure.department-options.update', $nextLevel->id), [
             'department_ids' => [$chirurgie->id, $pediatrie->id],
         ])->assertSessionHasNoErrors();
         $year = AcademicYear::create(['title' => '2027-2028', 'start_date' => '2027-10-01', 'end_date' => '2028-09-30', 'status' => 'open']);

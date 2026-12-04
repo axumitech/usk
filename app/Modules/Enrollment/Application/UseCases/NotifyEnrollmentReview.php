@@ -17,6 +17,12 @@ final class NotifyEnrollmentReview
             if (! $enrollment?->student) {
                 return;
             }
+            if ($kind === 'rejected') {
+                $enrollment->student->notify(new \App\Notifications\AdmissionStatusNotice([
+                    'enrollment_id' => $enrollment->id, 'reference' => $enrollment->reference, 'status' => $kind,
+                    'comment' => $remarks['Motif de la décision'] ?? null,
+                ]));
+            }
             try {
                 Mail::to($enrollment->student->email)->send(new EnrollmentReviewUpdated($enrollment, $kind, $remarks));
                 $event = 'email_sent';

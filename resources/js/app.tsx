@@ -12,7 +12,7 @@ const isPwa = typeof document !== 'undefined' && document.body.hasAttribute('dat
 const appName = 'Université Simon Kimbangu';
 
 createInertiaApp({
-    title: (title) => (title.includes(appName) ? title : `${title} — ${appName}`),
+    title: (title) => (!title.trim() ? appName : title.includes(appName) ? title : `${title} — ${appName}`),
     resolve: (name) => resolvePageComponent(`./pages/${name}.tsx`, import.meta.glob('./pages/**/*.tsx')),
     setup({ el, App, props }) {
         const content = (

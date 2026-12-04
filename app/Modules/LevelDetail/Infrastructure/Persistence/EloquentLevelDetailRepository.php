@@ -85,7 +85,7 @@ final class EloquentLevelDetailRepository implements LevelDetailRepository
             $model->courses_number,
             $model->illustration_image,
             $model->course_objective,
-            $model->fees,
+            (int) $model->fees,
             $model->options ??  [],
             // Relations
             $model->level?->title,

@@ -76,7 +76,7 @@ final class ProfessorInvitationController
 
     public function activate(Request $request, Professor $professor, string $token)
     {
-        $data = $request->validate(['password' => ['required', 'confirmed', Password::min(8), function ($attribute, $value, $fail) {
+        $data = $request->validate(['password' => ['required', 'confirmed', Password::defaults(), function ($attribute, $value, $fail) {
             if (is_string($value) && strlen($value) > 72) {
                 $fail('Le mot de passe est trop long.');
             }

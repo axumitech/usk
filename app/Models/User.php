@@ -9,6 +9,7 @@ use App\Support\UniversityRoles;
 use Illuminate\Auth\MustVerifyEmail; // le trait ajoute hasVerifiedEmail(), markEmailAsVerified()...
 use Illuminate\Contracts\Auth\MustVerifyEmail as MustVerifyEmailContract;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
@@ -20,6 +21,8 @@ class User extends Authenticatable implements MustVerifyEmailContract
         hasPermissionTo as private hasAssignedPermission;
         getAllPermissions as private allAssignedPermissions;
     }
+
+    public const DEACTIVATED = 'Ce compte est désactivé. Adressez-vous à l’administration de l’université.';
 
     public function hasRole($roles, ?string $guard = null): bool
     {
@@ -62,7 +65,8 @@ class User extends Authenticatable implements MustVerifyEmailContract
     {
         $guard = $this->getDefaultGuardName();
 
-        return $query->whereDoesntHave('roles', fn ($roles) => $roles->where('guard_name', $guard)->where('name', 'super-admin'))
+        return $query->whereNull('users.deactivated_at')
+            ->whereDoesntHave('roles', fn ($roles) => $roles->where('guard_name', $guard)->where('name', 'super-admin'))
             ->where(fn ($actors) => $actors->whereHas('roles', fn ($roles) => $roles->where('guard_name', $guard)->whereIn('name', ['admin', 'academic-secretary']))
                 ->orWhere(fn ($facultyStaff) => $facultyStaff->whereHas('academicFaculties')
                     ->whereHas('roles', fn ($roles) => $roles->where('guard_name', $guard)->whereIn('name', UniversityRoles::FACULTY_STAFF))));
@@ -112,8 +116,25 @@ class User extends Authenticatable implements MustVerifyEmailContract
     {
         return [
             'email_verified_at' => 'datetime',
+            'deactivated_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /** Une adresse ne désigne qu'un compte, quelle que soit la casse saisie. */
+    protected function email(): Attribute
+    {
+        return Attribute::make(set: fn (?string $value) => self::normalizeEmail($value));
+    }
+
+    public static function normalizeEmail(?string $email): ?string
+    {
+        return $email === null ? null : mb_strtolower(trim($email));
+    }
+
+    public static function findByEmail(string $email): ?self
+    {
+        return self::where('email', $email)->first() ?? self::where('email', self::normalizeEmail($email))->first();
     }
 
     public function updateLoginInfo($request)

@@ -2,7 +2,13 @@
 
 namespace App\Modules\Student\Application\Services;
 
+use App\Models\AcademicStructure\CurriculumVersion;
+use App\Models\AcademicStructure\University;
 use App\Models\AcademicYear;
+use App\Models\Student\AcademicDeliberation;
+use App\Models\Student\AcademicResultRule;
+use App\Models\Student\OfficialDocumentType;
+use App\Models\Student\ServiceRequest;
 use App\Models\Enrollment;
 use App\Models\EnrollmentEvent;
 use App\Models\Student\AcademicEnrollment;
@@ -11,6 +17,7 @@ use App\Models\Student\StudentPayment;
 use App\Models\Student\StudentProfile;
 use App\Models\User;
 use App\Modules\Enrollment\Domain\Enums\EnrollmentStatus;
+use App\Modules\Results\Application\ResultsAccess;
 use App\Modules\Teaching\Application\Services\TeachingScope;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,7 +25,11 @@ use Illuminate\Support\Arr;
 
 final class AdminDashboard
 {
-    public function __construct(private readonly FinanceReportingService $finance) {}
+    public function __construct(
+        private readonly FinanceReportingService $finance,
+        private readonly PedagogicalInterventions $interventions,
+        private readonly StudentPaymentProofs $proofs,
+    ) {}
 
     public function for(User $actor): array
     {
@@ -97,12 +108,16 @@ final class AdminDashboard
             $shortcuts[] = $this->shortcut('admissions', 'Admissions', 'Files de dossiers et décisions', $href);
         }
 
+        $proofAction = null;
         if ($canManageFinance) {
             $href = route('dashboard.admin.finance.index', $yearFilter, false);
             $payments = StudentPayment::whereIn('academic_enrollment_id', (clone $academic)->select('id'));
             $confirmed = (clone $payments)->where('status', 'confirmed');
             $metrics[] = $this->metric('payments', 'Paiements confirmés', (clone $confirmed)->count(), 'Opérations confirmées en comptabilité', $href);
             $actions[] = $this->action('confirm-payments', 'Paiements en attente', (clone $payments)->where('status', 'pending')->count(), 'Opérations à suivre dans le module financier', $href);
+            if ($actor->hasRole('admin')) {
+                $proofAction = $this->action('payment-proofs', 'Justificatifs de paiement à vérifier', $this->proofs->pendingFor($actor)->count(), 'Preuves déposées par les étudiants, à accepter ou refuser', route('dashboard.admin.finance.proofs.index', [], false));
+            }
             $finance = array_map(fn (array $total) => Arr::only($total, ['currency', 'billed_cents', 'net_cents', 'balance_cents']), $this->finance->totals($actor, $yearFilter));
             $activity = [...$activity, ...$this->paymentActivity($confirmed, $yearFilter)];
             $shortcuts[] = $this->shortcut('finance', 'Finances', 'Facturation, encaissements et rapprochements', $href);
@@ -140,13 +155,75 @@ final class AdminDashboard
             $shortcuts[] = $this->shortcut('schedule', 'Horaires', 'Planification et publication des séances', $href);
         }
 
+        // Proofs come after the existing queues; the page orders queues with pending items first.
+        if ($proofAction) {
+            $actions[] = $proofAction;
+        }
+
+        // Cases the registry and the faculty have to settle: same counts and links as the « Suivi pédagogique » screen.
+        if ($canManageAccess && $year && $actor->can('viewAny', StudentProfile::class) && ! $actor->hasRole('admissions-officer')) {
+            $counts = $this->interventions->counts($actor, AcademicYear::findOrFail($year->id));
+            foreach (['courses' => 'Étudiants sans enseignement', 'orientation' => 'Orientations à choisir', 'group' => 'Étudiants sans groupe', 'curriculum' => 'Inscriptions sans maquette'] as $key => $label) {
+                $actions[] = $this->action('pedagogy-'.$key, $label, (int) ($counts[$key] ?? 0), 'Suivi pédagogique de l’année '.$year->title,
+                    route('dashboard.admin.student-academic.interventions.index', ['year' => $year->id, 'category' => $key], false));
+            }
+        }
+
+        if ($actor->can('manage official documents') || $actor->can('approve official documents')) {
+            $types = OfficialDocumentType::query()->when($faculties->isNotEmpty(), fn ($query) => $query->whereIn('faculty_id', $faculties->pluck('id')))->select('id');
+            $actions[] = $this->action('documents', 'Demandes de documents à traiter',
+                ServiceRequest::whereIn('official_document_type_id', $types)->whereIn('status', ['open', 'reviewed'])->count(),
+                'Attestations, relevés et cartes demandés', route('dashboard.admin.official-documents.index', absolute: false));
+        }
+
+        if ($actor->canAny([ResultsAccess::MANAGE, ResultsAccess::JURY, ResultsAccess::PUBLISH])) {
+            $states = $this->deliberations($actor, $faculties->pluck('id')->all(), $year?->id);
+            $results = route('dashboard.admin.results.index', $yearFilter, false);
+            $actions[] = $this->action('deliberations', 'Délibérations en cours', (int) (($states['prepared'] ?? 0) + ($states['open'] ?? 0)),
+                'Sessions préparées ou ouvertes, à délibérer', $results);
+            $actions[] = $this->action('results-to-publish', 'Résultats à publier', (int) ($states['approved'] ?? 0),
+                'Délibérations approuvées en attente de publication', $results);
+            $shortcuts[] = $this->shortcut('results', 'Résultats et jurys', 'Délibérations, approbation et publication', $results);
+        }
+
+        $alerts = [];
+        if (! $year) {
+            $alerts[] = ['label' => 'Aucune année académique ouverte', 'detail' => 'Les inscriptions, horaires et résultats de l’année ne peuvent pas être suivis.',
+                'href' => route('dashboard.admin.academic-years.index', absolute: false)];
+        }
+        $administrator = $actor->delegatedAreas() === null && $actor->hasRole('admin') && $actor->can('manage users');
+        if ($administrator) {
+            if (! University::where('context_key', 'current')->exists()) {
+                $alerts[] = ['label' => 'Établissement à configurer', 'detail' => 'Renseignez l’identité de l’université et la règle d’orientation.',
+                    'href' => route('dashboard.admin.academic-structure.index', ['tab' => 'institution'], false)];
+            }
+            $inactive = User::whereNotNull('deactivated_at')->count();
+            $metrics[] = $this->metric('accounts', 'Comptes actifs', User::whereNull('deactivated_at')->count(),
+                $inactive > 0 ? $inactive.' compte'.($inactive > 1 ? 's' : '').' désactivé'.($inactive > 1 ? 's' : '') : 'Aucun compte désactivé',
+                route('dashboard.admin.accounts.index', absolute: false));
+            $shortcuts[] = $this->shortcut('accounts', 'Comptes et fonctions', 'Invitations, fonctions et rattachements', route('dashboard.admin.accounts.index', absolute: false));
+        }
+
         if ($canManageAccess || $canPublish) {
             $shortcuts[] = $this->shortcut('teaching', 'Enseignements', 'Offres de cours et équipes pédagogiques', route('dashboard.admin.teaching.index', $yearFilter, false));
             $shortcuts[] = $this->shortcut('structure', 'Structure académique', 'Facultés, programmes et maquettes', route('dashboard.admin.academic-structure.index', absolute: false));
         }
         $shortcuts[] = $this->shortcut('years', 'Années académiques', 'Ouverture, périodes et clôture des années', route('dashboard.admin.academic-years.index', absolute: false));
 
+        // A delegated function (dean, registrar, admissions, finance…) only sees destinations it may open.
+        $areas = $actor->delegatedAreas();
+        $reachable = fn (array $item) => $areas === null || in_array($this->area($item['href']), $areas, true);
+        [$metrics, $actions, $shortcuts, $alerts] = array_map(fn (array $items) => array_values(array_filter($items, $reachable)), [$metrics, $actions, $shortcuts, $alerts]);
+        $activity = array_map(fn (array $event) => ! empty($event['href']) && ! $reachable($event) ? ['href' => null] + $event : $event, $activity);
+        if ($areas !== null) {
+            $admissions = in_array('enrollments', $areas, true) ? $admissions : null;
+            $finance = in_array('finance', $areas, true) ? $finance : null;
+            $schedule = in_array('schedule', $areas, true) ? $schedule : null;
+        }
+
         return [
+            'focus' => $this->focus($actor),
+            'alerts' => $alerts,
             'year' => $year?->only(['id', 'title']),
             'scope' => ['label' => $faculties->isEmpty() ? 'Périmètre institutionnel' : $faculties->pluck('name')->join(', ')],
             'metrics' => $metrics,
@@ -191,6 +268,46 @@ final class AdminDashboard
                 'date' => $payment->confirmed_at->toISOString(),
                 'href' => route('dashboard.admin.finance.index', $yearFilter + ['academic' => $payment->academic_enrollment_id], false),
             ])->all();
+    }
+
+    /** Back-office area of an /app/dashboard/admin/… link, as used by the delegation middleware. */
+    private function area(string $href): string
+    {
+        $path = (string) parse_url($href, PHP_URL_PATH);
+
+        return str_starts_with($path, '/app/dashboard/admin/') ? explode('/', substr($path, strlen('/app/dashboard/admin/')))[0] : '';
+    }
+
+    /** Main function of the account, used to title the page and order its panels; permissions still decide the content. */
+    private function focus(User $actor): string
+    {
+        return match (true) {
+            $actor->delegatedAreas() === null && $actor->hasRole('admin') => 'administration',
+            $actor->hasAnyRole(['dean', 'vice-dean']) => 'faculty',
+            $actor->hasAnyRole(['registrar', 'academic-secretary']) => 'registry',
+            $actor->hasRole('admissions-officer') => 'admissions',
+            $actor->hasRole('finance-officer') => 'finance',
+            default => 'general',
+        };
+    }
+
+    /** Deliberations visible to the actor, by state, with the same scope as the « Résultats et jurys » screen. */
+    private function deliberations(User $actor, array $faculties, ?int $year): array
+    {
+        $versions = CurriculumVersion::whereNotNull('published_at')->whereNotNull('academic_year_id')
+            ->when($year, fn ($query) => $query->where('academic_year_id', $year))
+            ->when($faculties !== [], fn ($query) => $query->where(function ($scope) use ($faculties) {
+                $scope->where(fn ($legacy) => $legacy->whereNull('program_snapshot->faculty_id')
+                    ->whereHas('program', fn ($program) => $program->whereIn('faculty_id', $faculties)));
+                foreach ($faculties as $faculty) {
+                    $scope->orWhereJsonContains('program_snapshot->faculty_id', (int) $faculty);
+                }
+            }));
+        $everyRun = $actor->hasRole('admin') && $actor->canAny([ResultsAccess::MANAGE, ResultsAccess::PUBLISH]);
+
+        return AcademicDeliberation::whereIn('academic_result_rule_id', AcademicResultRule::whereIn('curriculum_version_id', $versions->select('id'))->select('id'))
+            ->when(! $everyRun, fn ($query) => $query->whereJsonContains('jury->ids', $actor->id))
+            ->toBase()->selectRaw('state, COUNT(*) as total')->groupBy('state')->pluck('total', 'state')->map(fn ($total) => (int) $total)->all();
     }
 
     private function shortcut(string $key, string $label, string $detail, string $href): array

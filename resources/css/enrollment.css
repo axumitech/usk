@@ -19,7 +19,7 @@
 }
 .enrollment-page-top > span {
     color: var(--usk-night-mint, var(--usk-day-green, #748575));
-    font-size: 11px;
+    font-size: 13px;
 }
 .enrollment-page-top > span svg {
     color: var(--usk-night-gold, var(--usk-day-gold, #9b8249));
@@ -28,7 +28,7 @@
     margin-bottom: 30px;
 }
 .enrollment-page-title > span {
-    font-size: 9px;
+    font-size: 11.5px;
     letter-spacing: 0.2em;
     color: var(--usk-night-gold, var(--usk-day-gold, #9b8249));
     font-weight: 700;
@@ -100,7 +100,7 @@
 }
 .enrollment-stepper small {
     display: block;
-    font-size: 8px;
+    font-size: 11px;
     color: var(--usk-night-mint, var(--usk-day-muted, #8d9984));
     letter-spacing: 0.1em;
     margin-bottom: 4px;
@@ -144,7 +144,7 @@
     box-shadow: 0 8px 30px #16352c04;
 }
 .enrollment-kicker {
-    font-size: 9px;
+    font-size: 11.5px;
     letter-spacing: 0.15em;
     font-weight: 700;
     color: var(--usk-night-gold, var(--usk-day-gold, #9b8249));
@@ -173,7 +173,7 @@
 }
 .enrollment-form-heading > small {
     display: block;
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-muted, var(--usk-day-muted, #87907e));
     margin-top: 15px;
 }
@@ -228,7 +228,7 @@
 }
 .enrollment-field-help {
     color: var(--usk-night-muted, var(--usk-day-muted, #87907e));
-    font-size: 11px;
+    font-size: 13px;
     line-height: 1.6;
     margin-top: 8px;
 }
@@ -265,7 +265,7 @@
     margin-top: 4px;
 }
 .enrollment-field-tag {
-    font-size: 9px;
+    font-size: 11.5px;
     font-weight: 400;
     color: var(--usk-night-mint, #839078);
     margin-left: auto;
@@ -313,7 +313,7 @@
 }
 .enrollment-upload-prompt span {
     display: block;
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-mint, var(--usk-day-muted, #89947d));
     margin-top: 7px;
 }
@@ -357,7 +357,7 @@
     display: flex;
     gap: 5px;
     align-items: center;
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-mint, #7c9071);
     margin-top: 6px;
 }
@@ -421,7 +421,7 @@
     color: var(--usk-night-mint, var(--usk-day-muted, #7c8b71));
     background: transparent;
     border: 0;
-    font-size: 11px;
+    font-size: 13px;
     cursor: pointer;
 }
 .enrollment-aside {
@@ -447,7 +447,7 @@
     gap: 18px;
 }
 .enrollment-summary dt {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-muted, var(--usk-day-muted, #8a957e));
     margin-bottom: 4px;
 }
@@ -469,7 +469,7 @@
     flex-shrink: 0;
 }
 .enrollment-save-note p {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-mint, var(--usk-day-muted, #809071));
     line-height: 1.7;
     margin: 0;
@@ -483,7 +483,7 @@
     margin-bottom: 9px;
 }
 .enrollment-document-guide p {
-    font-size: 11px;
+    font-size: 13px;
     color: var(--usk-night-mint, var(--usk-day-muted, #87927b));
     line-height: 1.7;
 }
@@ -498,7 +498,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 11px;
+    font-size: 13px;
     color: var(--usk-night-muted, #97a08d);
 }
 .enrollment-document-guide li svg {
@@ -520,12 +520,12 @@
 }
 .enrollment-help span {
     flex: 1;
-    font-size: 11px;
+    font-size: 13px;
 }
 .enrollment-help strong {
     display: block;
     color: var(--usk-night-mint, #49643c);
-    font-size: 10px;
+    font-size: 12px;
     margin-top: 5px;
 }
 .enrollment-errors {
@@ -568,7 +568,7 @@
     background: transparent;
     border: 0;
     color: var(--usk-night-gold, #8b753c);
-    font-size: 11px;
+    font-size: 13px;
     text-decoration: underline;
     text-underline-offset: 3px;
     cursor: pointer;
@@ -618,7 +618,7 @@
     display: block;
     margin-top: 7px;
     color: var(--usk-night-mint, #87947b);
-    font-size: 11px;
+    font-size: 13px;
     line-height: 1.7;
 }
 .enrollment-list h1 {
@@ -715,15 +715,15 @@
         right: -12px;
     }
     .enrollment-stepper strong {
-        font-size: 10px;
+        font-size: 12px;
     }
 }
 @media (max-width: 480px) {
     .enrollment-page-top {
-        font-size: 11px;
+        font-size: 13px;
     }
     .enrollment-page-top > span {
-        font-size: 9px;
+        font-size: 11.5px;
     }
     .enrollment-page-title h1 {
         font-size: 36px;
@@ -741,7 +741,7 @@
     .enrollment-stepper button > span {
         width: 35px;
         height: 35px;
-        font-size: 10px;
+        font-size: 12px;
     }
     .enrollment-stepper li:not(:last-child)::after {
         width: 15px;

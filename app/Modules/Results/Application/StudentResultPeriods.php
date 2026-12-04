@@ -79,18 +79,38 @@ final class StudentResultPeriods
             $editions = LazyCollection::make([$preferred])->concat($editions);
         }
         foreach ($editions as $edition) {
-            foreach (self::completePeriods($edition->snapshot) as $key => $period) {
-                $number = self::semesterNumber($key, $period['name'] ?? null);
-                if ($number !== null && ! isset($semesters[$number])) {
-                    $semesters[$number] = ['key' => (string) $key, 'period' => $period, 'edition' => $edition];
-                }
-            }
+            $semesters += self::editionPeriods($edition);
             if (count($semesters) === 2) {
                 break;
             }
         }
 
         return $semesters;
+    }
+
+    private static function editionPeriods(AcademicOfficialResult $edition): array
+    {
+        $semesters = [];
+        foreach (self::completePeriods($edition->snapshot) as $key => $period) {
+            $number = self::semesterNumber($key, $period['name'] ?? null);
+            if ($number !== null) {
+                $semesters[$number] ??= ['key' => (string) $key, 'period' => $period, 'edition' => $edition];
+            }
+        }
+
+        return $semesters;
+    }
+
+    public static function annualEditions(array $semesters, AcademicOfficialResult $second, ?AcademicOfficialResult $first = null): ?array
+    {
+        if ($first) {
+            $semesters[1] = self::editionPeriods($first)[1] ?? null;
+        }
+        if (! isset($semesters[1], $semesters[2]) || ! $semesters[2]['edition']->is($second)) {
+            return null;
+        }
+
+        return [1 => $semesters[1], 2 => $semesters[2]];
     }
 
     public function publishedCredits(AcademicEnrollment $entry): ?array

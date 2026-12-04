@@ -90,7 +90,20 @@ final class UniversitySimulation
 
     public function installDemo(): void
     {
-        $this->populateUniversity('password', false, true);
+        $this->populateUniversity((string) (config('academic_demo.password') ?: 'password'), false, true);
+    }
+
+    /** Aucune donnée fictive ni mot de passe public sur une installation réelle. */
+    private function assertDemoAllowed(): void
+    {
+        if (! app()->environment('production')) {
+            return;
+        }
+        $password = (string) config('academic_demo.password');
+        if (! config('academic_demo.allowed') || mb_strlen($password) < 12) {
+            throw new RuntimeException('Données de démonstration refusées en production. Utilisez php artisan usk:install. '
+                .'Pour un site public de démonstration seulement, définissez USK_DEMO_DATA=true et DEMO_ACCOUNTS_PASSWORD (12 caractères minimum).');
+        }
     }
 
     private function assertNewDemoDatabase(): void
@@ -121,6 +134,7 @@ final class UniversitySimulation
                     return;
                 }
                 if ($installDemo) {
+                    $this->assertDemoAllowed();
                     $this->assertNewDemoDatabase();
                     $this->createAdministrator($password);
                 }

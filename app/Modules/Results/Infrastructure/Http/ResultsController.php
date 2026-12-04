@@ -13,22 +13,25 @@ use App\Models\User;
 use App\Modules\Results\Application\Deliberations;
 use App\Modules\Results\Application\ResultAppeals;
 use App\Modules\Results\Application\ResultDocuments;
+use App\Modules\Results\Application\ResultInputs;
 use App\Modules\Results\Application\ResultRules;
 use App\Modules\Results\Application\ResultsAccess;
 use App\Modules\Teaching\Application\Services\LearningFiles;
 use App\Support\DashboardFormResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 
 final class ResultsController
 {
-    public function __construct(private ResultsAccess $access, private ResultRules $rules, private Deliberations $deliberations) {}
+    public function __construct(private ResultsAccess $access, private ResultRules $rules, private ResultInputs $inputs, private Deliberations $deliberations) {}
 
     public function index(Request $request)
     {
         $actor = $request->user();
-        $this->access->staff($actor);
+        $juror = ! $actor->hasRole('admin') || ! $actor->canAny([ResultsAccess::MANAGE, ResultsAccess::JURY, ResultsAccess::PUBLISH]);
+        abort_if($juror && ! ResultsAccess::sits($actor), 403);
         $filters = $request->validate(['version' => 'nullable|integer', 'rule' => 'nullable|integer', 'run' => 'nullable|integer',
             'result' => 'nullable|integer', 'year' => 'nullable|integer', 'q' => 'nullable|string|max:100',
             'state' => 'nullable|in:prepared,open,approved,published,abandoned']);
@@ -41,10 +44,13 @@ final class ResultsController
                     $scope->orWhereJsonContains('program_snapshot->faculty_id', (int) $faculty);
                 }
             }));
+        $seats = AcademicDeliberation::whereJsonContains('jury->ids', $actor->id)->select('academic_result_rule_id');
+        $versions->when($juror, fn ($q) => $q->whereIn('id', AcademicResultRule::whereIn('id', $seats)->select('curriculum_version_id')));
         $years = AcademicYear::whereIn('id', (clone $versions)->select('academic_year_id'))->orderByDesc('start_date')->orderByDesc('id')->get(['id', 'title']);
         $versions->when($filters['year'] ?? null, fn ($q, $id) => $q->where('academic_year_id', $id));
         $version = isset($filters['version']) ? (clone $versions)->with('program', 'academicYear')->findOrFail($filters['version']) : null;
         $ruleQuery = AcademicResultRule::whereIn('curriculum_version_id', (clone $versions)->select('id'))
+            ->when($juror, fn ($q) => $q->whereIn('id', $seats))
             ->when($version, fn ($q) => $q->where('curriculum_version_id', $version->id));
         $rule = isset($filters['rule']) ? (clone $ruleQuery)->with('version.program')->findOrFail($filters['rule']) : null;
         $runQuery = AcademicDeliberation::whereIn('academic_result_rule_id', (clone $ruleQuery)->select('id'))
@@ -68,33 +74,36 @@ final class ResultsController
             : null;
         $levels = $version?->units()->get(['level_id', 'level_title'])->unique('level_id')->values() ?? [];
         $items = $version?->units()->with('items:id,curriculum_unit_id,name')->get()->flatMap(fn ($unit) => $unit->items->map(fn ($item) => [
-            'id' => $item->id, 'title' => $item->name, 'level_id' => $unit->level_id,
+            'id' => $item->id, 'title' => $item->name, 'level_id' => $unit->level_id, 'period_code' => $unit->period_code, 'unit' => $unit->name,
         ])) ?? collect();
-        $assessments = $version ? AcademicAssessment::whereHas('resource.offering.curriculumItem', fn ($q) => $q->where('curriculum_version_id', $version->id))
+        $assessments = $version && ! $juror ? AcademicAssessment::whereHas('resource.offering.curriculumItem', fn ($q) => $q->where('curriculum_version_id', $version->id))
             ->with('resource.offering')->orderBy('id')->paginate(25, ['*'], 'sources_page')->withQueryString()
             ->through(fn ($item) => ['id' => $item->id, 'title' => $item->resource->title, 'ec' => $item->resource->offering->curriculum_item_id, 'session' => $item->session_code, 'state' => $item->state])
             : null;
+        $manages = $version && ! $juror && $actor->can(ResultsAccess::MANAGE);
         $decisionCount = $run?->results()->whereNull('decision')->count();
         $rows = $run?->results()->when($filters['q'] ?? null, fn ($q, $name) => $q->where(function ($q) use ($name) {
             $q->where('snapshot->matricule', 'like', '%'.$name.'%')->orWhere('snapshot->student', 'like', '%'.$name.'%');
         }))->orderBy('id')->paginate(25, ['*'], 'dossiers_page')->withQueryString()->through(fn ($row) => $this->summary($row, $run));
-        $members = User::administrators()->permission(ResultsAccess::JURY)->whereNotNull('email_verified_at')
-            ->when($version, fn ($q) => $q->where(fn ($q) => $q->whereDoesntHave('academicFaculties')->orWhereHas('academicFaculties', fn ($faculty) => $faculty->whereKey($this->access->faculty($version)))))
-            ->orderBy('id')->limit(100)->get()->map(fn ($member) => ['id' => $member->id, 'name' => $member->full_name]);
+        $members = $juror || ! $version ? [] : ResultsAccess::eligibleMembers($this->access->faculty($version))
+            ->map(fn ($member) => ['id' => $member->id, 'name' => $member->full_name.($member->hasRole('professor') ? ' · enseignant' : ' · administration')]);
 
         $areas = $actor->delegatedAreas();
 
         return Inertia::render('dashboard/results/Administration', [
-            'filters' => $filters, 'years' => $years, 'permissions' => ['manage' => $actor->can(ResultsAccess::MANAGE), 'publish' => $actor->can(ResultsAccess::PUBLISH), 'jury' => $actor->can(ResultsAccess::JURY),
+            'filters' => $filters, 'years' => $years, 'permissions' => ['manage' => $actor->can(ResultsAccess::MANAGE), 'publish' => $actor->can(ResultsAccess::PUBLISH), 'jury' => $run ? $this->access->seated($actor, $run) : $juror,
                 'assessments' => $actor->can('publish academic content') && ($areas === null || in_array('assessments', $areas, true))],
             'actor' => $actor->id, 'members' => $members, 'versions' => $versions->with('program', 'academicYear')
                 ->latest('id')->paginate(20, ['*'], 'versions_page')->withQueryString()->through(fn ($v) => ['id' => $v->id, 'title' => $v->program->name.' · '.$v->code.' · '.$v->academicYear->title]),
             'version' => $version ? $version->only(['id', 'code', 'periods']) : null,
             'levels' => $levels, 'items' => $items, 'assessments' => $assessments,
+            'sources' => $version && ! $juror ? $this->sources($version) : [],
+            'ordinary_rules' => $manages ? $this->ordinaryRules($version) : [],
             'rules' => $ruleQuery->when($version, fn ($q) => $q->where('curriculum_version_id', $version->id))->latest('id')->paginate(20, ['*'], 'rules_page')->withQueryString()
                 ->through(fn ($row) => $row->only(['id', 'code', 'reference', 'session_code', 'approved_at', 'level_id'])),
             'rule' => $rule ? $rule->only(['id', 'code', 'reference', 'session_code', 'approved_at', 'level_id', 'configuration']) + [
                 'can_approve' => $actor->can(ResultsAccess::PUBLISH) && $rule->author_id !== $actor->id && $rule->approved_at === null,
+                ...($manages && $rule->approved_at ? $this->preparation($rule) : []),
                 'periods' => $rule->version->units()->where('level_id', $rule->level_id)->get(['period_code', 'period_name'])
                     ->unique('period_code')->values()->map(fn ($unit) => ['code' => $unit->period_code, 'name' => $unit->period_name]),
             ] : null,
@@ -108,6 +117,39 @@ final class ResultsController
             ] : null,
             'appeals' => $appeals,
         ]);
+    }
+
+    /** Numeric assessments that a regulation of this curriculum can count, with the group they concern. */
+    private function sources(CurriculumVersion $version): Collection
+    {
+        return AcademicAssessment::whereNotNull('maximum_points')->where('state', '!=', 'cancelled')
+            ->whereHas('resource.offering', fn ($offer) => $offer->where('academic_year_id', $version->academic_year_id)
+                ->whereHas('curriculumItem', fn ($item) => $item->where('curriculum_version_id', $version->id)))
+            ->with(['resource.offering.group.intake', 'resource.offering.department'])->orderBy('id')->limit(2000)->get()
+            ->map(fn ($row) => ['id' => $row->id, 'title' => $row->resource->title, 'ec' => $row->resource->offering->curriculum_item_id,
+                'session' => $row->session_code, 'audience' => ResultRules::audience($row->resource->offering)]);
+    }
+
+    private function ordinaryRules(CurriculumVersion $version): Collection
+    {
+        return AcademicResultRule::where('curriculum_version_id', $version->id)->whereNotNull('approved_at')->orderBy('id')->get()
+            ->filter(fn ($row) => ! isset($row->configuration['base_rule_id']) && ! isset($row->configuration['period_code']))
+            ->map(fn ($row) => $row->only(['id', 'code', 'session_code', 'level_id']))->values();
+    }
+
+    /** Choices offered instead of technical identifiers when a jury is prepared. */
+    private function preparation(AcademicResultRule $rule): array
+    {
+        $published = AcademicDeliberation::where('academic_result_rule_id', $rule->id)->where('state', 'published');
+
+        return [
+            'publications' => (clone $published)->latest('id')->get()->unique('scope_key')->values()->map(fn ($run) => ['id' => $run->id,
+                'label' => 'Jury n°'.$run->id.' · '.($run->context['period_name'] ?? 'Année').' · édition '.$run->edition]),
+            'accepted_appeals' => ServiceRequest::where('status', 'accepted')->whereHas('officialResult', fn ($result) => $result->whereIn('academic_deliberation_id', (clone $published)->select('id')))
+                ->with('officialResult')->latest('id')->limit(200)->get()->map(fn ($appeal) => ['id' => $appeal->id, 'label' => 'Recours n°'.$appeal->id.' · '.$appeal->officialResult->snapshot['student']]),
+            'roster' => ($rule->configuration['allow_equivalence'] ?? false) ? $this->inputs->roster($rule)->with('profile.user')->limit(2000)->get()
+                ->map(fn ($entry) => ['id' => $entry->id, 'label' => trim($entry->profile->user->full_name.' '.($entry->matricule ?? $entry->profile->matricule))])->sortBy('label')->values() : [],
+        ];
     }
 
     public function storeRule(ResultCommandRequest $request, CurriculumVersion $version)
@@ -172,8 +214,7 @@ final class ResultsController
         if ($actor->can(ResultsAccess::PUBLISH)) {
             $this->access->staff($actor, $run->context['faculty_id'], ResultsAccess::PUBLISH);
         } else {
-            $this->access->staff($actor, $run->context['faculty_id'], ResultsAccess::JURY);
-            abort_unless(in_array($actor->id, $run->jury['ids'], true), 403);
+            abort_unless($this->access->seated($actor, $run) && ResultsAccess::eligible($actor, (int) $run->context['faculty_id']), 403);
         }
 
         $data = $request->validate(['volume' => 'nullable|integer|min:1']);

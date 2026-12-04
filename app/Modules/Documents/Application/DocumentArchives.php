@@ -3,6 +3,7 @@
 namespace App\Modules\Documents\Application;
 
 use App\Models\Student\AcademicDeliberation;
+use App\Models\Student\AcademicOfficialResult;
 use App\Models\Student\AcademicResultDocument;
 use App\Models\Student\OfficialDocument;
 use App\Models\User;
@@ -39,13 +40,22 @@ final class DocumentArchives
         }
         $run = $result->run;
         $kind = explode(':', $result->document_key, 2)[0];
-        $newer = AcademicDeliberation::where('scope_key', $run->scope_key)->where('edition', '>', $run->edition)->where('state', 'published')->exists();
+        $newer = $this->replaced($run);
+        if ($kind === 'annual-report') {
+            $first = AcademicOfficialResult::with('run')->find((int) (explode(':', $result->document_key)[2] ?? 0));
+            $newer = $newer || ($first && $this->replaced($first->run));
+        }
 
         return [
-            'type' => ['minutes' => 'Procès-verbal', 'report' => 'Bulletin', 'transcript' => 'Relevé annuel'][$kind] ?? 'Résultat officiel',
+            'type' => ['minutes' => 'Procès-verbal', 'report' => 'Bulletin', 'transcript' => 'Relevé annuel', 'annual-report' => 'Résultats des deux semestres'][$kind] ?? 'Résultat officiel',
             'institution' => $run->context['university'], 'number' => $result->reference, 'issued_at' => $result->created_at, 'expires_at' => null,
             'status' => $result->document_revoked_at || ! in_array($run->state, ['approved', 'published'], true) ? 'revoked' : ($newer ? 'replaced' : 'valid'),
         ];
+    }
+
+    private function replaced(AcademicDeliberation $run): bool
+    {
+        return AcademicDeliberation::where('scope_key', $run->scope_key)->where('edition', '>', $run->edition)->where('state', 'published')->exists();
     }
 
     public function revokeResult(AcademicResultDocument $document, User $actor, string $reason): void

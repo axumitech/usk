@@ -27,5 +27,8 @@ export const addDays = (value: string, days: number) => {
     date.setUTCDate(date.getUTCDate() + days);
     return date.toISOString().slice(0, 10);
 };
+// Accepts a calendar date or a full ISO timestamp (Laravel date casts serialise as the latter).
 export const dateLabel = (value: string) =>
-    new Date(`${value}T12:00:00Z`).toLocaleDateString('fr-FR', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long' });
+    new Date(`${value.slice(0, 10)}T12:00:00Z`).toLocaleDateString('fr-FR', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long' });
+export const calendarDateLabel = (value: string) =>
+    new Date(`${value.slice(0, 10)}T12:00:00Z`).toLocaleDateString('fr-FR', { timeZone: zone, day: 'numeric', month: 'long', year: 'numeric' });

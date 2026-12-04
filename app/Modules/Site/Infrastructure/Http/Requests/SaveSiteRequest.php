@@ -24,6 +24,7 @@ class SaveSiteRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'revision' => ['sometimes', 'nullable', 'string', 'size:64'],
             'siteName' => ['required', 'string', 'max:255'],
             'siteTagline' => ['nullable', 'string', 'max:255'],
             'contactEmail' => ['nullable', 'email', 'max:255'],

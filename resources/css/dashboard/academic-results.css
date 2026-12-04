@@ -348,6 +348,22 @@
     gap: 0.5rem;
     min-height: 2.5rem;
 }
+.results-workspace .portal-form fieldset label:not(:has(> input[type='checkbox'])) {
+    flex-direction: column;
+    align-items: stretch;
+    align-self: start;
+    gap: 0.3rem;
+}
+.results-workspace .portal-form fieldset fieldset,
+.results-workspace .portal-form fieldset > p {
+    grid-column: 1 / -1;
+}
+.results-workspace .portal-form fieldset > button {
+    justify-self: start;
+    align-self: end;
+    min-height: 2.5rem;
+    height: auto;
+}
 .results-workspace .portal-form input[type='checkbox'] {
     width: 1.1rem;
     height: 1.1rem;
@@ -382,4 +398,19 @@
         grid-column: 2;
         grid-row: 1;
     }
+}
+
+/* ORDRE 02 — composition du jury : recherche du président et du secrétaire, filtre des membres */
+.portal-form .results-combobox-field {
+    display: grid;
+    gap: 6px;
+}
+.portal-form .results-combobox-field > label {
+    display: block;
+    font-weight: 600;
+}
+.portal-form .results-member-filter {
+    width: 100%;
+    min-height: var(--ds-control, 44px);
+    margin: 4px 0 10px;
 }

@@ -6,6 +6,7 @@ use App\Models\AcademicYear;
 use App\Models\Student\AcademicAttendance;
 use App\Models\Student\AcademicSession;
 use App\Models\User;
+use App\Modules\Assessment\Application\AssessmentSessions;
 use App\Modules\Student\Application\Services\Audit;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 final class SessionLifecycle
 {
-    public function __construct(private ScheduleService $schedule, private ScheduleNotices $notices) {}
+    public function __construct(private ScheduleService $schedule, private ScheduleNotices $notices, private AssessmentSessions $assessments) {}
 
     public function apply(AcademicSession $session, User $actor, array $input, bool $requireReview = true): void
     {
@@ -68,6 +69,9 @@ final class SessionLifecycle
                 if ($session->starts_at <= now() || AcademicAttendance::where('academic_session_id', $session->id)->exists()) {
                     throw ValidationException::withMessages(['action' => 'La séance a commencé ou possède un appel enregistré.']);
                 }
+                if ($action === 'cancel') {
+                    $this->assessments->assertCancellable($session);
+                }
                 $session->update(['cancelled_at' => now(), 'change_reason' => $reason]);
                 if ($action === 'reschedule') {
                     if (CarbonImmutable::parse($input['starts_at'], 'Africa/Kinshasa') <= now()) {
@@ -84,6 +88,7 @@ final class SessionLifecycle
                     }
                     $this->schedule->save($values + ['replaces_session_id' => $session->id, 'is_published' => $session->is_published, 'reason' => $reason], $actor->id);
                     $replacement = $session->successor()->firstOrFail();
+                    $this->assessments->moved($session, $replacement, $actor->id, $reason);
                     if ($session->is_published) {
                         $this->notices->session($replacement, 'rescheduled', $session);
                     }

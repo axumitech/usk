@@ -36,11 +36,13 @@ function DepartmentChoice({
     academic,
     department,
     options,
+    notice,
     onFeedback,
 }: {
     academic: number;
     department: PortalProps['department'];
     options: PortalProps['department_options'];
+    notice?: string | null;
     onFeedback: (message: string) => void;
 }) {
     const form = useForm({ academic_department_id: '' });
@@ -50,7 +52,7 @@ function DepartmentChoice({
                 Département · <strong>{department.name}</strong>
             </p>
         );
-    if (!options.length) return null;
+    if (!options.length) return notice ? <p className="portal-muted">{notice}</p> : null;
 
     return (
         <section className="portal-panel" aria-labelledby="student-department-title">
@@ -653,6 +655,7 @@ export default function Portal(props: PortalProps) {
                         academic={academic.id}
                         department={props.department}
                         options={props.department_options}
+                        notice={props.department_notice}
                         onFeedback={notify}
                     />
                 )}
@@ -768,7 +771,7 @@ export default function Portal(props: PortalProps) {
                             </section>
                         )}
                         {((section === 'overview' && permissions.courses_view?.allowed) || isCourseList) && (
-                            <PedagogicalRegistrationNotice courses={props.pedagogical_registration_pending} />
+                            <PedagogicalRegistrationNotice courses={props.pedagogical_registration_pending} notices={props.pedagogy_notices} />
                         )}
                         {section === 'overview' && props.overview && (
                             <StudentOverview

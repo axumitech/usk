@@ -13,6 +13,7 @@ export type Row = {
     academic_year_id?: number;
     level_id?: number;
     normal_duration?: number | null;
+    department_choice_year?: number | null;
     degree?: string | null;
     progression_mode?: string;
     weighting_mode?: string;
@@ -20,7 +21,15 @@ export type Row = {
     acronym?: string | null;
     site_id?: number | null;
 };
-export type Level = { id: number; faculty_id: number; title: string; code: string };
+export type Level = {
+    id: number;
+    faculty_id: number;
+    title: string;
+    code: string;
+    student_department_choice_overridden?: boolean | null;
+    student_department_choice_enabled?: boolean | null;
+    pivot?: { position?: number | null };
+};
 export type Program = Row & { levels: Level[]; faculty: { id: number; name: string }; cycle: { id: number; name: string }; versions_count?: number };
 export type Course = {
     semester?: number | string | null;
@@ -156,6 +165,7 @@ export type Props = {
     comparison: Difference[] | null;
     audit: { id: number; action: string; reason: string; actor_id: number; created_at: string }[];
     abilities: { manage: boolean; curriculum: boolean; finance?: boolean; programFinance?: boolean };
+    canViewInstitution?: boolean;
     filters: {
         tab?: 'institution' | 'programs' | 'curriculum';
         program?: number;

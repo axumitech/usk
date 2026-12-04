@@ -87,7 +87,7 @@
 
 .teacher-shell-brand small {
     color: #f5ebd7;
-    font-size: 0.62rem;
+    font-size: 0.75rem;
     font-weight: 600;
     line-height: 1.2;
 }
@@ -117,7 +117,7 @@
     width: 2rem;
     border-color: #ffffff70;
     border-radius: 50%;
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
 }
 
 .teacher-shell-profile-link .professor-portrait svg {
@@ -134,7 +134,7 @@
     border-radius: 999px;
     background: var(--teacher-shell-gold);
     color: #2e2b13;
-    font-size: 0.64rem;
+    font-size: 0.75rem;
     font-weight: 800;
     line-height: 1.2;
     text-align: center;
@@ -189,7 +189,7 @@
 .teacher-shell-tabs > div {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: clamp(0.12rem, 0.7vw, 0.42rem);
+    gap: clamp(0.75rem, 0.7vw, 0.42rem);
     width: min(100%, 32rem);
     margin-inline: auto;
 }
@@ -205,7 +205,7 @@
     min-height: 3.55rem;
     padding: 0.18rem 0.06rem;
     color: var(--usk-night-muted, #506b5e);
-    font-size: clamp(0.62rem, 2.45vw, 0.77rem);
+    font-size: clamp(0.75rem, 2.45vw, 0.77rem);
     font-weight: 650;
     line-height: 1.12;
     text-decoration: none;
@@ -404,7 +404,7 @@
     }
 
     .teacher-shell-sidebar .teacher-shell-brand small {
-        font-size: 0.7rem;
+        font-size: 0.75rem;
     }
 
     .teacher-shell-identity {
@@ -467,7 +467,7 @@
 
     .teacher-shell-period small {
         color: #f4e5bf;
-        font-size: 0.69rem;
+        font-size: 0.75rem;
     }
 
     .teacher-shell-sidebar .teacher-shell-nav-link:hover,

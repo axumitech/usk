@@ -1,15 +1,18 @@
 import PageHeading from '@/components/admin/PageHeading';
+import Combobox from '@/components/design/Combobox';
 import Pagination from '@/components/admin/Pagination';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import { money } from '@/components/student/types';
 import { usePanelFade } from '@/hooks/use-panel-fade';
 import { formatDate } from '@/lib/studentEnrollment';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, ArrowUpRight, BookOpen, Building2, Layers3, Plus } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Building2, Plus } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import '../../../../css/dashboard/academic-structure.css';
 import CurriculumEditor from './CurriculumEditor';
 import ReferenceEditor from './ReferenceEditor';
+import StructureNav from './StructureNav';
+import { institutionOrientationLabel, levelOrientation, programOrientation } from '@/lib/orientationRule';
 import CreatePromotionGroup from './CreatePromotionGroup';
 import { AnnualDrafts, GenerateSchedule, NewVersion, ScheduleReport, Transition } from './VersionDialogs';
 import { messages, statusLabels, type AnnualFinance, type Props, type ReferenceKind, type Row, type Student, type Version } from './types';
@@ -130,18 +133,23 @@ function Binding({ context, version }: { context: Props; version: NonNullable<Pr
     };
     return (
         <form onSubmit={submit} className="as-fields as-binding">
-            <label>
-                Inscription sans maquette
-                <select required value={form.data.enrollment_id} onChange={(event) => form.setData('enrollment_id', event.target.value)}>
-                    <option value="">Choisir explicitement une inscription</option>
-                    {compatible.map((entry) => (
-                        <option key={entry.id} value={entry.id}>
-                            {entry.profile.user.first_name} {entry.profile.user.last_name} · {entry.matricule || entry.level.title} ·{' '}
-                            {entry.academic_year.title}
-                        </option>
-                    ))}
-                </select>
-            </label>
+            <div className="as-combobox-field">
+                <label htmlFor="binding-enrollment">Inscription sans maquette (étudiant)</label>
+                <Combobox
+                    id="binding-enrollment"
+                    required
+                    items={compatible.map((entry) => ({
+                        value: entry.id,
+                        label: `${entry.profile.user.first_name} ${entry.profile.user.last_name}`,
+                        hint: [entry.matricule, entry.level.title, entry.academic_year.title].filter(Boolean).join(' · '),
+                    }))}
+                    value={form.data.enrollment_id}
+                    onChange={(value) => form.setData('enrollment_id', value)}
+                    placeholder="Rechercher par nom ou matricule"
+                    emptyLabel="Aucune inscription compatible sur cette page."
+                    aria-invalid={Boolean(form.errors.enrollment_id)}
+                />
+            </div>
             <label>
                 Motif de rattachement
                 <input
@@ -210,7 +218,7 @@ export default function AcademicStructure() {
                 <p className="as-empty">{empty}</p>
             ) : (
                 <div className="as-scroll">
-                    <table className="as-table">
+                    <table className="as-table as-table--stack">
                         <thead>
                             <tr>
                                 <th>Code</th>
@@ -228,17 +236,17 @@ export default function AcademicStructure() {
 
                                 return (
                                     <tr key={row.id}>
-                                        <td>{row.code}</td>
-                                        <td>
+                                        <td data-label="Code">{row.code}</td>
+                                        <td data-label="Nom">
                                             {row.name}
                                             {details && <small>{details}</small>}
                                             {groups.length > 0 && <small>Groupes · {groups.map((group) => group.name).join(', ')}</small>}
                                         </td>
-                                        <td>
-                                            <span className="as-badge">{row.is_active ? 'Actif' : 'Inactif'}</span>
+                                        <td data-label="Statut">
+                                            <span className={`as-badge ${row.is_active ? 'as-established' : ''}`}>{row.is_active ? 'Actif' : 'Inactif'}</span>
                                         </td>
                                         {context.abilities.manage && (
-                                            <td>
+                                            <td data-label="Actions">
                                                 <div className="as-actions">
                                                     <button onClick={() => open(kind, row)}>Modifier</button>
                                                     {kind === 'promotion' && (
@@ -293,21 +301,8 @@ export default function AcademicStructure() {
                         {context.success}
                     </p>
                 )}
-                {tab === 'programs' && (
-                    <nav className="as-tabs" aria-label="Référentiel universitaire">
-                        {(
-                            [
-                                { id: 'institution', label: 'Établissement', icon: Building2 },
-                                { id: 'programs', label: 'Programmes', icon: Layers3 },
-                                { id: 'curriculum', label: 'Maquettes', icon: BookOpen },
-                            ] as const
-                        ).map(({ id, label, icon: Icon }) => (
-                            <button key={id} aria-current={id === 'programs' ? 'page' : undefined} onClick={() => setTab(id)}>
-                                <Icon size={17} />
-                                {label}
-                            </button>
-                        ))}
-                    </nav>
+                {(tab !== 'curriculum' || !context.selectedProgram) && (
+                    <StructureNav current={tab} onTab={setTab} canViewInstitution={context.canViewInstitution ?? true} />
                 )}
                 {!context.institution && tab !== 'institution' && (
                     <div className="as-note">
@@ -370,6 +365,36 @@ export default function AcademicStructure() {
                                 <p className="as-note">Renseignez le nom officiel, le sigle et le code de l’université.</p>
                             )}
                         </section>
+                        <section className="as-panel as-establishment-panel" aria-labelledby="as-orientation-rule">
+                            <div className="as-panel-title">
+                                <div>
+                                    <h2 id="as-orientation-rule">Choix du département</h2>
+                                    <p className="as-note">
+                                        Règle générale : <strong>{institutionOrientationLabel(institution)}</strong>.
+                                    </p>
+                                </div>
+                                {context.abilities.manage && institution && (
+                                    <button type="button" className="admin-secondary" onClick={() => open('university', institution)}>
+                                        Modifier la règle générale
+                                    </button>
+                                )}
+                            </div>
+                            <ol className="as-priority">
+                                <li>
+                                    <strong>Niveau</strong> — une décision prise sur un niveau prévaut sur toutes les autres.
+                                    <Link href={route('dashboard.admin.faculties.index')}>Configurer par niveau dans la faculté</Link>
+                                </li>
+                                <li>
+                                    <strong>Programme</strong> — un programme peut fixer sa propre année, ou n’avoir aucune orientation.
+                                    <button type="button" onClick={() => setTab('programs')}>
+                                        Voir la règle de chaque programme
+                                    </button>
+                                </li>
+                                <li>
+                                    <strong>Établissement</strong> — la règle générale ci-dessus s’applique à tous les autres cas.
+                                </li>
+                            </ol>
+                        </section>
                         <section className="as-panel as-establishment-panel" aria-labelledby="as-faculty-directory">
                             <h2 id="as-faculty-directory">Facultés</h2>
                             {context.faculties.length ? (
@@ -425,12 +450,13 @@ export default function AcademicStructure() {
                                 <button className="admin-secondary">Rechercher</button>
                             </form>
                             <div className="as-scroll" data-dashboard-panel="tab q programs_page">
-                                <table className="as-table">
+                                <table className="as-table as-table--stack">
                                     <thead>
                                         <tr>
                                             <th>Programme</th>
                                             <th>Faculté / cycle</th>
                                             <th>Niveaux existants</th>
+                                            <th>Choix du département</th>
                                             <th>Statut</th>
                                             <th>Actions</th>
                                         </tr>
@@ -438,19 +464,38 @@ export default function AcademicStructure() {
                                     <tbody>
                                         {context.programs.data.map((program) => (
                                             <tr key={program.id}>
-                                                <td>
+                                                <td data-label="Programme">
                                                     <strong>{program.name}</strong>
                                                     <small>
                                                         {program.code} · {program.versions_count ?? 0} version(s)
                                                     </small>
                                                 </td>
-                                                <td>
+                                                <td data-label="Faculté / cycle">
                                                     {program.faculty.name}
                                                     <small>{program.cycle.name}</small>
                                                 </td>
-                                                <td>{program.levels.map((level) => level.code).join(' · ')}</td>
-                                                <td>{program.is_active ? 'Actif' : 'Inactif'}</td>
-                                                <td>
+                                                <td data-label="Niveaux">{program.levels.map((level) => level.code).join(' · ') || '—'}</td>
+                                                <td data-label="Choix du département">
+                                                    {(() => {
+                                                        const rule = programOrientation(program, institution);
+                                                        const levelRules = program.levels.filter((level) => level.student_department_choice_overridden).length;
+                                                        return (
+                                                            <>
+                                                                {rule.label}
+                                                                <small>
+                                                                    {rule.originLabel}
+                                                                    {levelRules > 0 && ` · ${levelRules} niveau${levelRules > 1 ? 'x' : ''} avec une décision propre`}
+                                                                </small>
+                                                            </>
+                                                        );
+                                                    })()}
+                                                </td>
+                                                <td data-label="Statut">
+                                                    <span className={`as-badge ${program.is_active ? 'as-established' : ''}`}>
+                                                        {program.is_active ? 'Actif' : 'Inactif'}
+                                                    </span>
+                                                </td>
+                                                <td data-label="Actions">
                                                     <div className="as-actions">
                                                         <button
                                                             type="button"
@@ -499,7 +544,11 @@ export default function AcademicStructure() {
                                         {selectedProgram.name}
                                     </h2>
                                     <p className="as-note">
-                                        {selectedProgram.faculty.name} · {selectedProgram.code}
+                                        <Link href={route('dashboard.admin.faculties.index', { faculty: selectedProgram.faculty.id })}>
+                                            {selectedProgram.faculty.name}
+                                        </Link>{' '}
+                                        · {selectedProgram.code} · {programOrientation(selectedProgram, institution).label.toLowerCase()} (
+                                        {programOrientation(selectedProgram, institution).originLabel.toLowerCase()})
                                     </p>
                                 </div>
                                 <div className="as-columns">
@@ -515,12 +564,21 @@ export default function AcademicStructure() {
                                         <p className="as-note">Les niveaux sont les étapes d’études rattachées à ce programme.</p>
                                         {selectedProgram.levels.length ? (
                                             <ul>
-                                                {selectedProgram.levels.map((level) => (
-                                                    <li key={level.id} className="as-reference-row">
-                                                        <strong>{level.title}</strong>
-                                                        <span className="as-badge">{level.code}</span>
-                                                    </li>
-                                                ))}
+                                                {selectedProgram.levels.map((level, index) => {
+                                                    const rule = levelOrientation(level, level.pivot?.position ?? index + 1, selectedProgram, institution);
+                                                    return (
+                                                        <li key={level.id} className="as-reference-row">
+                                                            <span>
+                                                                <strong>{level.title}</strong>
+                                                                <small>
+                                                                    {rule.open ? 'Choix du département ouvert' : 'Pas de choix du département'} ·{' '}
+                                                                    {rule.originLabel}
+                                                                </small>
+                                                            </span>
+                                                            <span className="as-badge">{level.code}</span>
+                                                        </li>
+                                                    );
+                                                })}
                                             </ul>
                                         ) : (
                                             <p className="as-empty">Aucun niveau rattaché à ce programme.</p>

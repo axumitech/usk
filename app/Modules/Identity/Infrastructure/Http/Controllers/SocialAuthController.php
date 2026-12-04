@@ -9,7 +9,10 @@ use App\Modules\Identity\Domain\Nationality;
 use App\Modules\Identity\Infrastructure\Services\SocialiteService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Laravel\Socialite\Two\InvalidStateException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class SocialAuthController extends Controller
 {
@@ -22,8 +25,21 @@ class SocialAuthController extends Controller
 
     public function callback(Request $request, string $provider, SocialiteService $service, SocialLogin $useCase)
     {
-        $socialUser = $service->user($provider);
-        $user = $useCase->execute($provider, $socialUser);
+        try {
+            $socialUser = $service->user($provider);
+            $user = $useCase->execute($provider, $socialUser);
+        } catch (HttpExceptionInterface $exception) {
+            throw $exception;
+        } catch (ValidationException $exception) {
+            throw $exception->redirectTo(route('login.show'));
+        } catch (\Throwable $exception) {
+            // Retour sans état valide, refus de l'utilisateur ou fournisseur indisponible : rien n'est ouvert.
+            if (! $exception instanceof InvalidStateException) {
+                report($exception);
+            }
+
+            return to_route('login.show')->withErrors(['email' => 'La connexion avec ce fournisseur n’a pas abouti. Réessayez ou utilisez votre mot de passe.']);
+        }
 
         if ($user) {
             return $this->login($request, $user);
@@ -76,6 +92,9 @@ class SocialAuthController extends Controller
     private function login(Request $request, User $user)
     {
         $request->session()->forget(self::PENDING_REGISTRATION);
+        if (\App\Models\User::whereKey($user->id())->whereNotNull('deactivated_at')->exists()) {
+            return to_route('login.show')->withErrors(['email' => \App\Models\User::DEACTIVATED]);
+        }
         Auth::loginUsingId($user->id());
         $request->session()->regenerate();
         Inertia::clearHistory();

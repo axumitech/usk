@@ -1,5 +1,8 @@
 import Pagination from '@/components/admin/Pagination';
+import Combobox from '@/components/design/Combobox';
+import { normalizeSearch } from '@/components/design/comboboxFilter';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
+import type { RuleItem, RuleSource } from '@/lib/resultRule';
 import AcademicForm, { type Field, type FormSpec } from '@/pages/dashboard/studentAcademic/AcademicForm';
 import { dateTime } from '@/pages/dashboard/teaching/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -8,6 +11,15 @@ import { useState } from 'react';
 import '../../../../css/dashboard/academic-results.css';
 import '../../../../css/dashboard/student-academic.css';
 import '../../../../css/student-portal.css';
+import RuleEditor, { RuleSummary } from './RuleEditor';
+
+const assessmentStates: Record<string, string> = {
+    draft: 'Brouillon',
+    published: 'Publiée',
+    closed: 'Clôturée',
+    cancelled: 'Annulée',
+    archived: 'Archivée',
+};
 
 type Page<T> = { data: T[]; total: number };
 type Period = { code: string; name: string };
@@ -19,7 +31,10 @@ type Rule = {
     session_code: string;
     approved_at: string | null;
     can_approve?: boolean;
-    configuration?: { period_code?: string | null; base_rule_id?: number | null };
+    configuration?: { period_code?: string | null; base_rule_id?: number | null; allow_equivalence?: boolean } & Record<string, unknown>;
+    publications?: { id: number; label: string }[];
+    accepted_appeals?: { id: number; label: string }[];
+    roster?: { id: number; label: string }[];
     periods?: Period[];
 };
 type Run = {
@@ -91,7 +106,9 @@ type Props = {
     versions: Page<{ id: number; title: string }>;
     version: { id: number; code: string; periods?: Period[] } | null;
     levels: { level_id: number; level_title: string }[];
-    items: { id: number; title: string; level_id: number }[];
+    items: RuleItem[];
+    sources: RuleSource[];
+    ordinary_rules: { id: number; code: string; session_code: string; level_id: number }[];
     assessments: Page<{ id: number; title: string; ec: number; session: string; state: string }> | null;
     rules: Page<Rule>;
     rule: Rule | null;
@@ -190,125 +207,8 @@ const stageAdvice: Record<string, string> = {
     abandoned: 'La préparation a été abandonnée. Cette édition est conservée pour consultation.',
 };
 
-function RuleForm({ version, levels, periods }: { version: number; levels: Props['levels']; periods: Period[] }) {
-    const form = useForm({ level_id: '', period_code: '', code: '', session_code: '', effective_on: '', reference: '', configuration: '' });
-    const [error, setError] = useState('');
-    return (
-        <details>
-            <summary>Créer une version de règlement</summary>
-            <p>
-                Renseignez le règlement approuvé par l’établissement. Les seuils sont en centièmes, les poids en points de base. L’aide de
-                configuration décrit les champs requis.
-            </p>
-            <form
-                className="portal-form"
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    try {
-                        const configuration: unknown = JSON.parse(form.data.configuration);
-                        if (!configuration || typeof configuration !== 'object' || Array.isArray(configuration)) throw new Error();
-                        setError('');
-                        form.transform(({ period_code, ...data }) => ({
-                            ...data,
-                            configuration: { ...configuration, period_code: period_code || null },
-                        }));
-                        form.post(route(prefix + 'store-rule', version), { preserveScroll: true });
-                    } catch {
-                        setError('Saisissez un objet JSON valide.');
-                    }
-                }}
-            >
-                <label>
-                    Niveau{' '}
-                    <select required value={form.data.level_id} onChange={(e) => form.setData('level_id', e.target.value)}>
-                        <option value="">Choisir le niveau</option>
-                        {levels.map((level) => (
-                            <option key={level.level_id} value={level.level_id}>
-                                {level.level_title}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-                {periods.length > 0 && (
-                    <label>
-                        Périmètre du règlement
-                        <select value={form.data.period_code} onChange={(event) => form.setData('period_code', event.target.value)}>
-                            <option value="">Année complète</option>
-                            {periods.map((period) => (
-                                <option key={period.code} value={period.code}>
-                                    {period.name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                )}
-                <label>
-                    Code de version <input required value={form.data.code} onChange={(e) => form.setData('code', e.target.value)} />
-                </label>
-                <label>
-                    Code de session <input required value={form.data.session_code} onChange={(e) => form.setData('session_code', e.target.value)} />
-                </label>
-                <label>
-                    Applicable à partir du{' '}
-                    <input required type="date" value={form.data.effective_on} onChange={(e) => form.setData('effective_on', e.target.value)} />
-                </label>
-                <label>
-                    Référence réglementaire <input required value={form.data.reference} onChange={(e) => form.setData('reference', e.target.value)} />
-                </label>
-                <label>
-                    Configuration du règlement{' '}
-                    <textarea
-                        required
-                        rows={14}
-                        spellCheck={false}
-                        value={form.data.configuration}
-                        onChange={(e) => form.setData('configuration', e.target.value)}
-                    />
-                </label>
-                {error && <p role="alert">{error}</p>}
-                {Object.values(form.errors).map((message, index) => (
-                    <p key={index} role="alert">
-                        {message}
-                    </p>
-                ))}
-                <button className="admin-primary" disabled={form.processing}>
-                    Soumettre pour approbation
-                </button>
-            </form>
-            <details>
-                <summary>Aide de configuration</summary>
-                <ul>
-                    <li>
-                        Barème et calcul. scale, precision, rounding (half_up, half_even, down), weighting (uniform, credits, coefficients), ec_pass
-                        et ue_pass.
-                    </li>
-                    <li>
-                        Crédits et compensation. credit_label, allow_equivalence, compensation (none, unit, period), compensation_floor et period_pass
-                        si applicables, eliminatory_below si prévu. Une UE composée exige la validation de chaque EC attendu et ne peut pas être
-                        compensée.
-                    </li>
-                    <li>
-                        Sources. items associe les EC de la période choisie à leurs évaluations pondérées. La somme des poids doit être 10 000 pour
-                        chaque EC calculé.
-                    </li>
-                    <li>
-                        Rattrapage. base_rule_id, resit_policy (replace, best, keep), resit_eligibility (failed_ec, failed_unit, all_registered),
-                        missing_resit (retain, incomplete).
-                    </li>
-                    <li>
-                        Jury et recours. quorum, appeal_days et decisions. Pour chaque code de décision, fournir label, permits_incomplete,
-                        permits_eliminatory, progression (none, same, next, conditional) et minimum_credits si applicable. retake accepte
-                        unacquired_units ou whole_year pour le redoublement. Le passage conditionnel exige unacquired_units. Pour la fin de cursus,
-                        renseigner completion_credits en centièmes, éventuellement completion_evidence et completion_alignment (exact_version ou
-                        identical_units).
-                    </li>
-                </ul>
-            </details>
-        </details>
-    );
-}
-
-function PrepareForm({ rule, members }: { rule: Rule; members: Props['members'] }) {
+function PrepareForm({ rule, members, items }: { rule: Rule; members: Props['members']; items: RuleItem[] }) {
+    const [memberQuery, setMemberQuery] = useState('');
     const form = useForm({
         period_code: rule.configuration?.period_code ?? '',
         meeting_at: '',
@@ -317,10 +217,15 @@ function PrepareForm({ rule, members }: { rule: Rule; members: Props['members'] 
         members: [] as number[],
         previous_id: '',
         appeal_id: '',
-        equivalences: '',
+        equivalences: [] as { enrollment: string; item: string; reference: string }[],
         reason: '',
     });
-    const [error, setError] = useState('');
+    const levelItems = items.filter((item) => item.level_id === rule.level_id);
+    const equivalence = (index: number, change: Partial<(typeof form.data.equivalences)[number]>) =>
+        form.setData(
+            'equivalences',
+            form.data.equivalences.map((row, position) => (position === index ? { ...row, ...change } : row)),
+        );
     return (
         <details>
             <summary>Préparer une délibération</summary>
@@ -328,15 +233,7 @@ function PrepareForm({ rule, members }: { rule: Rule; members: Props['members'] 
                 className="portal-form"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    try {
-                        const equivalences: unknown = form.data.equivalences ? JSON.parse(form.data.equivalences) : [];
-                        if (!Array.isArray(equivalences)) throw new Error();
-                        setError('');
-                        form.transform((data) => ({ ...data, equivalences }));
-                        form.post(route(prefix + 'prepare', rule.id), { preserveScroll: true });
-                    } catch {
-                        setError('Les équivalences doivent former un tableau JSON.');
-                    }
+                    form.post(route(prefix + 'prepare', rule.id), { preserveScroll: true });
                 }}
             >
                 {Boolean(rule.periods?.length) && !rule.configuration?.base_rule_id && (
@@ -362,62 +259,150 @@ function PrepareForm({ rule, members }: { rule: Rule; members: Props['members'] 
                     Date du jury (Kinshasa){' '}
                     <input type="datetime-local" required value={form.data.meeting_at} onChange={(e) => form.setData('meeting_at', e.target.value)} />
                 </label>
-                <label>
-                    Président{' '}
-                    <select required value={form.data.chair} onChange={(e) => form.setData('chair', e.target.value)}>
-                        <option value="">Choisir</option>
-                        {members.map((member) => (
-                            <option key={member.id} value={member.id}>
-                                {member.name}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-                <label>
-                    Secrétaire{' '}
-                    <select required value={form.data.secretary} onChange={(e) => form.setData('secretary', e.target.value)}>
-                        <option value="">Choisir</option>
-                        {members.map((member) => (
-                            <option key={member.id} value={member.id}>
-                                {member.name}
-                            </option>
-                        ))}
-                    </select>
-                </label>
+                <div className="results-combobox-field">
+                    <label htmlFor="jury-chair">Président</label>
+                    <Combobox
+                        id="jury-chair"
+                        required
+                        items={members.map((member) => ({ value: member.id, label: member.name }))}
+                        value={form.data.chair}
+                        onChange={(value) => form.setData('chair', value)}
+                        placeholder="Rechercher un membre par nom"
+                        emptyLabel="Aucun membre habilité pour ce jury."
+                    />
+                </div>
+                <div className="results-combobox-field">
+                    <label htmlFor="jury-secretary">Secrétaire</label>
+                    <Combobox
+                        id="jury-secretary"
+                        required
+                        items={members.map((member) => ({ value: member.id, label: member.name }))}
+                        value={form.data.secretary}
+                        onChange={(value) => form.setData('secretary', value)}
+                        placeholder="Rechercher un membre par nom"
+                        emptyLabel="Aucun membre habilité pour ce jury."
+                    />
+                </div>
                 <fieldset>
                     <legend>Membres du jury</legend>
-                    {members.map((member) => (
-                        <label key={member.id}>
-                            <input
-                                type="checkbox"
-                                checked={form.data.members.includes(member.id)}
-                                onChange={(e) =>
-                                    form.setData(
-                                        'members',
-                                        e.target.checked ? [...form.data.members, member.id] : form.data.members.filter((id) => id !== member.id),
-                                    )
-                                }
-                            />{' '}
-                            {member.name}
-                        </label>
-                    ))}
+                    {members.length > 8 && (
+                        <input
+                            type="search"
+                            className="results-member-filter"
+                            aria-label="Filtrer les membres du jury"
+                            placeholder="Filtrer par nom"
+                            value={memberQuery}
+                            onChange={(event) => setMemberQuery(event.target.value)}
+                        />
+                    )}
+                    {members
+                        .filter(
+                            (member) => form.data.members.includes(member.id) || normalizeSearch(member.name).includes(normalizeSearch(memberQuery)),
+                        )
+                        .map((member) => (
+                            <label key={member.id}>
+                                <input
+                                    type="checkbox"
+                                    checked={form.data.members.includes(member.id)}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'members',
+                                            e.target.checked ? [...form.data.members, member.id] : form.data.members.filter((id) => id !== member.id),
+                                        )
+                                    }
+                                />{' '}
+                                {member.name}
+                            </label>
+                        ))}
                 </fieldset>
-                <label>
-                    Publication à rectifier (identifiant){' '}
-                    <input type="number" min={1} value={form.data.previous_id} onChange={(e) => form.setData('previous_id', e.target.value)} />
-                </label>
-                <label>
-                    Recours accepté (identifiant, si applicable){' '}
-                    <input type="number" min={1} value={form.data.appeal_id} onChange={(e) => form.setData('appeal_id', e.target.value)} />
-                </label>
-                <label>
-                    Équivalences autorisées (tableau JSON avec enrollment, item et reference){' '}
-                    <textarea value={form.data.equivalences} onChange={(e) => form.setData('equivalences', e.target.value)} />
-                </label>
+                {Boolean(rule.publications?.length) && (
+                    <label>
+                        Publication à rectifier
+                        <select value={form.data.previous_id} onChange={(e) => form.setData('previous_id', e.target.value)}>
+                            <option value="">Aucune : première publication</option>
+                            {rule.publications?.map((row) => (
+                                <option key={row.id} value={row.id}>
+                                    {row.label}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                )}
+                {Boolean(rule.accepted_appeals?.length) && (
+                    <label>
+                        Recours accepté à l’origine de la rectification
+                        <select value={form.data.appeal_id} onChange={(e) => form.setData('appeal_id', e.target.value)}>
+                            <option value="">Aucun</option>
+                            {rule.accepted_appeals?.map((row) => (
+                                <option key={row.id} value={row.id}>
+                                    {row.label}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                )}
+                {rule.configuration?.allow_equivalence && (
+                    <fieldset>
+                        <legend>Équivalences autorisées</legend>
+                        {form.data.equivalences.map((row, index) => (
+                            <div key={index}>
+                                <label>
+                                    Étudiant
+                                    <select required value={row.enrollment} onChange={(e) => equivalence(index, { enrollment: e.target.value })}>
+                                        <option value="">Choisir</option>
+                                        {rule.roster?.map((entry) => (
+                                            <option key={entry.id} value={entry.id}>
+                                                {entry.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label>
+                                    EC reconnu
+                                    <select required value={row.item} onChange={(e) => equivalence(index, { item: e.target.value })}>
+                                        <option value="">Choisir</option>
+                                        {levelItems.map((item) => (
+                                            <option key={item.id} value={item.id}>
+                                                {item.title}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label>
+                                    Référence de la décision
+                                    <input
+                                        required
+                                        maxLength={255}
+                                        value={row.reference}
+                                        onChange={(e) => equivalence(index, { reference: e.target.value })}
+                                    />
+                                </label>
+                                <button
+                                    type="button"
+                                    className="admin-secondary"
+                                    onClick={() =>
+                                        form.setData(
+                                            'equivalences',
+                                            form.data.equivalences.filter((_, position) => position !== index),
+                                        )
+                                    }
+                                >
+                                    Retirer
+                                </button>
+                            </div>
+                        ))}
+                        <button
+                            type="button"
+                            className="admin-secondary"
+                            onClick={() => form.setData('equivalences', [...form.data.equivalences, { enrollment: '', item: '', reference: '' }])}
+                        >
+                            Ajouter une équivalence
+                        </button>
+                    </fieldset>
+                )}
                 <label>
                     Motif <textarea required minLength={5} value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)} />
                 </label>
-                {error && <p role="alert">{error}</p>}
                 {Object.values(form.errors).map((message, index) => (
                     <p key={index} role="alert">
                         {message}
@@ -497,6 +482,12 @@ export default function Administration(props: Props) {
     const scope = { year: filters.year, version: filters.version, rule: filters.rule, state: filters.state };
     const canViewMinutes = run && (permissions.publish || (permissions.jury && Boolean(run.jury.members[String(actor)])));
     const landing = !run && !rule && !version;
+    // ORDRE 02 — the landing page shows one workspace at a time instead of every operation at once.
+    const [view, setView] = useState<ResultsView>(() => initialView(Boolean(version || rule)));
+    const showView = (next: ResultsView) => {
+        setView(next);
+        if (typeof window !== 'undefined') window.history.replaceState(window.history.state, '', `#${next}`);
+    };
     return (
         <Dashboard hideAppsNavigation>
             <Head title="Résultats et délibérations" />
@@ -563,20 +554,33 @@ export default function Administration(props: Props) {
                                 </div>
                             </li>
                         </ol>
-                        <nav className="jury-shortcuts" aria-label="Rubriques des résultats">
-                            <a href="#deliberations">
-                                Consulter les jurys <ArrowRight aria-hidden="true" />
-                            </a>
-                            <a href="#reglements">
-                                Maquettes et règlements <ArrowRight aria-hidden="true" />
-                            </a>
-                            {props.appeals && (
-                                <a href="#recours">
-                                    Recours <ArrowRight aria-hidden="true" />
-                                </a>
-                            )}
-                        </nav>
                     </section>
+                )}
+                {landing && (
+                    <div className="ds-tabs" role="tablist" aria-label="Rubriques des résultats">
+                        {(
+                            [
+                                ['deliberations', 'Délibérations', props.runs.total],
+                                ['reglements', 'Maquettes et règlements', null],
+                                ...(props.appeals ? [['recours', 'Recours', props.pending_appeals] as const] : []),
+                            ] as const
+                        ).map(([key, label, count]) => (
+                            <button
+                                key={key}
+                                type="button"
+                                role="tab"
+                                id={`results-tab-${key}`}
+                                aria-selected={view === key}
+                                aria-controls={key}
+                                onClick={() => showView(key)}
+                            >
+                                {label}
+                                {count !== null && count !== undefined && (
+                                    <span className={`ds-count${key === 'recours' && Number(count) > 0 ? 'ds-count--alert' : ''}`}>{count}</span>
+                                )}
+                            </button>
+                        ))}
+                    </div>
                 )}
                 {!run && (
                     <form
@@ -603,8 +607,8 @@ export default function Administration(props: Props) {
                         </button>
                     </form>
                 )}
-                {landing && <JuryDirectory {...props} />}
-                {!run && (
+                {landing && view === 'deliberations' && <JuryDirectory {...props} />}
+                {!run && (!landing || view === 'reglements') && (
                     <section className="portal-panel jury-panel" id="reglements">
                         <header>
                             <div>
@@ -636,22 +640,32 @@ export default function Administration(props: Props) {
                         <Pagination value={props.versions} />
                         {version && <h3 id="maquette-selectionnee">Maquette sélectionnée · {version.code}</h3>}
                         {version && permissions.manage && (
-                            <RuleForm key={version.id} version={version.id} levels={props.levels} periods={version.periods ?? []} />
+                            <RuleEditor
+                                key={version.id}
+                                version={version.id}
+                                levels={props.levels}
+                                periods={version.periods ?? []}
+                                items={props.items}
+                                sources={props.sources}
+                                bases={props.ordinary_rules}
+                                model={rule}
+                            />
                         )}
                         {version && (
                             <details>
-                                <summary>Identifiants des EC et des évaluations</summary>
+                                <summary>Enseignements et évaluations de la maquette</summary>
                                 <ul>
                                     {props.items.map((item) => (
                                         <li key={item.id}>
-                                            EC {item.id} · {item.title} · niveau {item.level_id}
+                                            {item.title} · {props.levels.find((level) => level.level_id === item.level_id)?.level_title}
                                         </li>
                                     ))}
                                 </ul>
                                 <ul data-dashboard-panel="version sources_page">
                                     {props.assessments?.data.map((item) => (
                                         <li key={item.id}>
-                                            Évaluation {item.id} · {item.title} · EC {item.ec} · {item.session} · {item.state}
+                                            {item.title} · {props.items.find(({ id }) => id === item.ec)?.title} · session {item.session} ·{' '}
+                                            {assessmentStates[item.state] ?? item.state}
                                         </li>
                                     ))}
                                 </ul>
@@ -698,7 +712,7 @@ export default function Administration(props: Props) {
                                 {rule.configuration && (
                                     <details>
                                         <summary>Voir le règlement enregistré</summary>
-                                        <pre style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(rule.configuration, null, 2)}</pre>
+                                        <RuleSummary configuration={rule.configuration} items={props.items} sources={props.sources} />
                                     </details>
                                 )}
                                 {rule.can_approve && (
@@ -709,7 +723,9 @@ export default function Administration(props: Props) {
                                         Approuver
                                     </button>
                                 )}
-                                {rule.approved_at && permissions.manage && <PrepareForm key={rule.id} rule={rule} members={props.members} />}
+                                {rule.approved_at && permissions.manage && (
+                                    <PrepareForm key={rule.id} rule={rule} members={props.members} items={props.items} />
+                                )}
                             </div>
                         )}
                     </section>
@@ -731,6 +747,7 @@ export default function Administration(props: Props) {
                                 {states[run.state]}
                             </span>
                         </header>
+                        <RunProgress state={run.state} />
                         <div className="jury-current">
                             <h3>{run.state === 'published' ? 'Résultats publiés' : 'Suivi de la délibération'}</h3>
                             <p>{stageAdvice[run.state]}</p>
@@ -910,7 +927,7 @@ export default function Administration(props: Props) {
                         )}
                     </section>
                 )}
-                {props.appeals && (
+                {props.appeals && (!landing || view === 'recours') && (
                     <section className="portal-panel jury-panel" id="recours">
                         <h2>Recours sur résultats officiels</h2>
                         <p>
@@ -976,5 +993,41 @@ export default function Administration(props: Props) {
                 )}
             </main>
         </Dashboard>
+    );
+}
+
+type ResultsView = 'deliberations' | 'reglements' | 'recours';
+
+function initialView(scoped: boolean): ResultsView {
+    if (typeof window !== 'undefined') {
+        const hash = window.location.hash.slice(1);
+        if (hash === 'reglements' || hash === 'recours' || hash === 'deliberations') return hash;
+    }
+    return scoped ? 'reglements' : 'deliberations';
+}
+
+const runSteps = [
+    ['prepared', 'Préparation'],
+    ['open', 'Délibération'],
+    ['approved', 'Approbation'],
+    ['published', 'Publication'],
+] as const;
+
+/** Étape courante d'une session de jury ; les transitions restent décidées par le serveur. */
+function RunProgress({ state }: { state: string }) {
+    if (state === 'abandoned') return null;
+    const current = runSteps.findIndex(([key]) => key === state);
+    return (
+        <ol className="ds-steps" aria-label="Avancement de la session">
+            {runSteps.map(([key, label], index) => (
+                <li
+                    key={key}
+                    data-state={index < current || (state === 'published' && index === current) ? 'done' : index === current ? 'current' : undefined}
+                    aria-current={index === current ? 'step' : undefined}
+                >
+                    {label}
+                </li>
+            ))}
+        </ol>
     );
 }

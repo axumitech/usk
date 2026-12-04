@@ -661,6 +661,11 @@ class CurriculumService
         $entry->curriculum_version_id = $version->id;
         $entry->save();
         Audit::record($actor->id, 'curriculum_bound', $entry, $reason, ['curriculum_version_id' => $version->id]);
+        if ($entry->enrollment_status === 'confirmed') {
+            app(\App\Modules\Student\Application\Services\PedagogicalAutomation::class)
+                ->forEnrollment($entry, $actor, 'Maquette rattachée : mise à jour automatique des enseignements.');
+            $entry->refresh();
+        }
     }
 
     public function enrollmentProgram(AcademicEnrollment $entry, ?int $programId = null): ?int

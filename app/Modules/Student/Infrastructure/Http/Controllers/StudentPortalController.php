@@ -4,6 +4,7 @@ namespace App\Modules\Student\Infrastructure\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\AcademicCalendarEvent;
+use App\Models\AcademicYear;
 use App\Models\Level;
 use App\Models\Student\AcademicEnrollment;
 use App\Models\Student\AcademicProgression;
@@ -11,6 +12,7 @@ use App\Models\Student\AcademicResource;
 use App\Models\Student\AcademicSubmission;
 use App\Models\Student\AssessmentRecord;
 use App\Models\Student\ServiceRequest;
+use App\Models\Student\StudentProfile;
 use App\Modules\Assessment\Application\AssessmentAccess;
 use App\Modules\Assessment\Application\AssessmentCopies;
 use App\Modules\Assessment\Application\AssessmentStudent;
@@ -24,12 +26,16 @@ use App\Modules\Results\Application\ResultInputs;
 use App\Modules\Results\Application\StudentResultPeriods;
 use App\Modules\Results\Infrastructure\Http\StudentResultsController;
 use App\Modules\Student\Application\Services\AcademicAccessService;
+use App\Modules\Student\Application\Services\AcademicEnrollmentService;
 use App\Modules\Student\Application\Services\AcademicProgressionService;
 use App\Modules\Student\Application\Services\Audit;
 use App\Modules\Student\Application\Services\CardEligibility;
+use App\Modules\Student\Application\Services\DepartmentOrientation;
 use App\Modules\Student\Application\Services\FeeTariffService;
 use App\Modules\Student\Application\Services\FinanceReceiptService;
 use App\Modules\Student\Application\Services\Money;
+use App\Modules\Student\Application\Services\PedagogicalAutomation;
+use App\Modules\Student\Application\Services\PedagogicalInterventions;
 use App\Modules\Student\Application\Services\StudentAnnouncements;
 use App\Modules\Student\Application\Services\StudentFinanceActivity;
 use App\Modules\Student\Application\Services\StudentFinanceService;
@@ -129,35 +135,33 @@ class StudentPortalController extends Controller
         return to_route('dashboard.student.index', ['academic' => $entry->id], 303);
     }
 
-    private function canChooseDepartment(AcademicEnrollment $entry): bool
-    {
-        return $entry->enrollment_status === 'confirmed'
-            && $entry->profile->student_status === 'active'
-            && $entry->academicYear->status === 'open';
-    }
-
-    public function chooseDepartment(Request $request)
+    public function chooseDepartment(Request $request, DepartmentOrientation $orientation)
     {
         $context = $this->context($request);
         $data = $request->validate(['academic_department_id' => 'required|integer']);
         $departmentId = (int) $data['academic_department_id'];
 
-        DB::transaction(function () use ($request, $context, $departmentId) {
-            $level = Level::lockForUpdate()->findOrFail($context->level_id);
+        DB::transaction(function () use ($request, $context, $departmentId, $orientation) {
+            // Same lock order as the administrative decisions: year, profile, enrollment, level.
+            AcademicYear::orderBy('id')->lockForUpdate()->firstOrFail();
+            StudentProfile::lockForUpdate()->findOrFail($context->student_profile_id);
             $entry = AcademicEnrollment::where('student_profile_id', $context->student_profile_id)
                 ->lockForUpdate()->findOrFail($context->id);
-            abort_unless($this->canChooseDepartment($entry), 403);
+            $level = Level::lockForUpdate()->findOrFail($context->level_id);
+            abort_unless($orientation->canChoose($entry, $level), 403, 'Le choix du département n’est pas ouvert pour votre niveau ou votre situation.');
             if ((int) $entry->academic_department_id === $departmentId && $entry->academic_department_id !== null) {
                 return;
             }
             if ($entry->academic_department_id !== null) {
                 throw ValidationException::withMessages(['academic_department_id' => 'Le département de cette inscription a déjà été confirmé.']);
             }
-            if (! $level->departmentOptions()->where('faculty_id', $level->faculty_id)->where('is_active', true)->whereKey($departmentId)->exists()) {
+            if (! $orientation->options($level)->whereKey($departmentId)->exists()) {
                 throw ValidationException::withMessages(['academic_department_id' => 'Ce département ne fait pas partie des choix de votre niveau.']);
             }
-            $entry->update(['academic_department_id' => $departmentId]);
+            app(AcademicEnrollmentService::class)->recordContext($entry, $request->user(), ['academic_department_id' => $departmentId],
+                'Choix du département confirmé par l’étudiant.', notify: false);
             Audit::record($request->user()->id, 'student_department_selected', $entry, data: ['academic_department_id' => $departmentId]);
+            app(PedagogicalAutomation::class)->forEnrollment($entry, $request->user(), 'Département confirmé : mise à jour automatique des enseignements.');
         });
 
         return redirect()->route('dashboard.student.index', ['section' => 'overview', 'academic' => $context->id]);
@@ -174,6 +178,7 @@ class StudentPortalController extends Controller
 
     public function show(Request $request, string $section = 'overview')
     {
+        $orientation = app(DepartmentOrientation::class);
         $currentYearId = $this->portalContext->currentYearId();
         $entry = $this->context($request, in_array($section, ['overview', 'services', 'requests'], true) ? $currentYearId : null);
         $financeSection = in_array($section, ['fees', 'annual-fees'], true);
@@ -392,9 +397,11 @@ class StudentPortalController extends Controller
                     && ! \App\Modules\Progression\Application\AcademicLifecycle::interrupted($entry),
             ] : null,
             'department' => $entry->department?->only(['id', 'name']),
-            'department_options' => $entry->academic_department_id === null && $this->canChooseDepartment($entry)
-                ? $entry->level->departmentOptions()->where('faculty_id', $entry->level->faculty_id)->where('is_active', true)->orderBy('name')->get(['academic_departments.id', 'name'])->makeHidden('pivot')
+            'department_options' => $entry->academic_department_id === null && $orientation->canChoose($entry)
+                ? $orientation->options($entry->level)->orderBy('name')->get(['academic_departments.id', 'name'])->makeHidden('pivot')
                 : [],
+            'department_notice' => in_array($section, ['overview', 'academics', 'courses'], true) ? fn () => $orientation->explanation($entry) : null,
+            'pedagogy_notices' => in_array($section, ['overview', 'courses'], true) ? fn () => app(PedagogicalInterventions::class)->studentNotices($entry) : [],
             'curriculum' => $curriculum,
             'overview' => $section === 'overview' ? app(StudentOverviewService::class)->summary($entry, $permissions, $balance, $scheduleWeek) : null,
             'profile_completion' => $section === 'overview'

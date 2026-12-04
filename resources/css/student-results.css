@@ -24,8 +24,6 @@
 }
 
 .student-results-header > div > span,
-.student-results-sheet-header > div > span,
-.student-results-sheet-student span,
 .student-results-jury span {
     display: block;
     color: var(--results-muted);
@@ -70,7 +68,7 @@
     gap: 0.65rem;
     min-width: 0;
     min-height: 3.5rem;
-    padding: clamp(0.65rem, 2vw, 1rem);
+    padding: clamp(0.75rem, 2vw, 1rem);
     border: 1px solid var(--results-border);
     border-radius: 0.9rem;
     background: var(--results-surface);
@@ -108,7 +106,7 @@
 .student-results-semesters small {
     margin-top: 0.22rem;
     color: var(--results-muted);
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
     line-height: 1.3;
 }
 
@@ -126,8 +124,7 @@
     overflow-wrap: anywhere;
 }
 
-.student-results-progress > header,
-.student-results-sheet-header {
+.student-results-progress > header {
     display: flex;
     align-items: flex-start;
     gap: 0.85rem;
@@ -265,32 +262,120 @@
 
 .student-results-sheet {
     display: grid;
-    gap: 1rem;
+    gap: clamp(1.1rem, 3vw, 1.8rem);
+    container: student-sheet / inline-size;
 }
 
 .student-results-sheet-header {
-    align-items: center;
+    display: grid;
+    gap: 1.15rem;
+    padding: clamp(0.85rem, 3vw, 1.45rem);
+    border: 1px solid var(--results-border);
+    border-top: 3px solid var(--results-green);
+    border-radius: 0.7rem;
+    background: var(--results-raised);
+    color: var(--results-ink);
 }
 
-.student-results-sheet-header img {
+.student-results-sheet-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    color: var(--results-green);
+    font-size: clamp(0.78rem, 1.8vw, 1rem);
+    font-weight: 750;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+}
+
+.student-results-sheet-brand img {
     flex: none;
+    padding: 0.18rem;
+    border-radius: 50%;
+    background: #fff;
     object-fit: contain;
 }
 
-.student-results-sheet-header p {
-    margin: 0 0 0.2rem;
-    color: var(--results-green);
-    font-size: 0.79rem;
-    font-weight: 700;
+.student-results-sheet-brand p,
+.student-results-sheet-identity :is(dl, dd) {
+    margin: 0;
 }
 
-.student-results-sheet-header h2 {
+.student-results-sheet-brand span {
+    display: block;
+    margin-top: 0.24rem;
+    color: var(--results-muted);
+    font-size: 0.8rem;
+    font-weight: 550;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.student-results-sheet-identity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.9rem 1.6rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--results-border);
+}
+
+.usk-dashboard .student-portal .student-results-sheet-header h2 {
+    width: fit-content;
+    margin: 0 0 0.45rem;
+    color: inherit;
+    font-family: 'Libre Caslon Display', Georgia, serif;
+    font-size: clamp(2.05rem, 4.7vw, 3.4rem);
+    font-weight: 400;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
     scroll-margin-top: 6rem;
 }
 
-.student-results-sheet-student,
-.student-results-jury,
-.student-results-grade-metrics {
+.student-results-sheet-header h2:focus-visible {
+    border-radius: 0.15rem;
+    outline: 2px solid var(--results-green);
+    outline-offset: 0.2rem;
+}
+
+.student-results-sheet-identity dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem 1.4rem;
+    margin-top: 0.7rem;
+}
+
+.student-results-sheet-identity dt {
+    color: var(--results-muted);
+    font-size: 0.8125rem;
+}
+
+.student-results-sheet-identity dd {
+    font-size: 0.91rem;
+    font-weight: 750;
+}
+
+.student-results-replay {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--results-border);
+    border-radius: 0.6rem;
+    background: var(--results-surface);
+    color: var(--results-green);
+    font-size: 0.83rem;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.student-results-replay:hover {
+    border-color: var(--results-green);
+}
+
+.student-results-jury {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
     gap: 0.55rem 0.95rem;
@@ -299,16 +384,39 @@
     background: var(--results-raised);
 }
 
-.student-results-sheet-student strong,
-.student-results-jury strong,
-.student-results-grade-metrics dd {
+.student-results-jury strong {
     font-size: 0.93rem;
     font-weight: 750;
 }
 
-.student-results-grade-metrics {
+.student-results-totals,
+.student-results-compensated {
+    overflow: hidden;
+    border: 1px solid var(--results-border);
+    border-radius: 0.55rem;
+}
+
+.student-results-sheet :is(.student-results-totals, .student-results-compensated) :is(h3, h4) {
     margin: 0;
-    background: var(--results-green-bg);
+    padding: 0.45rem 0.65rem;
+    border-bottom: 1px solid var(--results-border);
+    background: var(--results-raised);
+    color: var(--results-ink);
+    font-size: 0.85rem;
+    font-weight: 750;
+}
+
+.student-results-grade-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    margin: 0;
+    background: var(--results-border);
+}
+
+.student-results-grade-metrics > div {
+    padding: 0.5rem 0.65rem;
+    background: var(--results-surface);
 }
 
 .student-results-grade-metrics dt {
@@ -319,7 +427,26 @@
 .student-results-grade-metrics dd {
     margin: 0.15rem 0 0;
     color: var(--results-green);
+    font-size: clamp(1rem, 2.6vw, 1.25rem);
+    font-weight: 750;
     font-variant-numeric: tabular-nums;
+}
+
+.student-results-total-decision {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.65rem;
+    margin: 0;
+    padding: 0.55rem 0.65rem;
+    border-top: 1px solid var(--results-border);
+    color: var(--results-green);
+    font-size: 0.9rem;
+}
+
+.student-results-compensated ul {
+    margin: 0;
+    padding: 0.55rem 0.65rem 0.55rem 1.75rem;
+    font-size: 0.85rem;
 }
 
 .student-results-semester-outcome,
@@ -356,41 +483,93 @@
 
 .student-results-grade-section {
     display: grid;
-    gap: 0.65rem;
+    gap: 0.75rem;
     min-width: 0;
+}
+
+.student-results-grade-section + .student-results-grade-section {
+    padding-top: clamp(1rem, 3vw, 1.5rem);
+    border-top: 1px solid var(--results-border);
+}
+
+.student-results-grade-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem 0.8rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--results-border);
+    border-radius: 0.55rem;
+    background: var(--results-raised);
+}
+
+.usk-dashboard .student-portal .student-results-grade-header h3 {
+    margin: 0;
+    padding-left: 0.65rem;
+    border-left: 3px solid var(--results-green);
+    color: var(--results-ink);
+    font-size: clamp(1.12rem, 3.25vw, 1.45rem);
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+}
+
+.usk-dashboard .student-portal [data-semester='2'] .student-results-grade-header h3 {
+    border-color: #b58642;
+}
+
+.student-results-missing-period {
+    margin: 0;
+    color: var(--results-muted);
+    font-size: 0.86rem;
 }
 
 .student-results-grade-scroll {
     max-width: 100%;
     overflow-x: auto;
     border: 1px solid var(--results-border);
-    border-radius: 0.75rem;
+    border-radius: 0.55rem;
 }
 
 .student-results-grade-table {
     width: 100%;
-    min-width: 35rem;
     border-collapse: collapse;
+    table-layout: fixed;
     font-size: 0.83rem;
     line-height: 1.35;
 }
 
 .student-results-grade-table :is(th, td) {
-    padding: 0.6rem 0.65rem;
+    padding: 0.48rem 0.55rem;
     border-bottom: 1px solid var(--results-border);
     text-align: left;
     vertical-align: middle;
 }
 
+.student-results-grade-table :is(th, td):not(:last-child) {
+    border-right: 1px solid var(--results-border);
+}
+
 .student-results-grade-table thead {
-    color: var(--results-muted);
+    color: var(--results-ink);
     background: var(--results-raised);
     font-size: 0.76rem;
 }
 
 .student-results-grade-table td {
-    white-space: nowrap;
     font-variant-numeric: tabular-nums;
+}
+
+.student-results-grade-table thead .student-results-column-code { width: 14%; }
+.student-results-grade-table thead [scope='colgroup'] { width: 17%; }
+.student-results-grade-table thead .student-results-column-decision { width: 19%; }
+
+.student-results-grade-table :is(.student-results-column-detail, .student-results-column-compact, .student-results-column-decision, td:last-child) {
+    text-align: center;
+}
+
+.student-results-grade-table :is(.student-results-column-compact, .student-results-row-code) {
+    display: none;
 }
 
 .student-results-grade-table tbody:last-child tr:last-child :is(th, td) {
@@ -409,7 +588,7 @@
     gap: 0.2rem 0.4rem;
     margin-top: 0.15rem;
     color: var(--results-muted);
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
     font-weight: 600;
 }
 
@@ -427,7 +606,7 @@
 }
 
 .student-results-item th {
-    padding-left: 1.25rem;
+    padding-left: 0.95rem;
     font-weight: 550;
 }
 
@@ -435,7 +614,7 @@
     display: block;
     margin-top: 0.15rem;
     color: var(--results-muted);
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
     font-weight: 500;
 }
 
@@ -459,10 +638,28 @@
 }
 
 .student-results-actions a {
-    padding: 0.45rem 0.7rem;
+    padding: 0.55rem 0.95rem;
     border: 1px solid var(--results-border);
     border-radius: 0.75rem;
     background: var(--results-raised);
+}
+
+.student-results-actions a:hover {
+    border-color: var(--results-green);
+}
+
+.student-results-actions .student-results-download-primary {
+    border-color: #155b44;
+    background: #155b44;
+    color: #fffaf0;
+}
+
+.student-results-actions .student-results-download-primary:hover {
+    background: #104333;
+}
+
+.student-results-actions svg {
+    flex: none;
 }
 
 .student-results-page :is(a, button, summary, [tabindex='0']):focus-visible {
@@ -532,50 +729,45 @@
     }
 }
 
-.student-results-grade-table .student-results-inline-coefficient {
-    display: none;
-}
-
-@media (max-width: 39.99rem) {
+@container student-sheet (max-width: 33.99rem) {
     .student-results-grade-table {
-        min-width: 0;
-        table-layout: fixed;
         font-size: 0.76rem;
     }
 
     .student-results-grade-table :is(th, td) {
-        padding: 0.5rem 0.25rem;
+        padding: 0.45rem 0.24rem;
     }
 
-    .student-results-grade-table :is(th, td):first-child {
-        width: 36%;
+    .student-results-grade-table th[scope='row'] {
         padding-left: 0.45rem;
     }
 
-    .student-results-grade-table :is(th, td):nth-child(2) {
-        width: 17%;
-    }
-
-    .student-results-grade-table :is(th, td):nth-child(3) {
-        width: 19%;
-    }
-
-    .student-results-grade-table td {
-        white-space: normal;
-    }
-
-    .student-results-grade-table .student-results-coefficient {
+    .student-results-grade-table :is(.student-results-column-detail, .student-results-column-code) {
         display: none;
     }
 
-    .student-results-grade-table .student-results-inline-coefficient {
+    .student-results-grade-table .student-results-column-compact {
+        display: table-cell;
+        width: 16%;
+    }
+
+    .student-results-grade-table thead .student-results-column-decision {
+        width: 24%;
+    }
+
+    .student-results-grade-table .student-results-row-code {
         display: block;
-        font-size: 0.66rem;
     }
 
     .student-results-grade-table .student-results-decision {
-        padding: 0.2rem 0.3rem;
-        font-size: 0.68rem;
+        padding: 0.15rem 0.25rem;
+        font-size: 0.75rem;
+    }
+}
+
+@container student-sheet (max-width: 26rem) {
+    .student-results-grade-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 

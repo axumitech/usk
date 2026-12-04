@@ -267,7 +267,7 @@ export default function ResetPassword({ token, email }: { token?: string; email?
                             <LockKeyhole size={18} strokeWidth={1.8} aria-hidden="true" className="inline-block shrink-0 align-middle" />
                         </span>
                         Votre mot de passe sera chiffré et stocké de manière sécurisée. Assurez-vous qu'il contient au moins 8 caractères avec des
-                        lettres, chiffres et symboles.
+                        lettres et des chiffres.
                     </div>
                 </div>
             </div>

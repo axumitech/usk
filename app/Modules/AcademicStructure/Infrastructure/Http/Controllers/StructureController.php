@@ -40,6 +40,7 @@ class StructureController extends Controller
     {
         Gate::authorize('viewAny', AcademicProgram::class);
         $filters = $request->validate(['tab' => 'nullable|in:institution,faculties,programs,curriculum', 'year' => 'nullable|integer', 'program' => 'nullable|integer', 'version' => 'nullable|integer', 'level' => 'nullable|integer', 'compare' => 'nullable|integer', 'q' => 'nullable|string|max:100', 'student_q' => 'nullable|string|max:100']);
+        abort_if(($filters['tab'] ?? null) === 'institution' && $request->user()->academicFaculties()->exists(), 403);
         if (($filters['tab'] ?? null) === 'faculties') {
             return redirect()->route('dashboard.admin.faculties.index');
         }
@@ -71,7 +72,7 @@ class StructureController extends Controller
         if (! $canGenerateAnnualFees) {
             unset($annualBatch['finance']);
         }
-        $programs = AcademicProgram::with(['faculty:id,name', 'cycle:id,name', 'levels:id,title,code'])->withCount('versions')->whereHas('faculty', $scope)
+        $programs = AcademicProgram::with(['faculty:id,name', 'cycle:id,name', 'levels:id,faculty_id,title,code,student_department_choice_overridden,student_department_choice_enabled'])->withCount('versions')->whereHas('faculty', $scope)
             ->when($facultyIds !== null, fn ($q) => $q->whereIn('faculty_id', $facultyIds))
             ->when($filters['q'] ?? null, fn ($q, $search) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$search.'%')->orWhere('code', 'like', '%'.$search.'%')))->orderBy('name')->paginate(20, ['*'], 'programs_page')->withQueryString();
         $studentQuery = fn () => AcademicStaffScope::apply(AcademicEnrollment::query(), $request->user())->with(['profile.user:id,first_name,last_name', 'level:id,title', 'academicYear:id,title'])
@@ -79,6 +80,7 @@ class StructureController extends Controller
             ->whereHas('level.faculty', fn ($q) => $q->whereNull('university_id')->orWhere('university_id', $institution?->id ?? -1));
 
         return Inertia::render('dashboard/academicStructure/Index', [
+            'canViewInstitution' => $facultyIds === null,
             'institution' => $institution, 'sites' => Site::get(['id', 'site_name', 'address', 'contact_email', 'contact_phone']),
             'faculties' => Faculty::where(fn ($q) => $q->whereNull('university_id')->orWhere('university_id', $institution?->id ?? -1))
                 ->when($facultyIds !== null, fn ($q) => $q->whereIn('id', $facultyIds))->orderBy('name')->get(['id', 'name', 'university_id']),

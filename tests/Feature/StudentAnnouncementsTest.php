@@ -55,6 +55,8 @@ final class StudentAnnouncementsTest extends TestCase
             ->component('dashboard/student/Announcements')
             ->where('announcements.academic_id', $entry->id)->where('announcements.faculty', $entry->level->faculty->name)
             ->where('announcements.stats.total', 4)->where('announcements.stats.recent', 3)->where('announcements.stats.media', 3)
+            ->where('announcements.filters.0.count', 4)->where('announcements.filters.1.count', 1)
+            ->where('announcements.filters.2.count', 1)->where('announcements.filters.3.count', 1)
             ->where('announcements.featured.id', $document->id)->has('announcements.items.data', 4)
             ->where('announcements.items.data.0.id', $document->id)->where('announcements.items.data.0.description', null)
             ->where('announcements.items.data.1.id', $photo->id)->where('announcements.items.data.1.kind', 'photo')
@@ -65,6 +67,7 @@ final class StudentAnnouncementsTest extends TestCase
             ->where('announcements.featured', null)->has('announcements.items.data', 1)
             ->where('announcements.items.data.0.id', $photo->id));
         $this->get($index.'&filter=saved&saved='.$video->id)->assertInertia(fn (Assert $page) => $page
+            ->where('announcements.filters.4.count', 1)->where('announcements.stats.total', 4)
             ->has('announcements.items.data', 1)->where('announcements.items.data.0.id', $video->id));
         $this->get($index.'&filter=document&announcements_page=2&announcement='.$document->id)->assertInertia(fn (Assert $page) => $page
             ->where('announcements.selected.description', $document->body)->where('announcements.selected.kind', 'document')

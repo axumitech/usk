@@ -3,14 +3,17 @@
 namespace App\Modules\Identity\Infrastructure\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Modules\Identity\Application\UseCases\LoginUser;
 use App\Modules\Identity\Application\UseCases\RegisterUser;
 use App\Modules\Identity\Domain\Exceptions\InvalidCredentialsException;
 use App\Modules\Identity\Domain\Exceptions\TooManyLoginAttemptsException;
 use App\Modules\Identity\Domain\Exceptions\UserNotFoundException;
 use App\Modules\Identity\Domain\Nationality;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -18,6 +21,9 @@ class AuthController extends Controller
 {
     public function register(Request $request, RegisterUser $useCase)
     {
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => User::normalizeEmail($request->input('email'))]);
+        }
         try {
             $validated = $request->validate([
                 'last_name' => 'required|string|max:255',
@@ -25,8 +31,12 @@ class AuthController extends Controller
                 'post_name' => 'nullable|string|max:255',
                 'gender' => 'required|in:male,female,other',
                 'nationality_code' => Nationality::rules(),
-                'email' => 'required|email|unique:users',
-                'password' => 'required|string|min:6|confirmed',
+                'email' => ['required', 'email', 'max:255', function ($attribute, $value, $fail) {
+                    if (is_string($value) && User::whereRaw('lower(email) = ?', [$value])->exists()) {
+                        $fail('Cette adresse email ne peut pas être utilisée.');
+                    }
+                }],
+                'password' => ['required', 'string', 'confirmed', Password::defaults()],
             ], [
                 ...Nationality::messages(),
                 'required' => 'Renseignez le champ « :attribute ».',
@@ -34,8 +44,9 @@ class AuthController extends Controller
                 'max' => 'Le champ « :attribute » ne peut pas dépasser :max caractères.',
                 'gender.in' => 'Sélectionnez une valeur dans la liste.',
                 'email.email' => 'Saisissez une adresse email valide.',
-                'email.unique' => 'Cette adresse email ne peut pas être utilisée.',
                 'password.min' => 'Le mot de passe doit contenir au moins :min caractères.',
+                'password.letters' => 'Le mot de passe doit contenir au moins une lettre.',
+                'password.numbers' => 'Le mot de passe doit contenir au moins un chiffre.',
                 'password.confirmed' => 'Les mots de passe ne correspondent pas.',
             ], [
                 'last_name' => 'nom',
@@ -49,7 +60,8 @@ class AuthController extends Controller
             throw $exception->redirectTo(route('register.show'));
         }
 
-        $user = $useCase->execute(
+        try {
+            $user = $useCase->execute(
             $validated['last_name'],
             $validated['first_name'],
             $validated['post_name'] ?? null,
@@ -58,6 +70,10 @@ class AuthController extends Controller
             $validated['password'],
             $validated['nationality_code'],
         );
+        } catch (UniqueConstraintViolationException) {
+            // Deux envois simultanés du même formulaire : un seul compte est créé.
+            throw ValidationException::withMessages(['email' => 'Cette adresse email ne peut pas être utilisée.'])->redirectTo(route('register.show'));
+        }
 
         Auth::loginUsingId($user->id());
         $request->session()->regenerate();
@@ -79,6 +95,9 @@ class AuthController extends Controller
             ]);
 
             $userId = $useCase->execute($validated['email'], $validated['password']);
+            if (User::whereKey($userId)->whereNotNull('deactivated_at')->exists()) {
+                return to_route('login.show')->withErrors(['email' => User::DEACTIVATED]);
+            }
             Auth::loginUsingId($userId);
             $request->session()->regenerate();
             Inertia::clearHistory();

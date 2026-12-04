@@ -16,7 +16,7 @@
 .profile-personal-form,
 .profile-personal-grid {
     display: grid;
-    gap: clamp(0.65rem, 2vw, 1rem);
+    gap: clamp(0.75rem, 2vw, 1rem);
     min-width: 0;
 }
 
@@ -248,6 +248,7 @@
 .profile-fields {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    align-items: start;
     gap: 0.95rem 0.8rem;
     padding-top: 0.25rem;
 }
@@ -272,7 +273,7 @@
     color: var(--profile-link);
 }
 
-.profile-field :is(input, select, textarea) {
+.profile-field > :is(input, select) {
     width: 100%;
     min-width: 0;
     min-height: 2.75rem;
@@ -285,16 +286,110 @@
     font-family: inherit;
 }
 
-.profile-field textarea {
-    resize: vertical;
-}
-
 .profile-field input[readonly] {
     background: var(--profile-soft);
 }
 
 .profile-field [aria-invalid='true'] {
     border-color: var(--profile-danger);
+}
+
+.profile-multiline {
+    --profile-multiline-accent: var(--profile-link);
+    min-width: 0;
+    border: 1px solid var(--profile-line);
+    border-radius: 0.9rem;
+    background: var(--profile-card);
+    box-shadow: 0 2px 5px #132f2510;
+    transition:
+        border-color 160ms ease,
+        box-shadow 160ms ease;
+}
+
+.profile-multiline:hover {
+    border-color: color-mix(in srgb, var(--profile-multiline-accent) 45%, var(--profile-line));
+}
+
+.profile-multiline:has(textarea[aria-invalid='true']) {
+    --profile-multiline-accent: var(--profile-danger);
+    border-color: var(--profile-multiline-accent);
+}
+
+.profile-multiline:focus-within {
+    border-color: var(--profile-multiline-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--profile-multiline-accent) 18%, transparent);
+}
+
+.profile-multiline-input {
+    display: flex;
+    align-items: flex-start;
+    min-width: 0;
+}
+
+.profile-multiline-icon {
+    display: grid;
+    width: 2rem;
+    aspect-ratio: 1;
+    flex: none;
+    place-items: center;
+    margin: 0.625rem 0 0 0.625rem;
+    border-radius: 0.55rem;
+    background: var(--profile-soft);
+    color: var(--profile-link);
+    pointer-events: none;
+}
+
+.profile-multiline textarea {
+    flex: 1;
+    min-width: 0;
+    min-height: 5.25rem;
+    padding: 0.75rem 0.85rem;
+    border: 0;
+    background: transparent;
+    color: var(--profile-ink);
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+.profile-multiline textarea::placeholder {
+    color: var(--profile-muted);
+    opacity: 1;
+}
+
+.profile-personal .profile-multiline textarea:focus-visible {
+    outline: none;
+}
+
+.profile-multiline-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0.3rem 0.625rem;
+    border-top: 1px solid var(--profile-line);
+    border-radius: 0 0 calc(0.9rem - 1px) calc(0.9rem - 1px);
+    background: var(--usk-night-raised, #f6f9f7);
+}
+
+.profile-multiline-footer > span {
+    padding: 0.1rem 0.4rem;
+    border-radius: 0.35rem;
+    color: var(--profile-muted);
+    font-size: 0.75rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.profile-multiline-footer > [data-at-limit] {
+    background: var(--usk-night-warm, #fff0d4);
+    color: var(--usk-night-gold, #71460c);
+}
+
+@media (forced-colors: active) {
+    .profile-multiline:focus-within {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
 }
 
 .profile-field-help,

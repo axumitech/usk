@@ -1,39 +1,30 @@
-import {
-    admissionFaculties,
-    admissionsSource,
-    admissionsVerified,
-    admissionsYear,
-    calculateAcademicFees,
-    formatUSD,
-    type AdmissionRegime,
-    type CandidateCategory,
-} from '@/lib/admissions';
-import { ArrowRight, ArrowUpRight, Calculator, Check, Download, Printer } from 'lucide-react';
+import { formatAmount, tuitionPlan, type AdmissionFaculty, type AdmissionLevel, type CandidateCategory } from '@/lib/admissions';
+import { ArrowUpRight, Calculator, Check, Download, Printer } from 'lucide-react';
 import { useState } from 'react';
 type Props = {
-    facultyId: string;
+    faculties: AdmissionFaculty[];
+    year: string | null;
+    faculty: AdmissionFaculty;
+    level: AdmissionLevel;
     setFacultyId: (id: string) => void;
+    setLevelId: (id: number) => void;
     category: CandidateCategory;
     setCategory: (category: CandidateCategory) => void;
 };
-export default function FeeSimulator({ facultyId, setFacultyId, category, setCategory }: Props) {
-    const [regime, setRegime] = useState<AdmissionRegime>('standard');
+export default function FeeSimulator({ faculties, year, faculty, level, setFacultyId, setLevelId, category, setCategory }: Props) {
     const [downloaded, setDownloaded] = useState(false);
-    const faculty = admissionFaculties.find((f) => f.id === facultyId)!;
-    const estimate = calculateAcademicFees(facultyId, category, regime);
+    const plan = tuitionPlan(level, category);
     const categoryName = category === 'national' ? 'Candidat national' : 'Candidat étranger';
-    const regimeName = regime === 'standard' ? 'Inscription ordinaire' : 'Inscription spéciale — applicabilité à confirmer';
-    const totalLabel = regime === 'standard' ? 'Total académique' : 'Total du barème spécial';
     const estimateNote =
-        regime === 'standard'
-            ? 'Frais académiques uniquement. Dossier, tests, frais annexes et dépenses personnelles à prévoir séparément. Échéances à confirmer auprès du service.'
-            : 'Le flyer affecte la première tranche au dossier, au test et au formulaire, et la seconde aux frais connexes. Applicabilité, autres frais et échéances à confirmer auprès du service.';
+        'Frais académiques uniquement. Dossier, tests, frais annexes et dépenses personnelles à prévoir séparément. Échéances à confirmer auprès du service.';
     const download = () => {
-        const text = `UNIVERSITÉ SIMON KIMBANGU\nEstimation des frais ${admissionsYear}\n\n${faculty.name}\n${categoryName}\n${regimeName}\n\nPremière tranche : ${formatUSD(estimate.first)}\nDeuxième tranche : ${formatUSD(estimate.second)}\n${totalLabel} : ${formatUSD(estimate.total)}\n\n${estimateNote}\nCette estimation ne confirme ni l’admission ni une échéance de paiement.\nBarème vérifié le ${admissionsVerified}. Montants à confirmer auprès des admissions.\nSource : ${admissionsSource}\nContact : +243 894 465 813 · contact@universitesk.net\n`;
+        if (!plan) return;
+        const tranches = plan.tranches_cents.map((cents, index) => `Tranche ${index + 1} : ${formatAmount(cents, plan.currency)}`).join('\n');
+        const text = `UNIVERSITÉ SIMON KIMBANGU\nEstimation des frais ${year ?? ''}\n\n${faculty.name}\n${level.title}\n${categoryName}\n\n${tranches}\nTotal académique : ${formatAmount(plan.total_cents, plan.currency)}\n\n${estimateNote}\nCette estimation ne confirme ni l’admission ni une échéance de paiement.\n`;
         const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
         const a = document.createElement('a');
         a.href = url;
-        a.download = `USK-estimation-${facultyId}-${category}-${regime}.txt`;
+        a.download = `USK-estimation-${level.id}-${category}.txt`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         setDownloaded(true);
@@ -58,10 +49,20 @@ export default function FeeSimulator({ facultyId, setFacultyId, category, setCat
                         <p>Choisissez votre situation et découvrez immédiatement la répartition de vos frais académiques.</p>
                         <label htmlFor="estimate-faculty">
                             Votre faculté
-                            <select id="estimate-faculty" value={facultyId} onChange={(e) => setFacultyId(e.target.value)}>
-                                {admissionFaculties.map((f) => (
+                            <select id="estimate-faculty" value={faculty.id} onChange={(e) => setFacultyId(e.target.value)}>
+                                {faculties.map((f) => (
                                     <option key={f.id} value={f.id}>
                                         {f.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <label htmlFor="estimate-level">
+                            Votre niveau
+                            <select id="estimate-level" value={level.id} onChange={(e) => setLevelId(Number(e.target.value))}>
+                                {faculty.levels.map((option) => (
+                                    <option key={option.id} value={option.id}>
+                                        {option.title}
                                     </option>
                                 ))}
                             </select>
@@ -77,19 +78,6 @@ export default function FeeSimulator({ facultyId, setFacultyId, category, setCat
                                 </button>
                             </div>
                         </fieldset>
-                        <label htmlFor="estimate-regime">
-                            Régime d’inscription
-                            <select id="estimate-regime" value={regime} onChange={(e) => setRegime(e.target.value as AdmissionRegime)}>
-                                <option value="standard">Ordinaire — par faculté</option>
-                                <option value="special">Spéciale — à confirmer avec le service</option>
-                            </select>
-                        </label>
-                        {regime === 'special' && (
-                            <p className="adm-simulator-caution">
-                                Le barème spécial publié est distinct. Les admissions doivent confirmer qu’il s’applique à votre dossier ; il ne se
-                                cumule pas avec le barème ordinaire.
-                            </p>
-                        )}
                     </div>
                     <div className="adm-estimate" id="admission-estimate">
                         <div className="adm-estimate-brand">
@@ -98,42 +86,42 @@ export default function FeeSimulator({ facultyId, setFacultyId, category, setCat
                                 <span>UNIVERSITÉ SIMON KIMBANGU</span>
                                 <strong>Votre estimation de frais</strong>
                             </div>
-                            <span>{admissionsYear}</span>
+                            <span>{year}</span>
                         </div>
                         <div aria-live="polite" aria-atomic="true">
                             <div className="adm-estimate-meta">
                                 <span>{faculty.shortName}</span>
                                 <span>{categoryName}</span>
                             </div>
-                            <span className="adm-estimate-label">
-                                {regime === 'standard' ? 'TOTAL DES FRAIS ACADÉMIQUES' : 'TOTAL DU BARÈME SPÉCIAL'}
-                            </span>
-                            <p className="adm-estimate-total">
-                                {new Intl.NumberFormat('fr-CD').format(estimate.total)}
-                                <span>USD</span>
-                            </p>
-                            <p className="adm-estimate-regime">{regimeName}</p>
-                            <div className="adm-estimate-split">
-                                <div>
-                                    <span>01</span>
-                                    <p>Première tranche</p>
-                                    <strong>{formatUSD(estimate.first)}</strong>
-                                </div>
-                                <ArrowRight size={20} />
-                                <div>
-                                    <span>02</span>
-                                    <p>Deuxième tranche</p>
-                                    <strong>{formatUSD(estimate.second)}</strong>
-                                </div>
-                            </div>
-                            <div className="adm-estimate-bar" aria-hidden="true">
-                                <span style={{ width: `${(estimate.first / estimate.total) * 100}%` }} />
-                                <span />
-                            </div>
+                            <span className="adm-estimate-label">TOTAL DES FRAIS ACADÉMIQUES</span>
+                            {plan ? (
+                                <>
+                                    <p className="adm-estimate-total">
+                                        {new Intl.NumberFormat('fr-CD').format(plan.total_cents / 100)}
+                                        <span>{plan.currency}</span>
+                                    </p>
+                                    <p className="adm-estimate-regime">{level.title}</p>
+                                    <div className="adm-estimate-split">
+                                        {plan.tranches_cents.map((cents, index) => (
+                                            <div key={index}>
+                                                <span>{String(index + 1).padStart(2, '0')}</span>
+                                                <p>{index === 0 ? 'Première tranche' : `Tranche ${index + 1}`}</p>
+                                                <strong>{formatAmount(cents, plan.currency)}</strong>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div className="adm-estimate-bar" aria-hidden="true">
+                                        <span style={{ width: `${(plan.tranches_cents[0] / plan.total_cents) * 100}%` }} />
+                                        <span />
+                                    </div>
+                                </>
+                            ) : (
+                                <p className="adm-estimate-regime">Le montant de {level.title} est communiqué par le service des finances.</p>
+                            )}
                             <p className="adm-estimate-note">{estimateNote}</p>
                         </div>
                         <div className="adm-estimate-actions">
-                            <button type="button" onClick={download}>
+                            <button type="button" onClick={download} disabled={!plan}>
                                 {downloaded ? <Check size={15} /> : <Download size={15} />}Télécharger (.txt)
                             </button>
                             <button type="button" onClick={() => window.print()} aria-label="Imprimer / PDF : imprimer ou enregistrer le résultat">
@@ -142,12 +130,11 @@ export default function FeeSimulator({ facultyId, setFacultyId, category, setCat
                             </button>
                         </div>
                         <div className="adm-estimate-footer">
-                            <span>Barème vérifié le {admissionsVerified}</span>
+                            <span>Barème en vigueur{year && ` · ${year}`}</span>
                             <a href="#frais">
                                 Voir le détail <ArrowUpRight size={13} />
                             </a>
                         </div>
-                        <p className="adm-print-source">Source : {admissionsSource} · +243 894 465 813</p>
                     </div>
                 </div>
             </div>

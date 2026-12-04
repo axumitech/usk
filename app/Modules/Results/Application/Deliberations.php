@@ -82,6 +82,9 @@ final class Deliberations
                     $run->results()->create(['academic_enrollment_id' => $id, 'snapshot' => $snapshot, 'reference' => (string) Str::uuid()]);
                 }
             });
+            $notice = new \App\Notifications\StaffActionNotice('Vous siégez dans un jury', $version->program->name.' · session '.$rule->session_code,
+                route('dashboard.admin.results.index', [], false), 'Réunion du '.$meeting->format('d/m/Y à H:i').'.');
+            User::whereKey($jury['ids'])->whereKeyNot($actor->id)->get()->each->notify($notice);
             Audit::record($actor->id, $previous ? 'official_result_rectification_prepared' : 'academic_deliberation_prepared',
                 $run, $input['reason'], ['rule_id' => $rule->id, 'previous_id' => $previous?->id, 'appeal_id' => $input['appeal_id'] ?? null, 'equivalences' => count($input['equivalences'] ?? [])]);
 
@@ -134,7 +137,7 @@ final class Deliberations
                     && in_array($run->jury['chair'], $attendance, true) && in_array($run->jury['secretary'], $attendance, true), 'attendance',
                     'Le président, le secrétaire et le quorum du règlement doivent être présents.');
                 foreach (User::whereKey($attendance)->get() as $member) {
-                    $this->access->staff($member, $faculty, ResultsAccess::JURY);
+                    ResultRules::check(ResultsAccess::eligible($member, $faculty), 'attendance', $member->full_name.' ne peut pas siéger dans ce jury : un compte vérifié d’enseignant ou de responsable habilité est requis.');
                 }
                 $fields['attendance'] = $attendance;
             } elseif ($action === 'approve') {
@@ -189,7 +192,7 @@ final class Deliberations
         $users = User::whereKey($ids)->whereNotNull('email_verified_at')->get();
         ResultRules::check($users->count() === count($ids), 'members', 'Choisissez des membres disposant de comptes vérifiés.');
         foreach ($users as $member) {
-            $this->access->staff($member, $faculty, ResultsAccess::JURY);
+            ResultRules::check(ResultsAccess::eligible($member, $faculty), 'members', $member->full_name.' ne peut pas siéger dans ce jury : un compte vérifié d’enseignant ou de responsable habilité est requis.');
         }
 
         return ['chair' => $chair, 'secretary' => $secretary, 'members' => $users->pluck('full_name', 'id')->all(), 'ids' => $ids];

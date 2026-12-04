@@ -145,7 +145,7 @@
 .course-shortcuts {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(0.4rem, 1.5vw, 0.75rem);
+    gap: clamp(0.75rem, 1.5vw, 0.75rem);
 }
 
 .course-shortcuts > * {
@@ -216,7 +216,7 @@
 .course-facts dd a {
     display: flex;
     align-items: center;
-    gap: clamp(0.38rem, 2vw, 0.78rem);
+    gap: clamp(0.75rem, 2vw, 0.78rem);
 }
 
 .course-facts dt {
@@ -631,7 +631,7 @@
         flex-direction: column;
         align-items: flex-start;
         justify-content: center;
-        padding: 0.42rem clamp(0.4rem, 2vw, 1rem);
+        padding: 0.42rem clamp(0.75rem, 2vw, 1rem);
     }
 
     .course-facts > div + div {
@@ -750,14 +750,14 @@
     }
 
     .course-hero .course-hero-meta {
-        font-size: 0.68rem;
+        font-size: 0.75rem;
     }
 
     .student-course-page > .course-shortcuts {
         z-index: 1;
         gap: 0;
         margin: -1.95rem 0 0;
-        padding: 0.22rem clamp(0.68rem, 4vw, 1rem) 0;
+        padding: 0.22rem clamp(0.75rem, 4vw, 1rem) 0;
         border-radius: 1.15rem 1.15rem 0 0;
         background: var(--student-app-card, #fff);
         box-shadow: 0 2px 8px #17362912;
@@ -771,7 +771,7 @@
         border: 0;
         border-radius: 0;
         background: transparent;
-        font-size: clamp(0.71rem, 3.5vw, 0.9rem);
+        font-size: clamp(0.75rem, 3.5vw, 0.9rem);
     }
 
     .course-shortcuts > a[aria-current],

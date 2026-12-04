@@ -123,14 +123,31 @@ export function AcademicSummary({ academic }: { academic: Academic }) {
         </section>
     );
 }
-export function PedagogicalRegistrationNotice({ courses = [] }: { courses?: PortalProps['pedagogical_registration_pending'] }) {
-    if (!courses.length) return null;
+export function PedagogicalRegistrationNotice({
+    courses = [],
+    notices = [],
+}: {
+    courses?: PortalProps['pedagogical_registration_pending'];
+    notices?: string[];
+}) {
+    if (!courses.length && !notices.length) return null;
+    if (!courses.length)
+        return (
+            <section className="portal-alert space-y-2" aria-label="Situation pédagogique">
+                {notices.map((notice) => (
+                    <p key={notice}>{notice}</p>
+                ))}
+            </section>
+        );
 
     return (
         <section className="portal-alert space-y-2" aria-labelledby="pedagogical-registration-title">
             <h2 className="font-semibold" id="pedagogical-registration-title">
                 Inscription pédagogique en attente
             </h2>
+            {notices.map((notice) => (
+                <p key={notice}>{notice}</p>
+            ))}
             <p>Contactez la scolarité pour faire vérifier votre inscription aux enseignements obligatoires suivants.</p>
             <ul className="list-disc ps-5">
                 {courses.map((course) => (

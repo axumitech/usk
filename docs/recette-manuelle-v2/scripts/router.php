@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 require __DIR__.'/bootstrap.php';
 
@@ -58,6 +59,14 @@ if ($uri && $built && str_starts_with($uri, '/storage/')) {
 }
 
 $asset = $uri ? realpath($public.'/'.rawurldecode($uri)) : false;
+if ($uri === '/assets/usk/fanfare-reussite-feu-artifice.mp3' && $asset === $public.$uri && is_file($asset)) {
+    require_once $project.'/vendor/autoload.php';
+    $audio = new BinaryFileResponse($asset, 200, ['Content-Type' => 'audio/mpeg']);
+    $audio->prepare(Request::capture())->send();
+
+    return;
+}
+
 if ($asset && str_starts_with($asset, $public.DIRECTORY_SEPARATOR) && is_file($asset)
     && ($uri === '/pwa/offline.html'
         || in_array(strtolower(pathinfo($asset, PATHINFO_EXTENSION)), ['css', 'js', 'json', 'svg', 'png', 'jpg', 'jpeg', 'webp', 'avif', 'gif', 'ico', 'woff', 'woff2', 'webmanifest', 'pdf'], true))) {

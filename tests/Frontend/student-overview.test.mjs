@@ -43,7 +43,7 @@ vm.runInNewContext(outputText, { module, exports: module.exports, require(name) 
     if (name === './ScheduleExamPeriods') return examModule.exports;
     if (name === './programCalendar') return programModule.exports;
     if (name === './navigation') return navModule.exports;
-    if (name === './types') return { money: value => `${value / 100} USD` };
+    if (name === './types') return { money: value => `${value / 100} USD`, labels: { confirmed: 'Confirmée' } };
     return require(name);
 } });
 const Overview = module.exports.default;

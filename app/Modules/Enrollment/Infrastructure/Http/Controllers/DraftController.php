@@ -83,6 +83,7 @@ class DraftController extends Controller
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Exception $e) {
+            report($e);
             if ($request->expectsJson()) {
                 return response()->json(['ok' => false, 'message' => 'Impossible de sauvegarder le dossier. Réessayez.'], 422);
             }

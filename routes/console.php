@@ -8,6 +8,7 @@ use App\Modules\Student\Application\Services\StudentFinanceService;
 use App\Modules\Student\Application\Services\StudentMatriculeMigration;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 
@@ -79,5 +80,8 @@ Artisan::command('student:apply-effective-fee-tariffs', function () {
 })->purpose('Appliquer les barèmes de frais complémentaires en vigueur aux inscriptions éligibles.');
 
 Schedule::command('student:apply-effective-fee-tariffs')->hourly()->withoutOverlapping();
+
+// Témoin relu par « app:preflight --runtime ».
+Schedule::call(fn () => Cache::put('usk:scheduler-heartbeat', now()->toIso8601String(), 600))->name('usk-scheduler-heartbeat')->everyMinute();
 
 Schedule::command('assessment:publish-scheduled')->everyMinute()->withoutOverlapping(10);

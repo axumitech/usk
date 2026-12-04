@@ -2,10 +2,12 @@
 
 namespace App\Console\Commands;
 
+use App\Models\User;
 use App\Support\ApplicationKey;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -42,6 +44,12 @@ class ApplicationPreflight extends Command
             if (! extension_loaded('zip')) {
                 $errors[] = 'L’extension PHP ZIP est requise pour les rapports financiers Excel.';
             }
+            if (in_array(config('mail.default'), ['log', 'array', null], true)) {
+                $errors[] = 'Le courrier n’est pas distribué (MAIL_MAILER) : invitations, vérifications d’adresse et mots de passe oubliés seraient perdus.';
+            }
+            if (config('queue.default') === 'sync') {
+                $this->warn('La file « sync » traite les notifications pendant la requête. Préférez QUEUE_CONNECTION=database avec un worker.');
+            }
         }
         if ($this->option('production')) {
             foreach (['bootstrap/cache', 'storage/logs', 'storage/framework/cache/data', 'storage/framework/sessions', 'storage/framework/views'] as $directory) {
@@ -58,6 +66,8 @@ class ApplicationPreflight extends Command
                     $errors[] = 'La table des migrations est absente.';
                 } elseif (array_diff(array_keys($migrator->getMigrationFiles(database_path('migrations'))), $migrator->getRepository()->getRan())) {
                     $errors[] = 'Des migrations restent à exécuter.';
+                } elseif ($this->option('production')) {
+                    array_push($errors, ...$this->accountErrors());
                 }
             } catch (\Throwable $exception) {
                 $errors[] = 'La base de données n’est pas accessible. Consultez les journaux du serveur.';
@@ -88,6 +98,13 @@ class ApplicationPreflight extends Command
                 $errors[] = 'Manifeste Vite absent ou illisible. Exécutez npm run build.';
             }
         }
+        if (($this->option('production') || $this->option('runtime')) && ! app()->runningUnitTests()
+            && in_array(config('cache.stores.'.config('cache.default').'.driver'), ['array', 'null', null], true)) {
+            $errors[] = 'Le cache applicatif doit être persistant (CACHE_STORE=database ou file) : sans lui, les limitations de tentatives et les verrous sont inactifs.';
+        }
+        if ($this->option('production') && ! is_dir(public_path('storage'))) {
+            $errors[] = 'Le lien public/storage est absent. Exécutez php artisan storage:link.';
+        }
         if ($this->option('runtime')) {
             $probe = 'preflight:'.Str::uuid();
             try {
@@ -106,10 +123,16 @@ class ApplicationPreflight extends Command
             if (in_array(config('queue.default'), ['database', 'redis'], true)) {
                 try {
                     $this->line('Profondeur de la file par défaut : '.Queue::size());
+                    if (config('queue.default') === 'database' && DB::table('jobs')->where('created_at', '<', now()->subMinutes(15)->getTimestamp())->exists()) {
+                        $this->warn('Des travaux attendent depuis plus de 15 minutes : vérifiez le worker (php artisan queue:work).');
+                    }
                 } catch (\Throwable) {
                     $errors[] = 'La file par défaut est indisponible.';
                 }
             }
+        }
+        if ($this->option('runtime') && Cache::get('usk:scheduler-heartbeat') === null) {
+            $this->warn('Le planificateur ne s’est pas manifesté depuis 10 minutes : vérifiez la tâche cron « php artisan schedule:run ».');
         }
         if ($this->option('http')) {
             try {
@@ -130,5 +153,26 @@ class ApplicationPreflight extends Command
         $this->info('Configuration valide pour les contrôles demandés.');
 
         return self::SUCCESS;
+    }
+
+    /** @return list<string> */
+    private function accountErrors(): array
+    {
+        $errors = [];
+        if (! User::whereHas('roles', fn ($roles) => $roles->where('name', 'admin'))->exists()) {
+            $errors[] = 'Aucun administrateur institutionnel. Exécutez php artisan usk:install.';
+        }
+        if (! config('academic_demo.allowed') && User::where('email', 'like', '%@usk.test')->exists()) {
+            $errors[] = 'Des comptes de démonstration (@usk.test) sont présents.';
+        }
+        $staff = User::whereHas('roles', fn ($roles) => $roles->whereNotIn('name', ['user', 'candidate', 'student']))->limit(200)->get(['id', 'password']);
+        foreach ($staff as $user) {
+            if ($user->password && Hash::check('password', $user->password)) {
+                $errors[] = 'Un compte du personnel utilise un mot de passe public connu.';
+                break;
+            }
+        }
+
+        return $errors;
     }
 }

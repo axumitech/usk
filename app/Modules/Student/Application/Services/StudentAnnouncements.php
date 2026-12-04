@@ -93,8 +93,10 @@ final class StudentAnnouncements
                 ->whereKeyNot($selected->id)->limit(3)->get()->map(fn (AcademicResource $row) => $present($row));
         }
 
-        $kindCounts = (clone $query)->selectRaw(self::KIND.' AS announcement_kind, COUNT(*) AS aggregate')
-            ->groupByRaw(self::KIND)->pluck('aggregate', 'announcement_kind');
+        $classified = (clone $query)->selectRaw(self::KIND.' AS announcement_kind')->toBase();
+        $kindCounts = $classified->newQuery()->fromSub($classified, 'classified_announcements')
+            ->selectRaw('announcement_kind, COUNT(*) AS aggregate')
+            ->groupBy('announcement_kind')->pluck('aggregate', 'announcement_kind');
         $total = (int) $kindCounts->sum();
         $counts = [
             'all' => $total,

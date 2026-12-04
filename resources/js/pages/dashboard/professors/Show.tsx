@@ -20,6 +20,7 @@ export default function ProfessorShow() {
         years,
         canAssign,
         canManageProfiles,
+        faculties,
         canLinkAccount,
         linkedAccount,
         invitationPending,
@@ -33,6 +34,7 @@ export default function ProfessorShow() {
         years: Year[];
         canAssign: boolean;
         canManageProfiles: boolean;
+        faculties: { id: number; name: string }[];
         canLinkAccount?: boolean;
         linkedAccount?: string | null;
         invitationPending?: boolean;
@@ -231,7 +233,7 @@ export default function ProfessorShow() {
                     )}
                 </section>
             </div>
-            {canManageProfiles && editing && <ProfessorForm professor={professor} onClose={() => setEditing(false)} />}
+            {canManageProfiles && editing && <ProfessorForm faculties={faculties} professor={professor} onClose={() => setEditing(false)} />}
             {assigning && (
                 <AssignmentForm
                     courses={catalog}

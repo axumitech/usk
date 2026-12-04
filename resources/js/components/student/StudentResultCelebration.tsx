@@ -1,9 +1,18 @@
-import { ArrowRight, Download, GraduationCap, Sparkles } from 'lucide-react';
-import { useId, useRef, useState, type CSSProperties } from 'react';
+import { ArrowRight, Download, GraduationCap, Volume2, VolumeX } from 'lucide-react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import '../../../css/student-result-celebration.css';
 
 const universityName = 'Université Simon Kimbangu';
 const crestUrl = '/assets/usk/logo.png';
+const fanfareUrl = '/assets/usk/fanfare-reussite-feu-artifice.mp3';
+
+const soundLabels = {
+    idle: 'Écouter la fanfare',
+    loading: 'Annuler la lecture',
+    playing: 'Couper le son',
+    blocked: 'Activer le son',
+    failed: 'Réessayer le son',
+} as const;
 
 type CelebrationProps = {
     studentName: string;
@@ -11,19 +20,115 @@ type CelebrationProps = {
     yearLabel?: string;
     facultyName?: string;
     photoUrl?: string | null;
+    achievementLabel?: string;
     onViewResults: () => void;
 };
 
-const confetti = Array.from({ length: 28 }, (_, index) => {
+const confetti = Array.from({ length: 44 }, (_, index) => {
     const angle = index * 2.39996;
-    const distance = 6 + (index % 6) * 1.9;
+    const distance = 10 + (index % 8) * 3.7;
     return {
         '--celebration-x': `${Math.cos(angle) * distance}rem`,
-        '--celebration-y': `${Math.sin(angle) * distance}rem`,
-        '--celebration-turn': `${index % 2 ? -310 : 275}deg`,
-        '--celebration-delay': `${(index % 7) * 42}ms`,
+        '--celebration-y': `${Math.sin(angle) * distance * 0.76}rem`,
+        '--celebration-turn': `${index % 2 ? -445 : 390}deg`,
+        '--celebration-delay': `${(index % 9) * 58}ms`,
     } as CSSProperties;
 });
+
+const letterInterval = 34;
+const linePause = 3;
+const graphemeSegmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('fr', { granularity: 'grapheme' }) : null;
+
+function splitLetters(text: string) {
+    return graphemeSegmenter ? Array.from(graphemeSegmenter.segment(text), ({ segment }) => segment) : Array.from(text.normalize('NFC'));
+}
+
+function WrittenText({ letters, visible }: { letters: string[]; visible: number }) {
+    const count = Math.max(0, visible);
+    if (count >= letters.length) return letters.join('');
+
+    return (
+        <>
+            <span className="sr-only">{letters.join('')}</span>
+            <span aria-hidden="true" className="result-celebration-writing">
+                {letters.slice(0, count).join('')}
+                <span className="result-celebration-unwritten">{letters.slice(count).join('')}</span>
+            </span>
+        </>
+    );
+}
+
+function CelebrationCopy({
+    titleId,
+    messageId,
+    name,
+    message,
+    yearLabel,
+}: {
+    titleId: string;
+    messageId: string;
+    name: string;
+    message: string;
+    yearLabel?: string;
+}) {
+    const { greeting, student, verdict } = useMemo(
+        () => ({
+            greeting: splitLetters(name ? 'Félicitations,' : 'Félicitations !'),
+            student: name ? splitLetters(`${name} !`) : [],
+            verdict: splitLetters(message),
+        }),
+        [name, message],
+    );
+    const nameStart = greeting.length + linePause;
+    const verdictStart = nameStart + student.length + (student.length ? linePause : 0);
+    const finalStep = verdictStart + verdict.length;
+    const [step, setStep] = useState(1);
+
+    useEffect(() => {
+        const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        if (motion.matches) {
+            setStep(finalStep);
+            return;
+        }
+
+        const started = performance.now();
+        const timer = window.setInterval(() => {
+            const next = Math.min(finalStep, 1 + Math.floor((performance.now() - started) / letterInterval));
+            setStep((previous) => Math.max(previous, next));
+            if (next === finalStep) window.clearInterval(timer);
+        }, letterInterval);
+        const finishForReducedMotion = () => {
+            if (!motion.matches) return;
+            window.clearInterval(timer);
+            setStep(finalStep);
+        };
+        motion.addEventListener('change', finishForReducedMotion);
+
+        return () => {
+            window.clearInterval(timer);
+            motion.removeEventListener('change', finishForReducedMotion);
+        };
+    }, [finalStep]);
+
+    return (
+        <div className="result-celebration-copy">
+            <h2 id={titleId} className="result-celebration-title">
+                <span className="result-celebration-greeting">
+                    <WrittenText letters={greeting} visible={step} />
+                </span>
+                {name && (
+                    <strong className="result-celebration-name">
+                        <WrittenText letters={student} visible={step - nameStart} />
+                    </strong>
+                )}
+            </h2>
+            <p id={messageId} className="result-celebration-message">
+                <WrittenText letters={verdict} visible={step - verdictStart} />
+            </p>
+            {yearLabel && <p className="result-celebration-year">{yearLabel}</p>}
+        </div>
+    );
+}
 
 function initialsFor(name: string) {
     return (
@@ -184,16 +289,89 @@ function createCelebrationImage(
     });
 }
 
-export default function StudentResultCelebration({ studentName, semesterLabel, yearLabel, facultyName, photoUrl, onViewResults }: CelebrationProps) {
+export default function StudentResultCelebration({
+    studentName,
+    semesterLabel,
+    yearLabel,
+    facultyName,
+    photoUrl,
+    achievementLabel,
+    onViewResults,
+}: CelebrationProps) {
     const titleId = useId();
+    const messageId = useId();
     const name = studentName.trim();
+    const dialog = useRef<HTMLDialogElement>(null);
+    const entry = useRef<HTMLButtonElement>(null);
     const portrait = useRef<HTMLImageElement>(null);
     const crest = useRef<HTMLImageElement>(null);
+    const fanfare = useRef<HTMLAudioElement>(null);
+    const playbackAttempt = useRef(0);
     const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
     const [downloadState, setDownloadState] = useState<'idle' | 'working' | 'failed'>('idle');
+    const [soundState, setSoundState] = useState<keyof typeof soundLabels>('idle');
+    const soundActive = soundState === 'loading' || soundState === 'playing';
     // The student portrait is served by the authenticated portal.
     const localPhoto = photoUrl && /^\/(?![\\/])/.test(photoUrl) ? photoUrl : null;
-    const message = `Vous avez réussi le ${semesterLabel.trim().toLocaleLowerCase('fr')}.`;
+    const message = achievementLabel || `Vous avez réussi le ${semesterLabel.trim().toLocaleLowerCase('fr')}.`;
+
+    const startSound = useCallback(async () => {
+        const track = fanfare.current;
+        if (!track) return;
+
+        const attempt = ++playbackAttempt.current;
+        setSoundState('loading');
+        try {
+            if (track.error) track.load();
+            await track.play();
+        } catch (error) {
+            if (playbackAttempt.current !== attempt) return;
+            if (error instanceof DOMException && error.name === 'NotAllowedError') {
+                setSoundState('blocked');
+            } else {
+                setSoundState('failed');
+            }
+        }
+    }, []);
+
+    useLayoutEffect(() => {
+        const stage = dialog.current;
+        const track = fanfare.current;
+        if (!stage) return;
+
+        const previousOverflow = document.body.style.overflow;
+        stage.showModal();
+        document.body.style.overflow = 'hidden';
+        entry.current?.focus({ preventScroll: true });
+        void startSound();
+
+        return () => {
+            playbackAttempt.current += 1;
+            track?.pause();
+            stage.close();
+            document.body.style.overflow = previousOverflow;
+        };
+    }, [startSound]);
+
+    function toggleSound() {
+        const track = fanfare.current;
+        if (!track) return;
+
+        if (!track.paused || soundState === 'loading') {
+            playbackAttempt.current += 1;
+            track.pause();
+            track.currentTime = 0;
+            setSoundState('idle');
+            return;
+        }
+
+        void startSound();
+    }
+
+    function viewResults() {
+        fanfare.current?.pause();
+        onViewResults();
+    }
 
     async function downloadCelebration() {
         setDownloadState('working');
@@ -203,7 +381,7 @@ export default function StudentResultCelebration({ studentName, semesterLabel, y
             const url = URL.createObjectURL(image);
             const link = document.createElement('a');
             link.href = url;
-            link.download = 'USK-photo-de-celebration.png';
+            link.download = 'USK-souvenir-de-reussite.png';
             document.body.appendChild(link);
             link.click();
             link.remove();
@@ -215,57 +393,88 @@ export default function StudentResultCelebration({ studentName, semesterLabel, y
     }
 
     return (
-        <section className="student-result-celebration" aria-labelledby={titleId}>
-            <div className="result-celebration-brand">
-                <img ref={crest} src={crestUrl} width={54} height={54} alt="" />
-                <div>
-                    <strong>{universityName}</strong>
-                    {facultyName && <span>{facultyName}</span>}
-                </div>
-            </div>
-            <div className="result-celebration-medal" aria-hidden="true">
-                <div className="result-celebration-confetti">
-                    {confetti.map((style, index) => (
-                        <i key={index} style={style} />
-                    ))}
-                </div>
-                <Sparkles className="result-celebration-star" size={23} />
-                <Sparkles className="result-celebration-star result-celebration-star-right" size={17} />
-                <div className="result-celebration-portrait">
-                    {localPhoto && localPhoto !== failedPhoto ? (
-                        <img ref={portrait} src={localPhoto} alt="" crossOrigin="anonymous" onError={() => setFailedPhoto(localPhoto)} />
-                    ) : (
-                        <span>{initialsFor(name)}</span>
+        <dialog
+            ref={dialog}
+            className="student-result-celebration"
+            aria-labelledby={titleId}
+            aria-describedby={messageId}
+            onCancel={(event) => {
+                event.preventDefault();
+                viewResults();
+            }}
+        >
+            <div className="result-celebration-stage" data-sound={soundState}>
+                <audio
+                    ref={fanfare}
+                    src={fanfareUrl}
+                    hidden
+                    preload="auto"
+                    onPlaying={({ currentTarget }) => {
+                        if (!currentTarget.paused) setSoundState('playing');
+                    }}
+                    onPause={({ currentTarget }) => {
+                        if (currentTarget.paused) setSoundState((state) => (state === 'loading' || state === 'playing' ? 'idle' : state));
+                    }}
+                    onEnded={() => setSoundState('idle')}
+                    onError={() => setSoundState('failed')}
+                />
+                <div className="result-celebration-light" aria-hidden="true" />
+                <header className="result-celebration-header">
+                    <div className="result-celebration-brand">
+                        <img ref={crest} src={crestUrl} width={52} height={52} alt="" />
+                        <div>
+                            <strong>{universityName}</strong>
+                            {facultyName && <span>{facultyName}</span>}
+                        </div>
+                    </div>
+                    <button className="result-celebration-sound" type="button" onClick={toggleSound}>
+                        {soundActive ? <VolumeX size={19} aria-hidden="true" /> : <Volume2 size={19} aria-hidden="true" />}
+                        {soundLabels[soundState]}
+                    </button>
+                </header>
+                <div className="result-celebration-content">
+                    <div className="result-celebration-medal" aria-hidden="true">
+                        <i className="result-celebration-orbit" />
+                        <div className="result-celebration-confetti">
+                            {confetti.map((style, index) => (
+                                <i key={index} style={style} />
+                            ))}
+                        </div>
+                        <div className="result-celebration-portrait">
+                            {localPhoto && localPhoto !== failedPhoto ? (
+                                <img ref={portrait} src={localPhoto} alt="" crossOrigin="anonymous" onError={() => setFailedPhoto(localPhoto)} />
+                            ) : (
+                                <span>{initialsFor(name)}</span>
+                            )}
+                        </div>
+                        <div className="result-celebration-seal">
+                            <GraduationCap size={25} />
+                        </div>
+                    </div>
+                    <CelebrationCopy titleId={titleId} messageId={messageId} name={name} message={message} yearLabel={yearLabel} />
+                    <div className="result-celebration-actions">
+                        <button ref={entry} className="result-celebration-primary" type="button" onClick={viewResults}>
+                            Voir mes résultats <ArrowRight size={22} aria-hidden="true" />
+                        </button>
+                        <button
+                            className="result-celebration-download"
+                            type="button"
+                            disabled={downloadState === 'working'}
+                            onClick={() => void downloadCelebration()}
+                        >
+                            <Download size={18} aria-hidden="true" />
+                            {downloadState === 'working' ? 'Préparation du souvenir…' : 'Télécharger le souvenir'}
+                        </button>
+                    </div>
+                    {(downloadState === 'failed' || soundState === 'failed') && (
+                        <p className="result-celebration-error" role="status">
+                            {downloadState === 'failed' && 'Le téléchargement a échoué. Réessayez.'}
+                            {downloadState === 'failed' && soundState === 'failed' && ' '}
+                            {soundState === 'failed' && 'La fanfare n’a pas pu démarrer. Réessayez.'}
+                        </p>
                     )}
                 </div>
-                <div className="result-celebration-seal">
-                    <GraduationCap size={22} />
-                </div>
             </div>
-            <h2 id={titleId} className="result-celebration-title">
-                <span>Félicitations{name ? '' : ' !'}</span>
-                {name && <strong>{name} !</strong>}
-            </h2>
-            <p className="result-celebration-message">{message}</p>
-            {yearLabel && <p className="result-celebration-year">{yearLabel}</p>}
-            <div className="result-celebration-actions">
-                <button className="result-celebration-primary" type="button" onClick={onViewResults}>
-                    Voir mes résultats <ArrowRight size={19} aria-hidden="true" />
-                </button>
-                <button
-                    className="result-celebration-download"
-                    type="button"
-                    disabled={downloadState === 'working'}
-                    onClick={() => void downloadCelebration()}
-                >
-                    <Download size={19} aria-hidden="true" /> {downloadState === 'working' ? 'Préparation de la photo…' : 'Télécharger ma photo'}
-                </button>
-            </div>
-            {downloadState === 'failed' && (
-                <p className="result-celebration-error" role="alert">
-                    Le téléchargement a échoué. Réessayez.
-                </p>
-            )}
-        </section>
+        </dialog>
     );
 }

@@ -125,7 +125,7 @@ final class LevelController extends Controller
         try {
             DB::transaction(fn () => $deleteLevel->execute($id));
         } catch (QueryException $exception) {
-            if (! in_array($exception->errorInfo[0] ?? null, ['23000', '23503'], true)) {
+            if (! in_array($exception->errorInfo[0] ?? null, ['23000', '23001', '23503'], true)) {
                 throw $exception;
             }
 

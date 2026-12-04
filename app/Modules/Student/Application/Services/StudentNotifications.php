@@ -13,6 +13,8 @@ use App\Notifications\FinancialOperationNotice;
 use App\Notifications\LearningContentNotice;
 use App\Notifications\OfficialDocumentNotice;
 use App\Notifications\OfficialResultNotice;
+use App\Notifications\AdmissionStatusNotice;
+use App\Notifications\StaffActionNotice;
 use App\Notifications\StudentAdmissionActivated;
 use App\Notifications\StudentAppointmentNotice;
 use App\Notifications\StudentRequestAnswered;
@@ -23,6 +25,9 @@ use Illuminate\Support\Facades\DB;
 
 final class StudentNotifications
 {
+    /** Permissions whose holders receive internal notices. */
+    public const STAFF_PERMISSIONS = ['manage academic access', 'manage academic finance', 'manage academic results', 'publish official results', 'deliberate academic results'];
+
     private const KINDS = [
         EnrollmentDocumentReviewed::class => 'document',
         StudentAdmissionActivated::class => 'admission',
@@ -37,17 +42,23 @@ final class StudentNotifications
         StudentRequestAnswered::class => 'student_request',
         TeacherAnnouncementNotice::class => 'announcement',
         \App\Notifications\PromotionMessage::class => 'announcement',
+        StaffActionNotice::class => 'staff',
+        AdmissionStatusNotice::class => 'application',
     ];
 
     public function forAdmissionsStaff(User $user): MorphMany
     {
-        $query = $user->notifications()->whereIn('type', [EnrollmentDocumentReplacement::class, AcademicScheduleNotice::class]);
+        abort_unless($user->canAny(self::STAFF_PERMISSIONS), 403);
+        if (! $user->can('manage academic access')) {
+            return $user->notifications()->where('type', StaffActionNotice::class);
+        }
+        $query = $user->notifications()->whereIn('type', [EnrollmentDocumentReplacement::class, AcademicScheduleNotice::class, StaffActionNotice::class]);
         if ($user->academicFaculties()->exists()) {
             $enrollmentId = $this->dataField($query, 'enrollment_id');
             $driver = $query->getRelated()->getConnection()->getDriverName();
             $textType = in_array($driver, ['mysql', 'mariadb'], true) ? 'CHAR' : 'VARCHAR';
             $visible = AcademicStaffScope::apply(Enrollment::query(), $user)->selectRaw("CAST(enrollments.id AS $textType)");
-            $query->where(fn ($notice) => $notice->where('type', AcademicScheduleNotice::class)
+            $query->where(fn ($notice) => $notice->whereIn('type', [AcademicScheduleNotice::class, StaffActionNotice::class])
                 ->orWhereIn(DB::raw("CAST($enrollmentId AS $textType)"), $visible));
         }
 
@@ -99,9 +110,10 @@ final class StudentNotifications
     {
         $query = $user->notifications()->whereIn('type', array_keys(self::KINDS));
         if ($teacherOnly) {
-            $query->where('type', AcademicScheduleNotice::class)
-                ->whereNull(DB::raw($this->dataField($query, 'academic_enrollment_id')))
-                ->whereNotNull(DB::raw($this->dataField($query, 'offering_id')));
+            $query->where(fn ($notices) => $notices->where('type', StaffActionNotice::class)
+                ->orWhere(fn ($schedule) => $schedule->where('type', AcademicScheduleNotice::class)
+                    ->whereNull(DB::raw($this->dataField($query, 'academic_enrollment_id')))
+                    ->whereNotNull(DB::raw($this->dataField($query, 'offering_id')))));
         }
 
         return $query;
@@ -122,7 +134,7 @@ final class StudentNotifications
             'reference' => $notice->data['reference'] ?? 'Inscription académique',
             'filename' => $notice->data['filename'] ?? '',
             'kind' => self::KINDS[$notice->type],
-            'title' => self::KINDS[$notice->type] === 'announcement' ? ($notice->data['title'] ?? null) : null,
+            'title' => in_array(self::KINDS[$notice->type], ['announcement', 'staff'], true) ? ($notice->data['title'] ?? null) : null,
             'status' => $notice->data['status'] ?? null,
             'version' => $notice->data['version'] ?? null,
             'verdict' => $notice->data['verdict'] ?? null,

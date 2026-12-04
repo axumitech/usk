@@ -100,6 +100,7 @@ final class TeachingOfferingService
                     throw ValidationException::withMessages(['offering' => $blocker]);
                 }
                 $offering->update(['is_published' => true]);
+                app(\App\Modules\Student\Application\Services\PedagogicalAutomation::class)->forOffering($offering, $actor);
             } elseif ($action === 'archive') {
                 // Keep publication history; registered students may still consult past sessions.
                 $offering->update(['archived_at' => now()]);

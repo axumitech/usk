@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Identity\Application\UseCases\RequestPasswordReset;
 use App\Modules\Identity\Application\UseCases\ResetPassword;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -47,12 +48,14 @@ class PasswordResetController extends Controller
             $validated = $request->validate([
                 'token' => 'required|string|max:128',
                 'email' => 'required|email|max:255',
-                'password' => 'required|string|min:8|confirmed',
+                'password' => ['required', 'string', 'confirmed', PasswordRule::defaults()],
             ], [
                 'token.*' => 'Le lien est invalide ou expiré.',
                 'email.*' => 'Saisissez une adresse email valide.',
                 'password.required' => 'Saisissez un nouveau mot de passe.',
                 'password.min' => 'Utilisez au moins huit caractères.',
+                'password.letters' => 'Utilisez au moins une lettre.',
+                'password.numbers' => 'Utilisez au moins un chiffre.',
                 'password.confirmed' => 'Les mots de passe ne correspondent pas.',
             ]);
         } catch (ValidationException $exception) {

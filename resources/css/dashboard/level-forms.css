@@ -57,7 +57,7 @@
     color: var(--usk-night-mint, #92a477);
     display: grid;
     place-items: center;
-    font-size: 10px;
+    font-size: 12px;
     flex-shrink: 0;
 }
 .usk-admin-apps .level-form-modal .lf-section-title h3 {
@@ -68,14 +68,14 @@
     line-height: 1.6;
 }
 .usk-admin-apps .lf-section-title p {
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.8;
     color: var(--usk-night-mint, #93a180);
     margin: 4px 0 0;
 }
 .usk-admin-apps .lf-label {
     display: block;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 500;
     color: var(--usk-night-mint, #637e51);
     margin: 0 0 9px;
@@ -92,7 +92,7 @@
     margin-top: 23px;
 }
 .usk-admin-apps .lf-label-row > span {
-    font-size: 9px;
+    font-size: 11.5px;
     color: var(--usk-night-muted, #a2ac92);
     margin-bottom: 9px;
 }
@@ -105,7 +105,7 @@
     border-radius: 7px;
     color: var(--usk-night-mint, #4d6b40);
     font-family: inherit;
-    font-size: 12px;
+    font-size: 15px;
     font-weight: 400;
     line-height: 1.8;
     box-shadow: none;
@@ -130,13 +130,13 @@
 }
 .usk-admin-apps .lf-help {
     color: var(--usk-night-muted, #9aa78a);
-    font-size: 10px;
+    font-size: 12px;
     margin: 8px 0 0;
     line-height: 1.8;
 }
 .usk-admin-apps .lf-error {
     color: var(--usk-night-danger, #aa624d);
-    font-size: 11px;
+    font-size: 13px;
     margin: 9px 0 0;
     line-height: 1.7;
 }
@@ -170,13 +170,13 @@
 }
 .usk-admin-apps .lf-category-card strong {
     display: block;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 500;
     color: var(--usk-night-mint, #708a5d);
 }
 .usk-admin-apps .lf-category-card small {
     display: block;
-    font-size: 9px;
+    font-size: 11.5px;
     color: var(--usk-night-muted, #a0ad8e);
     margin-top: 4px;
 }
@@ -235,7 +235,7 @@
 .usk-admin-apps .lf-switch-copy small {
     display: block;
     color: var(--usk-night-muted, #9aab86);
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.8;
     margin-top: 5px;
 }
@@ -286,7 +286,7 @@
 }
 .usk-admin-apps .lf-eyebrow {
     display: block;
-    font-size: 8px;
+    font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.13em;
     color: var(--usk-night-gold, #aa955b);
@@ -304,7 +304,7 @@
 }
 .usk-admin-apps .lf-preview-category {
     display: block;
-    font-size: 9px;
+    font-size: 11.5px;
     color: var(--usk-night-muted, #9daa86);
 }
 .usk-admin-apps .level-form-modal .lf-preview h3 {
@@ -317,7 +317,7 @@
     overflow-wrap: anywhere;
 }
 .usk-admin-apps .lf-preview-description {
-    font-size: 11px;
+    font-size: 13px;
     line-height: 1.9;
     color: var(--usk-night-muted, #9caa87);
     margin: 0 0 21px;
@@ -328,7 +328,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 9px;
+    font-size: 11.5px;
     border: 1px solid var(--usk-night-border, #d6e2c2);
     background: var(--usk-night-raised, #eaf1dc);
     padding: 6px 9px;
@@ -353,7 +353,7 @@
     flex-shrink: 0;
 }
 .usk-admin-apps .lf-preview-note p {
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.8;
     margin: 0;
 }
@@ -383,7 +383,7 @@
     margin: 8px 0 6px;
 }
 .usk-admin-apps .lf-edit-context p {
-    font-size: 11px;
+    font-size: 13px;
     color: var(--usk-night-muted, #9dab8b);
     margin: 0;
     line-height: 1.8;
@@ -399,7 +399,7 @@
     top: 50%;
     right: 15px;
     transform: translateY(-50%);
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-muted, #a0ad8b);
     pointer-events: none;
 }
@@ -417,7 +417,7 @@
     flex-shrink: 0;
 }
 .usk-admin-apps .lf-edit-note p {
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.8;
     margin: 0;
 }
@@ -448,7 +448,7 @@
     max-width: 100%;
 }
 .usk-admin-apps .lf-upload > span {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-muted, #acb898);
 }
 .usk-admin-apps .lf-file-input:focus-visible + .lf-upload {
@@ -467,7 +467,7 @@
     border-radius: 8px;
 }
 .usk-admin-apps .lf-image-preview figcaption {
-    font-size: 9px;
+    font-size: 11.5px;
     color: var(--usk-night-muted, #a0ad8c);
     margin-top: 8px;
 }
@@ -555,7 +555,7 @@
     background-color: var(--usk-night-background, #fffefa);
     color: var(--usk-night-mint, #4d6b40);
     font: inherit;
-    font-size: 12px;
+    font-size: 15px;
     box-shadow: none;
 }
 .usk-admin-apps .lf-select-wrap {
@@ -573,7 +573,7 @@
     padding-left: 41px;
 }
 .usk-admin-apps .lf-label .lf-optional {
-    font-size: 8px;
+    font-size: 11px;
     font-weight: 400;
     color: var(--usk-night-muted, #99a88b);
 }
@@ -584,7 +584,7 @@
     gap: 14px;
 }
 .usk-admin-apps .lf-description-meta > span {
-    font-size: 9px;
+    font-size: 11.5px;
     white-space: nowrap;
     color: var(--usk-night-muted, #9aa78a);
 }
@@ -630,7 +630,7 @@
     background: linear-gradient(130deg, var(--usk-night-raised, #e7efda), var(--usk-night-surface, #f6f5e9));
 }
 .usk-admin-apps .lf-level-cover-empty > span {
-    font-size: 6px;
+    font-size: 11px;
     letter-spacing: 0.12em;
     color: var(--usk-night-muted, #a8b494);
 }
@@ -642,14 +642,14 @@
     border-radius: 4px;
     background: color-mix(in srgb, var(--usk-night-surface, #ffffff) 94%, transparent);
     color: var(--usk-night-mint, #7d9966);
-    font-size: 10px;
+    font-size: 12px;
 }
 .usk-admin-apps .lf-level-card-copy {
     padding: 19px;
 }
 .usk-admin-apps .lf-level-card-copy > span:first-child {
     display: block;
-    font-size: 9px;
+    font-size: 11.5px;
     color: var(--usk-night-gold, #a69668);
     overflow-wrap: anywhere;
 }
@@ -662,7 +662,7 @@
     overflow-wrap: anywhere;
 }
 .usk-admin-apps .lf-level-card-copy > p {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-muted, #9daa8b);
     margin: 0 0 15px;
     overflow-wrap: anywhere;
@@ -676,7 +676,7 @@
     gap: 10px;
 }
 .usk-admin-apps .lf-create-upload strong {
-    font-size: 11px;
+    font-size: 13px;
 }
 .usk-admin-apps .lf-selected-file {
     display: flex;
@@ -684,7 +684,7 @@
     gap: 8px;
     margin-top: 12px;
     color: var(--usk-night-mint, var(--usk-day-green, #91a57e));
-    font-size: 10px;
+    font-size: 12px;
 }
 .usk-admin-apps .lf-selected-file > span {
     overflow: hidden;
@@ -707,7 +707,7 @@
     align-items: center;
     gap: 10px;
     margin-top: 16px;
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-mint, #8a9e75);
 }
 .usk-admin-apps .lf-upload-progress progress {
@@ -772,7 +772,7 @@
     color: var(--usk-night-muted, #94ab7a);
 }
 .usk-admin-apps .lf-faculty-preview-mark > span {
-    font-size: 7px;
+    font-size: 11px;
     letter-spacing: 0.13em;
     color: var(--usk-night-muted, #a6b392);
 }
@@ -783,7 +783,7 @@
     border: 1px solid var(--usk-night-border, #d4e0c1);
     padding: 5px 9px;
     border-radius: 5px;
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.07em;
 }
 .usk-admin-apps .level-form-modal .lf-faculty-preview h3 {
@@ -796,7 +796,7 @@
     overflow-wrap: anywhere;
 }
 .usk-admin-apps .lf-faculty-description {
-    font-size: 11px;
+    font-size: 13px;
     line-height: 1.9;
     color: var(--usk-night-mint, #93a381);
     margin: 0 0 23px;
@@ -814,7 +814,7 @@
     display: flex;
     align-items: center;
     gap: 7px;
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-mint, #8ca075);
 }
 .usk-admin-apps .lf-faculty-signature {
@@ -826,12 +826,12 @@
 }
 .usk-admin-apps .lf-faculty-signature > span {
     flex: 1;
-    font-size: 7px;
+    font-size: 11px;
     letter-spacing: 0.08em;
     line-height: 2;
 }
 .usk-admin-apps .lf-faculty-signature strong {
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 400;
     letter-spacing: 0;
     color: var(--usk-night-mint, #8b9e76);
@@ -884,7 +884,7 @@
     margin-top: 22px;
 }
 .usk-admin-apps .lf-payment-total > span {
-    font-size: 10px;
+    font-size: 12px;
     color: var(--usk-night-muted, #92a57e);
 }
 .usk-admin-apps .lf-payment-total > output {

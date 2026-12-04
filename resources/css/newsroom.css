@@ -12,8 +12,8 @@
 .news-breadcrumb {
     display: flex;
     gap: 12px;
-    color: #788078;
-    font-size: 11px;
+    color: #5a6651;
+    font-size: 12.5px;
     margin-bottom: 46px;
 }
 .news-breadcrumb a {
@@ -45,11 +45,11 @@
 }
 .newsroom h1 em,
 .newsroom h2 em {
-    color: #8d743f;
+    color: #7a6230;
 }
 .news-intro-note {
     padding-bottom: 9px;
-    color: #6e776f;
+    color: #5a6651;
     font-size: 14px;
     line-height: 1.9;
 }
@@ -59,7 +59,7 @@
     align-items: center;
     color: var(--green);
     margin-top: 21px;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 700;
 }
 .news-cover-grid {
@@ -110,7 +110,7 @@
 .news-kicker {
     background: #e6c470;
     color: #18382d;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.15em;
     padding: 8px 12px;
@@ -119,7 +119,7 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
     padding: 7px 11px;
     background: #ffffffed;
@@ -133,7 +133,7 @@
     width: 100%;
 }
 .news-cover-copy > span {
-    font-size: 10px;
+    font-size: 11px;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -160,7 +160,7 @@
     margin-top: 17px;
 }
 .news-cover-bottom p {
-    font-size: 12px;
+    font-size: 14px;
     color: #e0e4dc;
     max-width: 480px;
     display: -webkit-box;
@@ -191,21 +191,21 @@
     gap: 10px;
 }
 .news-side-heading .usk-eyebrow {
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 0.12em;
 }
 .news-side-heading > span:last-child {
-    font-size: 9px;
+    font-size: 11px;
     white-space: nowrap;
-    color: #737e70;
+    color: #5a6651;
 }
 .usk-site .news-side h2 {
     font-size: 54px;
     margin: 28px 0 18px;
 }
 .news-side > p {
-    font-size: 12px;
-    color: #6b746a;
+    font-size: 14px;
+    color: #5a6651;
     max-width: 225px;
 }
 .news-mini {
@@ -241,7 +241,7 @@
     border-radius: 50%;
 }
 .news-mini small {
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 0.14em;
     display: block;
     margin-top: 15px;
@@ -256,7 +256,7 @@
     gap: 10px;
     align-items: center;
     margin-top: 9px;
-    font-size: 10px;
+    font-size: 11px;
 }
 .news-side-link {
     margin-top: auto;
@@ -264,7 +264,7 @@
     display: flex;
     gap: 10px;
     align-items: center;
-    font-size: 10px;
+    font-size: 14px;
     color: var(--green);
 }
 .news-side-link > svg:last-child {
@@ -287,9 +287,9 @@
     font-size: clamp(36px, 4vw, 54px);
 }
 .news-edition {
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 0.16em;
-    color: #7d8278;
+    color: #5a6651;
     padding-bottom: 8px;
 }
 .news-toolbar {
@@ -315,7 +315,7 @@
     gap: 7px;
     padding: 11px 13px;
     border-radius: 3px;
-    font-size: 11px;
+    font-size: 14px;
     transition: background 0.2s;
 }
 .news-filters button.is-active {
@@ -326,27 +326,27 @@
     background: #e9ece3;
 }
 .news-filters button > span {
-    font-size: 9px;
+    font-size: 11px;
     opacity: 0.7;
 }
 .news-search {
     display: flex;
     align-items: center;
     gap: 9px;
-    color: #7b8277;
+    color: #5a6651;
 }
 .news-search input {
     border: 0;
     background: transparent;
     font: inherit;
-    font-size: 11px;
+    font-size: 14px;
     width: 170px;
     padding: 10px 2px;
     color: var(--green);
 }
 .news-results {
-    color: #7a8378;
-    font-size: 10px;
+    color: #5a6651;
+    font-size: 11px;
     padding: 20px 0;
 }
 .news-grid {
@@ -397,12 +397,12 @@
     display: flex;
     justify-content: space-between;
     gap: 10px;
-    color: #828779;
+    color: #5a6651;
     margin: 20px 0 10px;
-    font-size: 9px;
+    font-size: 11px;
 }
 .news-card-meta > span:first-child {
-    color: #8d743f;
+    color: #7a6230;
 }
 .usk-site .news-card h3 {
     font-family: 'Libre Caslon Display', Georgia, serif;
@@ -419,8 +419,8 @@
     text-align: left;
 }
 .news-card > p {
-    color: #737b70;
-    font-size: 12px;
+    color: #5a6651;
+    font-size: 14px;
     margin-top: 12px;
     line-height: 1.8;
     display: -webkit-box;
@@ -438,7 +438,7 @@
     border-bottom: 1px solid #cbd2c2;
     padding: 0 0 7px;
     margin-top: 20px;
-    font-size: 11px !important;
+    font-size: 14px !important;
     font-weight: 600 !important;
 }
 .news-article-link {
@@ -446,8 +446,8 @@
     align-items: center;
     gap: 8px;
     margin-top: 12px;
-    color: #7b8175;
-    font-size: 10px;
+    color: #5a6651;
+    font-size: 14px;
 }
 .news-empty {
     padding: 65px 20px;
@@ -457,8 +457,8 @@
     gap: 15px;
 }
 .news-empty p {
-    font-size: 13px;
-    color: #737b70;
+    font-size: 14px;
+    color: #5a6651;
 }
 .news-empty button {
     background: var(--green);
@@ -475,7 +475,7 @@
     gap: 35px;
     margin-top: 50px;
     align-items: center;
-    font-size: 12px;
+    font-size: 14px;
 }
 .news-pagination a {
     display: flex;
@@ -492,13 +492,13 @@
     margin-top: 65px;
 }
 .news-signature p {
-    font-size: 12px;
+    font-size: 14px;
 }
 .news-signature > span:last-child {
     margin-left: auto;
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 0.16em;
-    color: #858a7f;
+    color: #5a6651;
 }
 .news-lightbox {
     margin: auto;
@@ -523,7 +523,7 @@
     margin-bottom: 18px;
 }
 .news-lightbox header span {
-    font-size: 9px;
+    font-size: 11px;
     letter-spacing: 0.15em;
     color: #e6c470;
 }
@@ -563,7 +563,7 @@
     right: 12px;
 }
 .news-caption {
-    font-size: 12px;
+    font-size: 14px;
     text-align: center;
     padding: 14px;
     color: #c8d3c4;
@@ -634,7 +634,7 @@
         font-size: 63px;
     }
     .news-intro-note {
-        font-size: 12px;
+        font-size: 14px;
     }
     .news-cover-grid {
         grid-template-columns: 1fr;
@@ -662,7 +662,7 @@
         gap: 35px 17px;
     }
     .news-filters button {
-        font-size: 10px;
+        font-size: 14px;
         padding: 10px;
         gap: 5px;
     }
@@ -690,10 +690,10 @@
         font-size: 57px;
     }
     .news-cover-copy > span {
-        font-size: 9px;
+        font-size: 11px;
     }
     .news-cover-bottom p {
-        font-size: 11px;
+        font-size: 14px;
     }
     .news-round {
         width: 40px;
@@ -735,7 +735,7 @@
     justify-content: center;
     align-items: center;
     gap: 8px;
-    font-size: 11px;
+    font-size: 12.5px;
     color: #e6c470;
     padding: 6px 0 12px;
 }

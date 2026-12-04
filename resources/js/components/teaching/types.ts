@@ -9,6 +9,7 @@ export type Professor = {
     biography?: string | null;
     is_active: boolean;
     offerings_count?: number;
+    faculty_ids?: number[];
 };
 export type Department = { id: number; name: string };
 export type TeachingCourse = {

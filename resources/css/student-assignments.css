@@ -60,7 +60,7 @@
 }
 .student-assignment-summary span {
     color: var(--work-muted);
-    font-size: clamp(0.69rem, 2.8vw, 0.83rem);
+    font-size: clamp(0.75rem, 2.8vw, 0.83rem);
     font-weight: 680;
     line-height: 1.25;
 }
@@ -133,7 +133,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
     gap: 0.65rem;
-    padding: clamp(0.65rem, 3vw, 1.05rem);
+    padding: clamp(0.75rem, 3vw, 1.05rem);
 }
 .student-assignment-row:hover {
     border-color: var(--work-accent);
@@ -182,7 +182,7 @@
     padding: 0.24rem 0.52rem;
     background: var(--work-positive);
     color: var(--work-accent);
-    font-size: 0.69rem;
+    font-size: 0.75rem;
     font-weight: 760;
     line-height: 1.2;
     overflow-wrap: anywhere;
@@ -299,7 +299,7 @@
     min-width: 0;
 }
 .student-assignment-facts {
-    padding: clamp(0.65rem, 3vw, 1.1rem);
+    padding: clamp(0.75rem, 3vw, 1.1rem);
 }
 .student-assignment-facts > header {
     display: flex;
@@ -356,7 +356,7 @@
 .student-assignment-section {
     display: grid;
     gap: 0.55rem;
-    padding: clamp(0.72rem, 3vw, 1.1rem);
+    padding: clamp(0.75rem, 3vw, 1.1rem);
 }
 .student-assignment-section > h2 {
     display: flex;

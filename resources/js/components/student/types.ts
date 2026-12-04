@@ -280,6 +280,8 @@ export type PortalProps = {
         retakes?: { item_id: number; name: string; unit: string }[];
     } | null;
     department: { id: number; name: string } | null;
+    department_notice?: string | null;
+    pedagogy_notices?: string[];
     department_options: { id: number; name: string }[];
     curriculum?: {
         id: number;

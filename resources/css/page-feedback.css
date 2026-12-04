@@ -165,7 +165,7 @@ body:has(.usk-page-overlay) #nprogress {
     display: grid;
     align-content: start;
     gap: 0.7rem;
-    padding: clamp(0.65rem, 2vw, 1.3rem);
+    padding: clamp(0.75rem, 2vw, 1.3rem);
     border: 1px solid var(--usk-skeleton-border);
     border-radius: 0.95rem;
     background: var(--usk-night-surface, #fffefa);

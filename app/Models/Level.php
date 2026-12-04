@@ -20,6 +20,11 @@ class Level extends Model
         'is_active',
     ];
 
+    protected $casts = [
+        'student_department_choice_enabled' => 'boolean',
+        'student_department_choice_overridden' => 'boolean',
+    ];
+
     /**
      * Détails du niveau (relation 1-1).
      */

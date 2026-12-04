@@ -255,7 +255,9 @@ final class TeacherDashboard
 
         return [
             'year' => $periods['year'], 'semester' => $periods['semester'], 'years' => $periods['years'], 'semesters' => $periods['semesters'],
-            'stats' => ['courses' => $courses->count(), 'students' => $students, 'assessments' => $active?->count(), 'resources' => $materials->count()],
+            'stats' => ['courses' => $courses->count(), 'students' => $students, 'assessments' => $active?->count(), 'resources' => $materials->count(),
+                'corrections' => $assessmentRows ? \App\Models\Student\AssessmentRecord::where('correction_state', 'draft')
+                    ->whereIn('academic_assessment_id', (clone $assessmentRows)->where('state', 'closed')->select('id'))->count() : null],
             'courses' => $courseRows,
             'week' => $this->week($schedule, $week, $periods['day'], $parameters),
             'calendar_events' => $periods['year'] && in_array($view, ['home', 'schedule'], true) && $courses->contains('is_published', true)

@@ -3,10 +3,12 @@
 namespace App\Modules\Site\Infrastructure\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\Site;
 use App\Modules\Site\Application\DTOs\SiteDto;
 use App\Modules\Site\Application\UseCases\GetSiteInfo;
 use App\Modules\Site\Application\UseCases\SaveSiteInfo;
 use App\Modules\Site\Infrastructure\Http\Requests\SaveSiteRequest;
+use App\Support\Revision;
 use Illuminate\Http\JsonResponse;
 use Inertia\Inertia;
 
@@ -23,6 +25,7 @@ class SiteController extends Controller
 
         return Inertia::render('dashboard/site/Index', [
             'site' => $site,
+            'revision' => Revision::of(Site::first()),
         ]);
     }
 
@@ -45,11 +48,12 @@ class SiteController extends Controller
             return $response;
         }
 
-        return redirect()->back()->with('success', 'Site updated successfully');
+        return redirect()->back()->with('success', 'Informations du site enregistrées.');
     }
 
     private function save(SaveSiteRequest $request)
     {
+        Revision::check($request->validated('revision'), Site::first());
         // Handle logo upload
         $logoUrl = $request->validated('logoUrl');
         if ($request->hasFile('logo')) {

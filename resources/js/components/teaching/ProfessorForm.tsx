@@ -5,10 +5,12 @@ import type { Professor } from './types';
 
 export default function ProfessorForm({
     professor,
+    faculties,
     canInvite = false,
     onClose,
 }: {
     professor?: Professor;
+    faculties: { id: number; name: string }[];
     canInvite?: boolean;
     onClose: () => void;
 }) {
@@ -20,6 +22,7 @@ export default function ProfessorForm({
         speciality: professor?.speciality ?? '',
         biography: professor?.biography ?? '',
         is_active: professor?.is_active ?? true,
+        faculty_ids: professor?.faculty_ids ?? [],
         send_invitation: false,
     });
     const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -85,6 +88,29 @@ export default function ProfessorForm({
                     Biographie
                     <textarea rows={3} maxLength={5000} value={form.data.biography} onChange={(e) => form.setData('biography', e.target.value)} />
                 </label>
+                {faculties.length > 0 && (
+                    <fieldset>
+                        <legend>Facultés de rattachement</legend>
+                        <p className="teaching-help">Les responsables de ces facultés pourront lui confier des enseignements.</p>
+                        {faculties.map((faculty) => (
+                            <label key={faculty.id} className="teaching-checkbox">
+                                <input
+                                    type="checkbox"
+                                    checked={form.data.faculty_ids.includes(faculty.id)}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'faculty_ids',
+                                            e.target.checked
+                                                ? [...form.data.faculty_ids, faculty.id]
+                                                : form.data.faculty_ids.filter((id) => id !== faculty.id),
+                                        )
+                                    }
+                                />
+                                {faculty.name}
+                            </label>
+                        ))}
+                    </fieldset>
+                )}
                 <label className="teaching-checkbox">
                     <input type="checkbox" checked={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.checked)} /> Enseignant
                     actif

@@ -16,13 +16,16 @@ final class ResetPassword
     {
         $status = Password::reset(
             [
-                'email' => $email,
+                // Le lien peut avoir été ressaisi avec une autre casse que l'adresse enregistrée.
+                'email' => $this->repo->findByEmail($email)?->email() ?? $email,
                 'password' => $password,
                 'password_confirmation' => $password,
                 'token' => $token,
             ],
             function ($eloquentUser, $password) {
                 $eloquentUser->password = Hash::make($password);
+                // Le lien n'a été adressé qu'à cette boîte : l'ouvrir prouve sa possession.
+                $eloquentUser->email_verified_at ??= now();
                 app(RevokeCredentials::class)->execute($eloquentUser);
                 event(new PasswordReset($eloquentUser));
             }

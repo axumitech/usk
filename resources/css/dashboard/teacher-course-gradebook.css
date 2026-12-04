@@ -100,7 +100,7 @@
     display: block;
     margin-top: 0.22rem;
     color: var(--teacher-muted);
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 620;
     line-height: 1.25;
 }
@@ -173,7 +173,7 @@
 .teacher-gradebook-participation,
 .teacher-gradebook-empty-cell {
     color: var(--teacher-muted);
-    font-size: 0.73rem;
+    font-size: 0.8125rem;
     font-weight: 640;
     line-height: 1.25;
 }
@@ -189,7 +189,7 @@
     border-radius: 0.35rem;
     background: var(--teacher-raised);
     color: var(--teacher-muted);
-    font-size: 0.65rem;
+    font-size: 0.75rem;
     font-weight: 730;
     line-height: 1.18;
 }
@@ -207,7 +207,7 @@
 .teacher-gradebook-scroll-hint {
     margin: 0;
     color: var(--teacher-muted);
-    font-size: 0.73rem;
+    font-size: 0.8125rem;
 }
 
 .teacher-gradebook-pagination {

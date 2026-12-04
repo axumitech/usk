@@ -126,6 +126,9 @@ final class StudentPaymentProofs
                     'status' => 'pending',
                 ]);
                 Audit::record($actor->id, 'payment_proof_submitted', $proof);
+                $notice = new \App\Notifications\StaffActionNotice('Un justificatif de paiement est à vérifier', $proof->reference,
+                    route('dashboard.admin.finance.proofs.index', [], false));
+                \App\Support\StaffRecipients::for('manage academic finance', $entry->level->faculty_id)->each->notify($notice);
 
                 return $proof;
             }, 3);
@@ -185,6 +188,16 @@ final class StudentPaymentProofs
                 'student_payment_id' => $payment?->id,
                 'reason_code' => $reasonCode,
             ]));
+            if (! $approved) {
+                $entry->profile->user->notify(new \App\Notifications\FinancialOperationNotice([
+                    'academic_enrollment_id' => $entry->id, 'reference' => $proof->reference, 'status' => 'proof_rejected', 'comment' => $reason,
+                ]));
+            } elseif ($payment?->status === 'pending') {
+                $notice = new \App\Notifications\StaffActionNotice('Un versement attend un second contrôle', $proof->reference,
+                    route('dashboard.admin.finance.index', ['academic' => $entry->id], false));
+                \App\Support\StaffRecipients::for('manage academic finance', $entry->level->faculty_id)
+                    ->reject(fn ($user) => $user->is($actor))->each->notify($notice);
+            }
 
             return $this->status($proof);
         }, 3);

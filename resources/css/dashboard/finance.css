@@ -48,7 +48,7 @@
     position: absolute;
     z-index: -1;
     top: 0;
-    right: clamp(0.25rem, 6vw, 7rem);
+    right: clamp(0.75rem, 6vw, 7rem);
     width: clamp(11rem, 24vw, 21rem);
     height: auto;
     color: var(--usk-night-white, #f7e4a8);
@@ -215,16 +215,23 @@
 .finance-workspace .finance-filters label {
     min-width: 0;
     color: var(--usk-night-mint, #39534a);
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     font-weight: 650;
 }
 
-.finance-filters label :is(input, select) {
+.finance-combobox-field {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+
+.finance-filters label :is(input, select),
+.finance-filters .finance-combobox-field input {
     width: 100%;
     min-width: 0;
-    min-height: 2.6rem;
+    min-height: 2.75rem;
     background: var(--usk-night-background, #f9faf5);
-    font-size: 0.86rem;
+    font-size: 0.95rem;
     font-weight: 400;
 }
 
@@ -339,7 +346,7 @@
     display: block;
     margin-top: 0.35rem;
     color: var(--finance-muted);
-    font-size: 0.79rem;
+    font-size: 0.8125rem;
     font-weight: 400;
     line-height: 1.4;
     letter-spacing: normal;
@@ -386,7 +393,7 @@
     padding: 0.35rem 0.57rem;
     border-radius: 0.45rem;
     color: var(--usk-night-mint, #4d6659);
-    font-size: 0.76rem;
+    font-size: 0.8125rem;
     font-weight: 700;
     cursor: pointer;
 }
@@ -415,7 +422,7 @@
     flex-wrap: wrap;
     gap: 0.4rem 1rem;
     color: var(--finance-muted);
-    font-size: 0.78rem;
+    font-size: 0.8125rem;
 }
 
 .finance-legend > span,
@@ -472,7 +479,7 @@
     margin-top: 0.35rem;
     padding-inline-end: 0.2rem;
     color: var(--finance-muted);
-    font-size: 0.67rem;
+    font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
     line-height: 1;
     text-align: right;
@@ -547,7 +554,7 @@
 }
 
 .finance-month-label {
-    font-size: clamp(0.62rem, 0.85vw, 0.78rem);
+    font-size: clamp(0.75rem, 0.85vw, 0.78rem);
     line-height: 1.1;
 }
 
@@ -575,7 +582,7 @@
 .finance-month-detail dt,
 .finance-account-balances dt {
     color: var(--finance-muted);
-    font-size: 0.74rem;
+    font-size: 0.8125rem;
 }
 
 .finance-month-detail dd,
@@ -605,7 +612,7 @@
 
 .finance-coverage-score > span {
     color: var(--finance-muted);
-    font-size: 0.74rem;
+    font-size: 0.8125rem;
 }
 
 @property --finance-ring-position {
@@ -640,7 +647,7 @@
 .finance-coverage-base > span {
     display: block;
     color: var(--finance-muted);
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
 }
 
 .finance-coverage-base > strong {
@@ -717,7 +724,7 @@
 
 .finance-chart-facts dt {
     color: var(--finance-muted);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
 }
 
 .finance-chart-facts dd {
@@ -779,14 +786,14 @@
     align-items: center;
     gap: 0.24rem;
     color: var(--usk-night-mint, #126149);
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     font-weight: 750;
 }
 
 .finance-fee-bars small,
 .finance-fee-bars .finance-fee-balance {
     color: var(--finance-muted);
-    font-size: 0.73rem;
+    font-size: 0.8125rem;
     font-weight: 500;
 }
 
@@ -854,7 +861,7 @@
 .finance-note {
     margin: 0;
     color: var(--finance-muted);
-    font-size: 0.77rem;
+    font-size: 0.875rem;
     line-height: 1.45;
 }
 
@@ -1119,7 +1126,7 @@
     border-radius: 999px;
     background: var(--usk-night-raised, #e7f0e7);
     color: var(--finance-ink);
-    font-size: 0.76rem;
+    font-size: 0.8125rem;
     font-weight: 700;
 }
 
@@ -1220,4 +1227,16 @@
     .tariff-hero-actions button {
         flex: 1 1 10rem;
     }
+}
+
+/* ORDRE 02 — justificatifs : lignes lisibles, action dédiée. */
+.proof-table td small {
+    display: block;
+    margin-top: 2px;
+    color: var(--ds-muted);
+    font-size: 13px;
+}
+.proof-table td:last-child {
+    text-align: right;
+    white-space: nowrap;
 }

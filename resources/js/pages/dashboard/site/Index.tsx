@@ -22,7 +22,7 @@ interface SiteData {
 }
 
 export default function SiteSettingsPage() {
-    const { site } = usePage<{ site: SiteData | null }>().props;
+    const { site, revision } = usePage<{ site: SiteData | null; revision?: string }>().props;
     
     const [isEditing, setIsEditing] = useState(false);
     const [processing, setProcessing] = useState(false);
@@ -82,6 +82,8 @@ export default function SiteSettingsPage() {
             data.append('favicon', favicon);
         }
 
+        if (revision) data.append('revision', revision);
+
         // Use POST with _method for file uploads (Inertia limitation with PUT)
         data.append('_method', 'PUT');
 
@@ -98,7 +100,7 @@ export default function SiteSettingsPage() {
             onError: (err) => {
                 setErrors(err as Record<string, string>);
                 setProcessing(false);
-                Alert.error('Une erreur est survenue lors de la mise à jour du site');
+                Alert.error(err.revision || 'Une erreur est survenue lors de la mise à jour du site');
             },
         });
     };

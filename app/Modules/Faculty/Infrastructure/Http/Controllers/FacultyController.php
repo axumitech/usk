@@ -14,6 +14,7 @@ use App\Modules\Faculty\Domain\Repositories\FacultyRepository;
 use App\Modules\Faculty\Infrastructure\Http\Requests\StoreFacultyRequest;
 use App\Modules\Faculty\Infrastructure\Http\Requests\UpdateFacultyRequest;
 use App\Modules\Teaching\Application\Services\TeachingScope;
+use App\Modules\Student\Application\Services\DepartmentOrientation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -23,7 +24,7 @@ final class FacultyController extends Controller
     public function index(Request $request)
     {
         $selection = $request->validate(['faculty' => 'nullable|integer']);
-        $institution = University::where('context_key', 'current')->first(['id', 'name']);
+        $institution = University::where('context_key', 'current')->first(['id', 'name', 'department_choice_year']);
         $viewDepartments = Gate::allows('viewAny', AcademicProgram::class);
         $departmentUniversityId = $viewDepartments ? $institution?->id : null;
         $faculties = Faculty::query()->orderBy('name')
@@ -32,7 +33,8 @@ final class FacultyController extends Controller
                 ->orderBy('name')])
             ->with(['levels' => fn ($query) => $query
                 ->whereHas('faculty', fn ($faculty) => $faculty->where('university_id', $departmentUniversityId ?? -1))
-                ->select('id', 'faculty_id', 'title', 'code')->with('departmentOptions:id,name')->orderBy('code')->orderBy('title')])
+                ->select('id', 'faculty_id', 'title', 'code', 'student_department_choice_enabled', 'student_department_choice_overridden')
+                ->with('departmentOptions:id,name')->orderBy('code')->orderBy('title')])
             ->get(['id', 'name', 'code', 'description', 'duration_years', 'is_active', 'university_id']);
 
         return Inertia::render('dashboard/faculties/Index', [
@@ -41,6 +43,8 @@ final class FacultyController extends Controller
             'selectedFacultyId' => isset($selection['faculty']) ? (int) $selection['faculty'] : null,
             'viewDepartments' => $viewDepartments,
             'manageStructure' => Gate::allows('manage', AcademicProgram::class),
+            'manageFaculties' => Gate::allows('manage', AcademicProgram::class) && $request->user()->delegatedAreas() === null,
+            'orientationYear' => $institution ? $institution->department_choice_year : DepartmentOrientation::DEFAULT_YEAR,
             'facultyScope' => $request->user()->academicFaculties()->pluck('faculties.id'),
         ]);
     }
@@ -50,9 +54,9 @@ final class FacultyController extends Controller
         $createFaculty->execute(
             $request->validated()['name'],
             $request->validated()['code'],
-            $request->validated()['description'],
+            $request->validated()['description'] ?? null,
             (int) $request->validated()['duration_years'],
-            (bool) $request->validated()['is_active']
+            (bool) ($request->validated()['is_active'] ?? true)
         );
 
         return redirect()->route('dashboard.admin.faculties.index')
@@ -66,7 +70,7 @@ final class FacultyController extends Controller
                 $id,
                 $request->validated()['name'],
                 $request->validated()['code'],
-                $request->validated()['description'],
+                $request->validated()['description'] ?? null,
             (int) $request->validated()['duration_years'],
             (bool) $request->validated()['is_active']
         );
@@ -82,7 +86,7 @@ final class FacultyController extends Controller
     public function destroy(Request $request, int $id, DeleteFaculty $deleteFaculty, FacultyRepository $repository)
     {
         Gate::authorize('manage', AcademicProgram::class);
-        abort_unless(TeachingScope::allows($request->user(), $id), 403);
+        abort_unless(TeachingScope::allows($request->user(), $id) && $request->user()->delegatedAreas() === null, 403);
         $faculty = $repository->findById($id);
 
         if (!$faculty) {
@@ -115,7 +119,7 @@ final class FacultyController extends Controller
 
         return Inertia::render('dashboard/faculties/Show', [
             'faculty' => $faculty,
-            'canManage' => Gate::allows('manage', AcademicProgram::class) && TeachingScope::allows($request->user(), $id),
+            'canManage' => $request->user()->delegatedAreas() === null && Gate::allows('manage', AcademicProgram::class) && TeachingScope::allows($request->user(), $id),
         ]);
     }
 }

@@ -11,7 +11,7 @@
     --request-danger: var(--usk-night-danger, #942e29);
     --request-danger-surface: var(--usk-night-danger-surface, #fbeceb);
     display: grid;
-    gap: clamp(0.65rem, 2vw, 1rem);
+    gap: clamp(0.75rem, 2vw, 1rem);
     width: min(100%, 72rem);
     min-width: 0;
     margin-inline: auto;
@@ -125,7 +125,7 @@
     min-width: 0;
     align-items: start;
     align-content: start;
-    gap: clamp(0.65rem, 2vw, 1rem);
+    gap: clamp(0.75rem, 2vw, 1rem);
 }
 
 .staff-request-panel {

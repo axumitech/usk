@@ -186,6 +186,8 @@ class AdmissionConsolidationTest extends TestCase
         $this->getJson($url.'&faculty_id='.$faculty->id)->assertUnprocessable();
         $admin->roles()->firstOrFail()->revokePermissionTo('manage academic access');
         $this->actingAs($admin->fresh())->get('/app/dashboard/admin/enrollments')->assertForbidden();
-        $this->post('/app/dashboard/admin/notifications/read-all')->assertForbidden();
+        // Internal notices stay available to other services (finance, results), never without any staff permission.
+        $admin->roles()->firstOrFail()->revokePermissionTo(array_intersect(\App\Modules\Student\Application\Services\StudentNotifications::STAFF_PERMISSIONS, $admin->fresh()->getAllPermissions()->pluck('name')->all()));
+        $this->actingAs($admin->fresh())->post('/app/dashboard/admin/notifications/read-all')->assertForbidden();
     }
 }

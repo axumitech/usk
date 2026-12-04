@@ -13,6 +13,7 @@ import {
     KeyRound,
     LoaderCircle,
     MapPin,
+    NotebookPen,
     PencilLine,
     Phone,
     Save,
@@ -34,6 +35,8 @@ type Field = {
     maxLength?: number;
     autoComplete?: string;
     required?: boolean;
+    placeholder?: string;
+    icon?: typeof MapPin;
 };
 
 const choices = (entries: Record<string, string>): Option[] => Object.entries(entries).map(([value, label]) => ({ value, label }));
@@ -56,17 +59,39 @@ const contactFields: Field[] = [
     { name: 'email', label: 'Adresse email', type: 'email', autoComplete: 'email', required: true, maxLength: 255 },
 ];
 const addressFields: Field[] = [
+    {
+        name: 'home_address',
+        label: 'Adresse du domicile',
+        type: 'textarea',
+        autoComplete: 'street-address',
+        placeholder: 'Ex. 24, avenue des Écoles, quartier Centre',
+        icon: MapPin,
+        maxLength: 500,
+    },
     { name: 'residence_commune', label: 'Commune de résidence', maxLength: 150 },
-    { name: 'home_address', label: 'Adresse du domicile', type: 'textarea', autoComplete: 'street-address', maxLength: 500 },
     { name: 'territory', label: 'Territoire', maxLength: 150 },
     { name: 'sector', label: 'Secteur / chefferie', maxLength: 150 },
-    { name: 'description', label: 'Informations complémentaires', type: 'textarea', maxLength: 2000 },
+    {
+        name: 'description',
+        label: 'Informations complémentaires',
+        type: 'textarea',
+        placeholder: 'Ajoutez un détail utile à votre dossier',
+        icon: NotebookPen,
+        maxLength: 2000,
+    },
 ];
 const emergencyFields: Field[] = [
     { name: 'emergency_name', label: 'Nom complet', maxLength: 150 },
     { name: 'emergency_relationship', label: 'Lien avec l’étudiant', maxLength: 100 },
     { name: 'emergency_phone', label: 'Téléphone', type: 'tel', maxLength: 30 },
-    { name: 'emergency_address', label: 'Adresse du contact', type: 'textarea', maxLength: 500 },
+    {
+        name: 'emergency_address',
+        label: 'Adresse du contact',
+        type: 'textarea',
+        placeholder: 'Ex. 8, avenue du Marché, quartier Centre',
+        icon: MapPin,
+        maxLength: 500,
+    },
 ];
 const diplomaFields: Field[] = [
     { name: 'diploma_number', label: 'Numéro du diplôme', maxLength: 100 },
@@ -190,21 +215,24 @@ export default function StudentProfileForm({
     };
 
     const dateToday = editing ? localDate(new Date().toISOString()) : '';
-    const field = ({ name, label, type, options, required, maxLength, autoComplete }: Field) => {
+    const field = ({ name, label, type, options, required, maxLength, autoComplete, placeholder, icon: Icon }: Field) => {
         const error = form.errors[name];
+        const value = String(form.data[name] ?? '');
+        const counterId = type === 'textarea' && maxLength ? `profile-length-${name}` : undefined;
+        const describedBy = [error && `profile-error-${name}`, counterId].filter(Boolean).join(' ') || undefined;
         const common = {
             id: `profile-${name}`,
             name,
-            value: String(form.data[name] ?? ''),
+            value,
             onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
                 form.setData(name, event.target.value),
             required,
             autoComplete,
             'aria-invalid': Boolean(error),
-            'aria-describedby': error ? `profile-error-${name}` : undefined,
+            'aria-describedby': describedBy,
         };
         return (
-            <div className={`profile-field${type === 'textarea' ? 'is-wide' : ''}`} key={name}>
+            <div className={type === 'textarea' ? 'profile-field is-wide' : 'profile-field'} key={name}>
                 <label htmlFor={common.id}>
                     {label}
                     {required && <span aria-hidden="true"> *</span>}
@@ -219,7 +247,26 @@ export default function StudentProfileForm({
                         ))}
                     </select>
                 ) : type === 'textarea' ? (
-                    <textarea {...common} rows={3} maxLength={maxLength} />
+                    <div className="profile-multiline">
+                        <div className="profile-multiline-input">
+                            {Icon && (
+                                <span className="profile-multiline-icon" aria-hidden="true">
+                                    <Icon size={17} />
+                                </span>
+                            )}
+                            <textarea {...common} rows={3} maxLength={maxLength} placeholder={placeholder} />
+                        </div>
+                        {counterId && maxLength && (
+                            <div className="profile-multiline-footer">
+                                <span id={counterId} data-at-limit={value.length >= maxLength || undefined}>
+                                    {value.length}
+                                    <span aria-hidden="true"> / </span>
+                                    <span className="sr-only"> caractères saisis sur </span>
+                                    {maxLength}
+                                </span>
+                            </div>
+                        )}
+                    </div>
                 ) : (
                     <input
                         {...common}
