@@ -304,6 +304,20 @@ final class AssessmentWorkflow
         });
     }
 
+    /**
+     * Students concerned by the assessment: the course roster filtered by the same eligibility rule as publication
+     * and closing (groups and pedagogical registrations included). Read-only; nothing is created.
+     */
+    public function eligibleCount(AcademicResource $resource): int
+    {
+        $count = 0;
+        $this->eachEligible($resource, function () use (&$count) {
+            $count++;
+        }, $resource->assessment?->modality === 'in_person' ? $resource->session?->starts_at : null);
+
+        return $count;
+    }
+
     private function eachEligible(AcademicResource $resource, Closure $visit, ?CarbonInterface $at = null): void
     {
         $this->audience->roster($resource->offering, $at)->with(['profile.user', 'application', 'academicYear'])->eachById(function ($entry) use ($resource, $visit) {

@@ -105,7 +105,7 @@
     border-radius: 7px;
     color: var(--usk-night-mint, #4d6b40);
     font-family: inherit;
-    font-size: 12px;
+    font-size: 15px;
     font-weight: 400;
     line-height: 1.8;
     box-shadow: none;
@@ -555,7 +555,7 @@
     background-color: var(--usk-night-background, #fffefa);
     color: var(--usk-night-mint, #4d6b40);
     font: inherit;
-    font-size: 12px;
+    font-size: 15px;
     box-shadow: none;
 }
 .usk-admin-apps .lf-select-wrap {

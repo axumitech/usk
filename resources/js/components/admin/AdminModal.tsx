@@ -1,3 +1,4 @@
+import { closeOpenCombobox } from '@/components/design/comboboxFilter';
 import * as Dialog from '@radix-ui/react-dialog';
 import { LoaderCircle, X } from 'lucide-react';
 import { useRef, type ReactNode } from 'react';
@@ -47,7 +48,7 @@ export default function AdminModal({
                         ref={content}
                         onOpenAutoFocus={(event) => {
                             const firstField = content.current?.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
-                                'input:not([type="hidden"]):not([type="file"]):not([disabled]), select:not([disabled]), textarea:not([disabled])',
+                                'input:not([type="hidden"]):not([type="file"]):not([disabled]):not([role="combobox"]), select:not([disabled]), textarea:not([disabled])',
                             );
                             if (firstField) {
                                 event.preventDefault();
@@ -61,7 +62,8 @@ export default function AdminModal({
                         className={`admin-modal ${wide ? 'admin-modal-wide' : ''} ${className}`}
                         onInteractOutside={(event) => event.preventDefault()}
                         onEscapeKeyDown={(event) => {
-                            if (busy) event.preventDefault();
+                            // Échap ferme d'abord la liste d'un champ de recherche ouvert, pas tout le formulaire.
+                            if (busy || closeOpenCombobox(content.current)) event.preventDefault();
                         }}
                     >
                         <header className="admin-modal-header">

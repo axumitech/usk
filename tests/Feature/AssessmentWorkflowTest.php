@@ -275,6 +275,35 @@ final class AssessmentWorkflowTest extends TestCase
         $this->get(route($adminRoute.'submissions.version', ['submission' => $copy->id + 1, 'version' => 1]))->assertNotFound();
     }
 
+    public function test_participation_summary_separates_the_audience_from_handed_in_copies(): void
+    {
+        [$student, $entry, $teacher, , $offer] = $this->context();
+        $this->peer($entry);
+        $this->actingAs($teacher);
+        $work = $this->draft($offer);
+        $page = self::TEACHER.'?resource='.$work->id;
+        $this->get($page)->assertInertia(fn (Assert $page) => $page->where('participation_summary.concerned', null)->where('records.total', 0));
+
+        $this->life($work, 'publish')->assertStatus(303);
+        // Open: nobody handed in yet, but both students of the course are concerned. No participation is invented.
+        $this->get($page)->assertInertia(fn (Assert $page) => $page->where('records.total', 0)
+            ->where('participation_summary.concerned', 2)->where('participation_summary.handed_in', 0)
+            ->where('participation_summary.frozen', false)->where('participation_summary.missing', 0));
+
+        $this->actingAs($student);
+        $this->submit($work, 0)->assertSessionHasNoErrors();
+        $this->actingAs($teacher)->get($page)->assertInertia(fn (Assert $page) => $page->where('records.total', 1)
+            ->where('participation_summary.concerned', 2)->where('participation_summary.handed_in', 1)
+            ->where('participation_summary.to_correct', 1)->where('participation_summary.corrected', 0));
+
+        // Closing freezes the list: the student without a copy appears as not handed in, never as a participant.
+        $this->travel(2)->hours();
+        $this->life($work, 'close')->assertStatus(303)->assertSessionHasNoErrors();
+        $this->get($page)->assertInertia(fn (Assert $page) => $page->where('records.total', 2)
+            ->where('participation_summary.frozen', true)->where('participation_summary.handed_in', 1)
+            ->where('participation_summary.missing', 1));
+    }
+
     public function test_assignment_detail_preserves_filter_and_real_submission_status(): void
     {
         [$student, $entry, $teacher, , $offer] = $this->context();

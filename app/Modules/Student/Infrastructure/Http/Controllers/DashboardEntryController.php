@@ -13,7 +13,7 @@ class DashboardEntryController
     {
         $user = $request->user();
         $space = Workspaces::for($user)[0] ?? null;
-        $administration = $user->hasRole('admin') && ! $user->delegatedAreas();
+        $administration = $user->hasRole('admin');
         if ($administration && ($space['key'] === 'administration' || $request->query('espace') === 'administration')) {
             return Inertia::render('dashboard/index/Index', ['dashboard' => $dashboard->for($user)]);
         }

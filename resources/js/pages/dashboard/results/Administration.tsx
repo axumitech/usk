@@ -1,4 +1,6 @@
 import Pagination from '@/components/admin/Pagination';
+import Combobox from '@/components/design/Combobox';
+import { normalizeSearch } from '@/components/design/comboboxFilter';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import type { RuleItem, RuleSource } from '@/lib/resultRule';
 import AcademicForm, { type Field, type FormSpec } from '@/pages/dashboard/studentAcademic/AcademicForm';
@@ -206,6 +208,7 @@ const stageAdvice: Record<string, string> = {
 };
 
 function PrepareForm({ rule, members, items }: { rule: Rule; members: Props['members']; items: RuleItem[] }) {
+    const [memberQuery, setMemberQuery] = useState('');
     const form = useForm({
         period_code: rule.configuration?.period_code ?? '',
         meeting_at: '',
@@ -256,45 +259,61 @@ function PrepareForm({ rule, members, items }: { rule: Rule; members: Props['mem
                     Date du jury (Kinshasa){' '}
                     <input type="datetime-local" required value={form.data.meeting_at} onChange={(e) => form.setData('meeting_at', e.target.value)} />
                 </label>
-                <label>
-                    Président{' '}
-                    <select required value={form.data.chair} onChange={(e) => form.setData('chair', e.target.value)}>
-                        <option value="">Choisir</option>
-                        {members.map((member) => (
-                            <option key={member.id} value={member.id}>
-                                {member.name}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-                <label>
-                    Secrétaire{' '}
-                    <select required value={form.data.secretary} onChange={(e) => form.setData('secretary', e.target.value)}>
-                        <option value="">Choisir</option>
-                        {members.map((member) => (
-                            <option key={member.id} value={member.id}>
-                                {member.name}
-                            </option>
-                        ))}
-                    </select>
-                </label>
+                <div className="results-combobox-field">
+                    <label htmlFor="jury-chair">Président</label>
+                    <Combobox
+                        id="jury-chair"
+                        required
+                        items={members.map((member) => ({ value: member.id, label: member.name }))}
+                        value={form.data.chair}
+                        onChange={(value) => form.setData('chair', value)}
+                        placeholder="Rechercher un membre par nom"
+                        emptyLabel="Aucun membre habilité pour ce jury."
+                    />
+                </div>
+                <div className="results-combobox-field">
+                    <label htmlFor="jury-secretary">Secrétaire</label>
+                    <Combobox
+                        id="jury-secretary"
+                        required
+                        items={members.map((member) => ({ value: member.id, label: member.name }))}
+                        value={form.data.secretary}
+                        onChange={(value) => form.setData('secretary', value)}
+                        placeholder="Rechercher un membre par nom"
+                        emptyLabel="Aucun membre habilité pour ce jury."
+                    />
+                </div>
                 <fieldset>
                     <legend>Membres du jury</legend>
-                    {members.map((member) => (
-                        <label key={member.id}>
-                            <input
-                                type="checkbox"
-                                checked={form.data.members.includes(member.id)}
-                                onChange={(e) =>
-                                    form.setData(
-                                        'members',
-                                        e.target.checked ? [...form.data.members, member.id] : form.data.members.filter((id) => id !== member.id),
-                                    )
-                                }
-                            />{' '}
-                            {member.name}
-                        </label>
-                    ))}
+                    {members.length > 8 && (
+                        <input
+                            type="search"
+                            className="results-member-filter"
+                            aria-label="Filtrer les membres du jury"
+                            placeholder="Filtrer par nom"
+                            value={memberQuery}
+                            onChange={(event) => setMemberQuery(event.target.value)}
+                        />
+                    )}
+                    {members
+                        .filter(
+                            (member) => form.data.members.includes(member.id) || normalizeSearch(member.name).includes(normalizeSearch(memberQuery)),
+                        )
+                        .map((member) => (
+                            <label key={member.id}>
+                                <input
+                                    type="checkbox"
+                                    checked={form.data.members.includes(member.id)}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'members',
+                                            e.target.checked ? [...form.data.members, member.id] : form.data.members.filter((id) => id !== member.id),
+                                        )
+                                    }
+                                />{' '}
+                                {member.name}
+                            </label>
+                        ))}
                 </fieldset>
                 {Boolean(rule.publications?.length) && (
                     <label>

@@ -399,3 +399,18 @@
         grid-row: 1;
     }
 }
+
+/* ORDRE 02 — composition du jury : recherche du président et du secrétaire, filtre des membres */
+.portal-form .results-combobox-field {
+    display: grid;
+    gap: 6px;
+}
+.portal-form .results-combobox-field > label {
+    display: block;
+    font-weight: 600;
+}
+.portal-form .results-member-filter {
+    width: 100%;
+    min-height: var(--ds-control, 44px);
+    margin: 4px 0 10px;
+}

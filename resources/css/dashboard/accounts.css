@@ -276,3 +276,27 @@
     align-items: center;
     gap: 8px;
 }
+
+/* ORDRE 02 — recherche dans les longues listes de rattachements */
+.account-choices .account-choices-search {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    width: 100%;
+    height: auto;
+    min-height: 2.75rem;
+    margin-bottom: 0.35rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--ds-field-border, #8a9682);
+    border-radius: 0.5rem;
+    background: var(--ds-surface, #fff);
+    color: var(--ds-text, #16352c);
+    font-size: 0.95rem;
+}
+.account-choices-count {
+    color: var(--ds-muted, #4f5f4a);
+    font-weight: 500;
+}
+.account-choices label {
+    min-height: 2.75rem;
+}

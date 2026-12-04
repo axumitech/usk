@@ -1196,6 +1196,10 @@
     display: block;
     font-size: 12px;
 }
+.admission-document-status small {
+    display: block;
+    font-size: 12px;
+}
 .admission-document-warning {
     color: var(--usk-night-danger, #854835);
 }

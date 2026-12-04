@@ -124,6 +124,7 @@ final class AssessmentController
             'draft_options' => $this->draftOptions->formConfig(),
             'participant_groups' => $assessment ? $this->participantFilters->groups($assessment) : [],
             'categories' => config('assessment.categories'), 'participation' => AssessmentRecord::PARTICIPATION,
+            'participation_summary' => $assessment ? $this->participationSummary($assessment, $resource) : null,
             'state_counts' => $stateCounts, 'work_counts' => $workCounts, 'upcoming_count' => $upcoming, 'open_count' => $open,
             'offers' => $offerList->with(['course', 'academicYear', 'group.intake'])->orderByDesc('academic_year_id')->orderBy('id')
                 ->paginate(20, ['*'], 'offers_page')->withQueryString()->through(fn ($offer) => [
@@ -342,6 +343,31 @@ final class AssessmentController
             });
 
         return Inertia::render('dashboard/teaching/AssessmentHandoffs', ['transmissions' => $page]);
+    }
+
+    /**
+     * What the participant list really counts. A participant row exists only once a copy is handed in, or for everybody
+     * when the assessment is closed (or groups are formed): while it is open, rows are handed-in copies, not the audience.
+     *
+     * @return array{concerned: int|null, frozen: bool, handed_in: int, to_correct: int, corrected: int, missing: int, excused: int}
+     */
+    private function participationSummary(AcademicAssessment $assessment, AcademicResource $resource): array
+    {
+        $counts = $assessment->records()->selectRaw('participation, correction_state, count(*) as total')
+            ->groupBy('participation', 'correction_state')->get();
+        $sum = fn (callable $keep) => (int) $counts->filter($keep)->sum('total');
+        $scored = fn ($row) => in_array($row->participation, AssessmentRecord::SCORED, true);
+
+        return [
+            // Counted for a published or closed assessment only: a draft has no audience yet.
+            'concerned' => in_array($assessment->state, ['draft', 'cancelled'], true) ? null : $this->workflow->eligibleCount($resource),
+            'frozen' => $assessment->closed_at !== null,
+            'handed_in' => $sum($scored),
+            'to_correct' => $sum(fn ($row) => $scored($row) && $row->correction_state === 'draft'),
+            'corrected' => $sum(fn ($row) => in_array($row->correction_state, ['finalized', 'validated'], true)),
+            'missing' => $sum(fn ($row) => in_array($row->participation, ['not_submitted', 'absent'], true)),
+            'excused' => $sum(fn ($row) => in_array($row->participation, ['excused', 'exempt'], true)),
+        ];
     }
 
     private function summary(AcademicAssessment $item): array

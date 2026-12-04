@@ -482,7 +482,7 @@
     background: var(--usk-night-background, #fbfcf7);
     color: var(--usk-night-mint, #53733d);
     font: inherit;
-    font-size: 12px;
+    font-size: 15px;
     padding: 12px 14px;
     border-radius: 6px;
     min-height: 44px;
@@ -538,7 +538,7 @@
     display: block;
     width: 100%;
     font: inherit;
-    font-size: 12px;
+    font-size: 15px;
     border: 1px solid var(--usk-night-border, #dce5ce);
     border-radius: 5px;
     padding: 11px;

@@ -1,4 +1,6 @@
 import AdminModal from '@/components/admin/AdminModal';
+import Combobox from '@/components/design/Combobox';
+import Field from '@/components/design/Field';
 import { Link, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { professorName, type Assignment, type Department, type Professor, type TeachingCourse, type Year } from './types';
@@ -61,63 +63,52 @@ export default function AssignmentForm({
                         <strong>{professorName(fixedProfessor)}</strong>
                     </p>
                 ) : (
-                    <label>
-                        Enseignant {!assignment && '*'}
-                        <select required={!assignment} value={form.data.professor_id} onChange={(e) => form.setData('professor_id', e.target.value)}>
-                            <option value="">{assignment ? 'Sans enseignant' : 'Choisir un enseignant'}</option>
-                            {professors.map((professor) => (
-                                <option key={professor.id} value={professor.id} disabled={!professor.is_active}>
-                                    {professorName(professor)}
-                                    {!professor.is_active ? ' (inactif)' : ''}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                    <Field label="Enseignant" required={!assignment} error={form.errors.professor_id}>
+                        <Combobox
+                            items={professors.map((professor) => ({
+                                value: professor.id,
+                                label: `${professorName(professor)}${professor.is_active ? '' : ' (inactif)'}`,
+                                hint: professor.speciality ?? professor.email,
+                                disabled: !professor.is_active,
+                            }))}
+                            value={form.data.professor_id}
+                            onChange={(value) => form.setData('professor_id', value)}
+                            placeholder={assignment ? 'Sans enseignant — rechercher par nom' : 'Rechercher un enseignant par nom'}
+                            emptyLabel="Aucun enseignant disponible."
+                        />
+                    </Field>
                 )}
                 {!fixedCourse && !assignment && (
-                    <label>
-                        Niveau / faculté *
-                        <select
-                            required
+                    <Field label="Niveau / faculté" required>
+                        <Combobox
+                            items={levels.map((level) => ({ value: level.id, label: level.title, hint: level.faculty.name }))}
                             value={levelId}
-                            onChange={(e) => {
-                                setLevelId(e.target.value);
+                            onChange={(value) => {
+                                setLevelId(value);
                                 form.setData((data) => ({ ...data, course_id: '', academic_department_id: '' }));
                             }}
-                        >
-                            <option value="">Choisir un niveau</option>
-                            {levels.map((level) => (
-                                <option key={level.id} value={level.id}>
-                                    {level.faculty.name} · {level.title}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                            placeholder="Rechercher un niveau ou une faculté"
+                            emptyLabel="Aucun niveau avec des cours."
+                        />
+                    </Field>
                 )}
                 {fixedCourse || assignment ? (
                     <p>
                         <strong>{selectedCourse?.title ?? assignment?.course?.title}</strong>
                     </p>
                 ) : (
-                    <label>
-                        Cours *
-                        <select
-                            required
-                            disabled={!levelId}
-                            value={form.data.course_id}
-                            onChange={(e) => form.setData((data) => ({ ...data, course_id: e.target.value, academic_department_id: '' }))}
-                        >
-                            <option value="">Choisir un cours</option>
-                            {courses
+                    <Field label="Cours" required error={form.errors.course_id} help={levelId ? undefined : 'Choisissez d’abord le niveau.'}>
+                        <Combobox
+                            items={courses
                                 .filter((course) => String(course.level?.id) === levelId)
-                                .map((course) => (
-                                    <option key={course.id} value={course.id}>
-                                        {course.code ? `${course.code} · ` : ''}
-                                        {course.title}
-                                    </option>
-                                ))}
-                        </select>
-                    </label>
+                                .map((course) => ({ value: course.id, label: course.title, hint: course.code ?? undefined }))}
+                            value={form.data.course_id}
+                            disabled={!levelId}
+                            onChange={(value) => form.setData((data) => ({ ...data, course_id: value, academic_department_id: '' }))}
+                            placeholder="Rechercher un cours par titre ou code"
+                            emptyLabel={levelId ? 'Aucun cours pour ce niveau.' : 'Choisissez d’abord le niveau.'}
+                        />
+                    </Field>
                 )}
                 {selectedCourse?.semester && <p className="teaching-help">{selectedCourse.semester === 1 ? '1er semestre' : '2e semestre'}</p>}
                 <label>
@@ -155,19 +146,17 @@ export default function AssignmentForm({
                         </select>
                     </label>
                 )}
-                <label>
-                    Assistant (facultatif)
-                    <select value={form.data.assistant_professor_id} onChange={(event) => form.setData('assistant_professor_id', event.target.value)}>
-                        <option value="">Aucun assistant renseigné</option>
-                        {professors
+                <Field label="Assistant (facultatif)" error={form.errors.assistant_professor_id}>
+                    <Combobox
+                        items={professors
                             .filter((professor) => professor.is_active)
-                            .map((professor) => (
-                                <option value={professor.id} key={professor.id}>
-                                    {professorName(professor)}
-                                </option>
-                            ))}
-                    </select>
-                </label>
+                            .map((professor) => ({ value: professor.id, label: professorName(professor), hint: professor.speciality ?? undefined }))}
+                        value={form.data.assistant_professor_id}
+                        onChange={(value) => form.setData('assistant_professor_id', value)}
+                        placeholder="Aucun assistant — rechercher par nom"
+                        emptyLabel="Aucun enseignant actif."
+                    />
+                </Field>
                 <label>
                     Chef de promotion
                     <input

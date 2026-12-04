@@ -69,7 +69,7 @@
 .announcement-counters dt {
     grid-row: 3;
     color: var(--announcement-muted);
-    font-size: clamp(0.7rem, 2.65vw, 0.83rem);
+    font-size: clamp(0.75rem, 2.9vw, 0.875rem);
     line-height: 1.2;
 }
 

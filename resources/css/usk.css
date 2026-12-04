@@ -59,7 +59,7 @@
 }
 .usk-eyebrow {
     display: block;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.19em;
     text-transform: uppercase;
@@ -73,7 +73,7 @@
 .usk-utility {
     background: var(--green);
     color: #d8e4dd;
-    font-size: 11px;
+    font-size: 12.5px;
 }
 .usk-utility > .usk-container {
     display: flex;
@@ -109,7 +109,7 @@
     object-fit: contain;
 }
 .usk-brand span {
-    font-size: 12px;
+    font-size: 14px;
     line-height: 1.25;
 }
 .usk-brand strong {
@@ -120,7 +120,7 @@
 }
 .usk-brand small {
     display: block;
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     margin-top: 7px;
@@ -129,7 +129,7 @@
     display: flex;
     gap: 22px;
     align-items: center;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 500;
 }
 .usk-navigation > a:not(.usk-button) {
@@ -156,7 +156,7 @@
     gap: 28px;
     min-height: 51px;
     padding: 14px 23px;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 600;
     transition:
         background 0.2s,
@@ -239,7 +239,7 @@
     color: #e3d9b3;
 }
 .usk-hero-location {
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 0.15em;
 }
 .usk-hero-copy {
@@ -271,7 +271,7 @@
     display: inline-flex;
     align-items: center;
     gap: 13px;
-    font-size: 12px;
+    font-size: 14px;
 }
 .usk-hero-bottom {
     display: flex;
@@ -279,7 +279,7 @@
     align-items: center;
     padding: 35px 0 25px;
     margin-top: 25px;
-    font-size: 9px;
+    font-size: 11px;
     letter-spacing: 0.12em;
 }
 .usk-hero-bottom > a {
@@ -322,7 +322,7 @@
     border-radius: 50%;
 }
 .usk-hero-note small {
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 0.15em;
 }
 .usk-hero-note strong {
@@ -335,7 +335,7 @@
 .usk-hero-note div > span {
     display: flex;
     gap: 15px;
-    font-size: 10px;
+    font-size: 11px;
 }
 .usk-quicklinks {
     background: #fff;
@@ -366,7 +366,7 @@
 }
 .usk-quicklinks strong {
     font-weight: 500;
-    font-size: 13px;
+    font-size: 14px;
 }
 .usk-quicklinks svg {
     margin-left: auto;
@@ -407,7 +407,7 @@
     gap: 25px;
     border-bottom: 1px solid #9ba792;
     padding-bottom: 8px;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 600;
 }
 .usk-intro .usk-link {
@@ -467,7 +467,7 @@
     grid-row: span 2;
 }
 .usk-faculty-number {
-    font-size: 9px;
+    font-size: 11px;
     letter-spacing: 0.16em;
     color: #f2e3b9;
 }
@@ -482,7 +482,7 @@
     font-size: 37px;
 }
 .usk-faculty-card p {
-    font-size: 11px;
+    font-size: 14px;
     color: #dae1d6;
     margin-top: 11px;
     max-width: 85%;
@@ -513,7 +513,7 @@
     bottom: 30px;
     left: 40px;
     color: white;
-    font-size: 11px;
+    font-size: 12.5px;
     background: #073e32c9;
     padding: 12px 20px;
 }
@@ -531,7 +531,7 @@
     display: grid;
     gap: 17px;
     margin: 30px 0;
-    font-size: 12px;
+    font-size: 14px;
 }
 .usk-value-list > span {
     display: flex;
@@ -568,7 +568,7 @@
 }
 .usk-news-card > small {
     color: #526247;
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.1em;
 }
@@ -582,7 +582,7 @@
 .usk-news-card > p {
     margin-top: 12px;
     color: var(--muted);
-    font-size: 13px;
+    font-size: 14px;
     display: -webkit-box;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
@@ -606,7 +606,7 @@
     display: flex;
     gap: 20px;
     align-items: center;
-    font-size: 12px;
+    font-size: 14px;
 }
 .usk-admission-banner {
     background: var(--green);
@@ -668,7 +668,7 @@
     padding: 50px 0;
 }
 .usk-footer-grid h3 {
-    font-size: 11px;
+    font-size: 12.5px;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -678,7 +678,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 12px;
+    font-size: 14px;
     color: #59685d;
     margin: 12px 0;
 }
@@ -686,7 +686,7 @@
     color: var(--green);
 }
 .usk-footer-grid p {
-    font-size: 12px;
+    font-size: 14px;
     color: #526247;
     margin-top: 21px;
     line-height: 1.9;
@@ -712,7 +712,7 @@
     display: flex;
     justify-content: space-between;
     gap: 15px;
-    font-size: 10px;
+    font-size: 11px;
     color: #526247;
 }
 .usk-back-top {
@@ -750,7 +750,7 @@
     display: flex;
     gap: 12px;
     align-items: center;
-    font-size: 11px;
+    font-size: 12.5px;
     color: #bccfc3;
     margin-bottom: 48px;
 }
@@ -844,7 +844,7 @@
     margin-top: 35px;
 }
 .usk-contact-details h3 {
-    font-size: 11px;
+    font-size: 12.5px;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     margin-bottom: 8px;
@@ -861,7 +861,7 @@
 }
 .usk-contact-form label {
     display: block;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 600;
     margin-bottom: 20px;
 }
@@ -888,7 +888,7 @@
     padding: 15px;
     background: #eef4e8;
     margin-bottom: 20px;
-    font-size: 13px;
+    font-size: 14px;
 }
 .usk-search {
     padding: 14px 18px;
@@ -937,7 +937,7 @@
     display: flex;
     gap: 13px;
     align-items: center;
-    font-size: 12px;
+    font-size: 14px;
 }
 .usk-empty {
     padding: 40px;
@@ -961,7 +961,7 @@
     }
     .usk-navigation {
         gap: 17px;
-        font-size: 11px;
+        font-size: 12.5px;
     }
     .usk-brand strong {
         font-size: 19px;
@@ -1040,7 +1040,7 @@
         padding: 23px 15px;
     }
     .usk-quicklinks strong {
-        font-size: 11px;
+        font-size: 12.5px;
     }
     .usk-intro-grid {
         grid-template-columns: 1fr;
@@ -1109,7 +1109,7 @@
         width: calc(100% - 36px);
     }
     .usk-utility {
-        font-size: 10px;
+        font-size: 11px;
     }
     .usk-utility > .usk-container > div {
         gap: 20px;
@@ -1122,7 +1122,7 @@
         height: 52px;
     }
     .usk-brand span {
-        font-size: 10px;
+        font-size: 11px;
     }
     .usk-hero {
         min-height: 0;
@@ -1134,7 +1134,7 @@
         display: none;
     }
     .usk-hero-topline .usk-eyebrow {
-        font-size: 8px;
+        font-size: 11px;
         letter-spacing: 0.15em;
     }
     .usk-hero-image {
@@ -1152,7 +1152,7 @@
         padding-top: 34px;
     }
     .usk-hero-copy > p {
-        font-size: 13px;
+        font-size: 14px;
         max-width: 290px;
     }
     .usk-actions {
@@ -1173,12 +1173,12 @@
         font-size: 19px;
     }
     .usk-hero-note small {
-        font-size: 8px;
+        font-size: 11px;
     }
     .usk-hero-bottom {
         margin-top: 6px;
         padding: 30px 0;
-        font-size: 8px;
+        font-size: 11px;
     }
     .usk-hero-bottom > span {
         gap: 9px;
@@ -1196,7 +1196,7 @@
         border-bottom: 1px solid #e1e4d9;
     }
     .usk-quicklinks strong {
-        font-size: 12px;
+        font-size: 14px;
     }
     .usk-quicklinks svg {
         width: 18px;
@@ -1214,7 +1214,7 @@
         margin-bottom: 30px;
     }
     .usk-eyebrow {
-        font-size: 9px;
+        font-size: 11px;
         margin-bottom: 17px;
     }
     .usk-faculty-grid {
@@ -1236,7 +1236,7 @@
         font-size: 27px;
     }
     .usk-faculty-card p {
-        font-size: 12px;
+        font-size: 14px;
     }
     .usk-campus-photo {
         min-height: 340px;
@@ -1305,7 +1305,7 @@
     .usk-footer-bottom {
         flex-wrap: wrap;
         gap: 15px;
-        font-size: 9px;
+        font-size: 11px;
     }
     .usk-footer-bottom > span:last-child {
         display: none;
@@ -1420,7 +1420,7 @@
     border-bottom: 1px solid #dbe0d4;
 }
 .usk-course-sidebar dt {
-    font-size: 10px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.12em;
     color: var(--muted);
@@ -1500,12 +1500,12 @@
     align-items: center;
     gap: 14px;
     color: #adc2b6;
-    font-size: 10px;
+    font-size: 11px;
     margin-bottom: 42px;
 }
 .usk-about-opening > .usk-eyebrow {
     color: var(--gold);
-    font-size: 9px;
+    font-size: 11px;
     margin-bottom: 22px;
 }
 .usk-about-opening h1 {
@@ -1529,7 +1529,7 @@
     display: inline-flex;
     gap: 13px;
     align-items: center;
-    font-size: 12px;
+    font-size: 14px;
 }
 .usk-about-motto {
     display: flex;
@@ -1576,7 +1576,7 @@
     z-index: 1;
     bottom: 24px;
     left: 25px;
-    font-size: 8px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.17em;
     display: flex;
@@ -1602,7 +1602,7 @@
     margin: -1px 0 0 -25px;
 }
 .usk-rector-portrait figcaption .usk-eyebrow {
-    font-size: 8px;
+    font-size: 11px;
     margin-bottom: 13px;
 }
 .usk-rector-portrait figcaption strong {
@@ -1616,7 +1616,7 @@
     font-size: 29px;
 }
 .usk-rector-portrait figcaption p {
-    font-size: 10px;
+    font-size: 14px;
     margin-top: 11px;
 }
 .usk-rector-portrait figcaption > img {
@@ -1639,7 +1639,7 @@
     justify-content: space-between;
     align-items: center;
     padding-block: 27px;
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 0.18em;
     color: #aec1b5;
 }
@@ -1665,12 +1665,12 @@
     align-items: center;
     gap: 12px;
     padding: 22px 0;
-    font-size: 11px;
+    font-size: 14px;
     white-space: nowrap;
 }
 .usk-about-nav a > span {
     color: #949c86;
-    font-size: 9px;
+    font-size: 11px;
 }
 .usk-about-nav a > svg {
     margin-left: 15px;
@@ -1705,7 +1705,7 @@
     color: #778266;
 }
 .usk-about-section-index {
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 0.15em;
     color: #7a846f;
 }
@@ -1737,18 +1737,18 @@
     opacity: 0.6;
 }
 .usk-rector-seal > span {
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 0.12em;
     line-height: 1.7;
     color: #7e876f;
 }
 .usk-rector-seal strong {
     font-weight: 500;
-    font-size: 10px;
+    font-size: 11px;
 }
 .usk-rector-seal small {
     display: block;
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 0.02em;
     margin-top: 3px;
 }
@@ -1777,7 +1777,7 @@
 }
 .usk-rector-excerpt-label {
     display: block;
-    font-size: 9px;
+    font-size: 11px;
     color: #93967f;
     letter-spacing: 0.02em;
     margin-bottom: 25px;
@@ -1801,15 +1801,15 @@
     margin-bottom: 10px;
 }
 .usk-rector-signature strong {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
 }
 .usk-rector-signature > span:last-child {
     color: #7e876f;
-    font-size: 11px;
+    font-size: 12.5px;
 }
 .usk-rector-letter .usk-link {
-    font-size: 11px;
+    font-size: 14px;
 }
 .usk-about-mission {
     background: #ecefe7;
@@ -1842,7 +1842,7 @@
 }
 .usk-mission-card > .usk-eyebrow {
     margin: 30px 0 20px;
-    font-size: 9px;
+    font-size: 11px;
 }
 .usk-mission-card h3 {
     font-family: Georgia, serif;
@@ -1864,7 +1864,7 @@
     width: 100%;
     border-top: 1px solid #cbd4c1;
     padding-top: 20px;
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 0.12em;
     margin-top: auto;
     gap: 15px;
@@ -1899,7 +1899,7 @@
     font-style: italic;
 }
 .usk-history-instruction {
-    font-size: 12px;
+    font-size: 14px;
     color: #8c947d;
     line-height: 1.8;
 }
@@ -1915,11 +1915,11 @@
     border: 0;
     border-bottom: 1px solid #cbd3c0;
     padding: 15px 0 27px;
-    color: #9ca58f;
+    color: #5f6a55;
     cursor: pointer;
 }
 .usk-history-tabs button > span {
-    font-size: 9px;
+    font-size: 11px;
     margin-right: 17px;
     vertical-align: top;
     display: inline-block;
@@ -1980,12 +1980,12 @@
     font-size: 14px;
     line-height: 1.9;
     max-width: 430px;
-    color: #6c7864;
+    color: #5a6651;
 }
 .usk-history-note {
     display: block;
-    font-size: 9px;
-    color: #919983;
+    font-size: 14px;
+    color: #5f6a55;
     margin-top: 25px;
 }
 .usk-history-controls {
@@ -1997,11 +1997,11 @@
     padding-top: 20px;
 }
 .usk-history-controls > span {
-    font-size: 11px;
+    font-size: 12.5px;
 }
 .usk-history-controls i {
     font-style: normal;
-    color: #8d987e;
+    color: #5f6a55;
 }
 .usk-history-controls > button {
     background: none;
@@ -2011,7 +2011,7 @@
     align-items: center;
     gap: 18px;
     cursor: pointer;
-    font-size: 10px;
+    font-size: 14px;
 }
 .usk-history-panel > figure {
     margin: 0;
@@ -2031,7 +2031,7 @@
     padding: 12px 17px;
     color: #fff;
     background: #062c25d9;
-    font-size: 10px;
+    font-size: 11px;
 }
 .usk-about-values {
     background: #e9ede2;
@@ -2052,7 +2052,7 @@
     margin-bottom: 30px;
 }
 .usk-about-values-grid article > div > span {
-    font-size: 9px;
+    font-size: 11px;
     color: #9ca58b;
 }
 .usk-about-values-grid h3 {
@@ -2064,7 +2064,7 @@
 }
 .usk-about-values-grid p {
     color: #6d7a62;
-    font-size: 12px;
+    font-size: 14px;
     line-height: 1.9;
 }
 .usk-about-community {
@@ -2086,7 +2086,7 @@
     position: absolute;
     left: 25px;
     bottom: 25px;
-    font-size: 10px;
+    font-size: 11px;
     background: #073e32df;
     padding: 12px 18px;
 }
@@ -2117,8 +2117,8 @@
     display: flex;
     gap: 10px;
     align-items: center;
-    font-size: 9px;
-    color: #8c947e;
+    font-size: 11px;
+    color: #5f6a55;
     padding-block: 25px;
 }
 .usk-about-source a {
@@ -2212,7 +2212,7 @@
         font-size: 59px;
     }
     .usk-about-opening > p {
-        font-size: 13px;
+        font-size: 14px;
     }
     .usk-about-opening .usk-actions {
         flex-direction: column;
@@ -2240,7 +2240,7 @@
         height: 50px;
     }
     .usk-about-opening > .usk-eyebrow {
-        font-size: 8px;
+        font-size: 11px;
         letter-spacing: 0.1em;
     }
     .usk-about-motto {
@@ -2334,7 +2334,7 @@
         display: none;
     }
     .usk-about-opening > p {
-        font-size: 13px;
+        font-size: 14px;
         line-height: 1.8;
         margin-top: 20px;
         max-width: 320px;
@@ -2346,13 +2346,13 @@
         margin-top: 22px;
     }
     .usk-about-opening .usk-button {
-        font-size: 10px;
+        font-size: 14px;
         gap: 15px;
         padding: 12px 15px;
         min-height: 45px;
     }
     .usk-about-quiet-link {
-        font-size: 10px;
+        font-size: 14px;
         gap: 8px;
     }
     .usk-about-motto {
@@ -2393,10 +2393,10 @@
     .usk-rector-photo-label {
         bottom: 20px;
         left: 20px;
-        font-size: 7px;
+        font-size: 11px;
     }
     .usk-about-hero-foot {
-        font-size: 7px;
+        font-size: 11px;
         letter-spacing: 0.1em;
         padding-block: 23px;
         gap: 20px;
@@ -2407,7 +2407,7 @@
         padding-inline: 18px;
     }
     .usk-about-nav a {
-        font-size: 10px;
+        font-size: 14px;
         padding-block: 18px;
         gap: 9px;
     }
@@ -2416,11 +2416,11 @@
         gap: 10px;
     }
     .usk-about-section-index {
-        font-size: 6px;
+        font-size: 11px;
         letter-spacing: 0.08em;
     }
     .usk-about-section-top .usk-eyebrow {
-        font-size: 8px;
+        font-size: 11px;
         letter-spacing: 0.12em;
     }
     .usk-rector-message-grid {
@@ -2431,7 +2431,7 @@
         font-size: 41px;
     }
     .usk-rector-intro {
-        font-size: 13px;
+        font-size: 14px;
         max-width: 320px;
         margin-top: 20px !important;
     }
@@ -2453,14 +2453,14 @@
         font-size: 29px;
     }
     .usk-rector-letter > p {
-        font-size: 13px;
+        font-size: 14px;
         line-height: 1.9;
     }
     .usk-rector-signature strong {
-        font-size: 11px;
+        font-size: 12.5px;
     }
     .usk-rector-signature > span:last-child {
-        font-size: 10px;
+        font-size: 11px;
     }
     .usk-mission-cards {
         grid-template-columns: 1fr;
@@ -2474,10 +2474,10 @@
         font-size: 33px;
     }
     .usk-mission-card > p {
-        font-size: 13px;
+        font-size: 14px;
     }
     .usk-mission-card-foot {
-        font-size: 7px;
+        font-size: 11px;
     }
     .usk-about-purpose {
         align-items: flex-start;
@@ -2493,7 +2493,7 @@
         line-height: 1.6;
     }
     .usk-history-instruction {
-        font-size: 11px;
+        font-size: 12.5px;
     }
     .usk-history-tabs {
         margin-top: 5px;
@@ -2502,7 +2502,7 @@
         font-size: 31px;
     }
     .usk-history-tabs button > span {
-        font-size: 7px;
+        font-size: 11px;
         display: block;
         padding: 0;
         margin: 0 0 7px;
@@ -2519,7 +2519,7 @@
         font-size: 33px;
     }
     .usk-history-story > p {
-        font-size: 13px;
+        font-size: 14px;
     }
     .usk-history-controls {
         margin-top: 25px;
@@ -2528,7 +2528,7 @@
         height: 260px;
     }
     .usk-history-panel figcaption {
-        font-size: 9px;
+        font-size: 11px;
         left: 15px;
         right: 15px;
         bottom: 15px;
@@ -2548,7 +2548,7 @@
         margin-bottom: 12px;
     }
     .usk-about-values-grid p {
-        font-size: 13px;
+        font-size: 14px;
         max-width: 330px;
     }
     .usk-about-community-picture {
@@ -2559,7 +2559,7 @@
         left: 18px;
         right: 18px;
         bottom: 18px;
-        font-size: 9px;
+        font-size: 11px;
     }
     .usk-about-community-copy {
         padding: 45px 22px;
@@ -2568,11 +2568,11 @@
         font-size: 40px;
     }
     .usk-about-community-copy > p {
-        font-size: 13px;
+        font-size: 14px;
     }
     .usk-about-source {
         align-items: flex-start;
-        font-size: 8px;
+        font-size: 11px;
         line-height: 1.8;
     }
     .usk-about-source > svg {
@@ -2621,12 +2621,12 @@
     line-height: 1.15;
 }
 .usk-rector-home .usk-eyebrow {
-    font-size: 8px;
+    font-size: 11px;
     margin-bottom: 17px;
     color: #526247;
 }
 .usk-rector-home p {
-    font-size: 12px;
+    font-size: 14px;
     line-height: 1.9;
     color: #526247;
     margin-top: 18px;
@@ -2634,7 +2634,7 @@
 }
 .usk-rector-home .usk-link {
     margin-top: 22px;
-    font-size: 11px;
+    font-size: 14px;
 }
 .usk-rector-home-name {
     border-left: 1px solid #c2ccb6;
@@ -2642,9 +2642,9 @@
 }
 .usk-rector-home-name > span {
     display: block;
-    font-size: 8px;
+    font-size: 11px;
     letter-spacing: 0.12em;
-    color: #7a866a;
+    color: #5a6651;
     margin-bottom: 12px;
 }
 .usk-rector-home-name strong {
@@ -2690,16 +2690,16 @@
         font-size: 25px;
     }
     .usk-rector-home .usk-eyebrow {
-        font-size: 7px;
+        font-size: 11px;
         letter-spacing: 0.1em;
         margin-bottom: 10px;
     }
     .usk-rector-home p {
-        font-size: 11px;
+        font-size: 14px;
         margin-top: 12px;
     }
     .usk-rector-home .usk-link {
-        font-size: 10px;
+        font-size: 14px;
         margin-top: 15px;
         gap: 12px;
     }
@@ -2791,17 +2791,17 @@ html:has(.usk-about) {
 .usk-menu-close { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid #ffffff40; background: transparent; color: inherit; cursor: pointer; }
 .usk-menu-close:hover { background: #ffffff12; }
 .usk-menu-body { flex: 1; display: grid; grid-template-columns: 1fr 1.3fr; align-items: center; gap: 50px; padding-block: 40px; }
-.usk-menu-intro .usk-eyebrow { color: #e6c470; font-family: 'DM Sans', sans-serif; font-size: 10px; letter-spacing: .2em; margin-bottom: 28px; }
+.usk-menu-intro .usk-eyebrow { color: #e6c470; font-family: 'DM Sans', sans-serif; font-size: 11px; letter-spacing: .2em; margin-bottom: 28px; }
 .usk-menu-intro p { font-family: 'Libre Caslon Display', Georgia, serif; font-size: clamp(40px, 6vw, 72px); line-height: 1.05; }
 .usk-menu-intro em { color: #e6c470; }
-.usk-menu-intro > span { display: block; margin-top: 24px; font-size: 12px; color: #b7cbc0; }
+.usk-menu-intro > span { display: block; margin-top: 24px; font-size: 14px; color: #b7cbc0; }
 .usk-menu-links { display: flex; flex-direction: column; }
 .usk-menu-links a { display: flex; align-items: center; gap: 20px; border-bottom: 1px solid #ffffff26; padding: 14px 0; color: inherit; font-family: 'Libre Caslon Display', Georgia, serif; font-size: clamp(30px, 4.5vw, 52px); line-height: 1.2; animation: usk-menu-link-in 450ms ease both; transition: color 180ms, padding 180ms; }
 .usk-menu-links a:hover, .usk-menu-links a[aria-current='page'] { color: #e6c470; }
 .usk-menu-links a:hover { padding-left: 8px; }
 .usk-menu-links .usk-menu-number { font: 10px 'DM Sans', sans-serif; letter-spacing: .1em; color: #b7cbc0; }
 .usk-menu-links svg { margin-left: auto; width: 25px; flex-shrink: 0; }
-.usk-menu-bottom { border-top: 1px solid #ffffff26; padding-top: 24px; font-size: 12px; flex-wrap: wrap; }
+.usk-menu-bottom { border-top: 1px solid #ffffff26; padding-top: 24px; font-size: 14px; flex-wrap: wrap; }
 .usk-menu-bottom > a { display: inline-flex; align-items: center; gap: 10px; }
 @keyframes usk-menu-reveal { from { opacity: 0; transform: translateY(-24px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes usk-menu-dismiss { to { opacity: 0; transform: translateY(-16px); } }
@@ -2811,7 +2811,7 @@ html:has(.usk-about) {
     .usk-menu-top { gap: 12px; padding-bottom: 20px; }
     .usk-menu-top .usk-brand img { width: 44px; height: 44px; }
     .usk-menu-top .usk-brand strong { font-size: 17px; }
-    .usk-menu-top .usk-brand small { font-size: 6px; }
+    .usk-menu-top .usk-brand small { font-size: 11px; }
     .usk-menu-close { padding: 10px; }
     .usk-menu-close span { display: none; }
     .usk-menu-body { grid-template-columns: 1fr; gap: 20px; padding-block: 26px; }

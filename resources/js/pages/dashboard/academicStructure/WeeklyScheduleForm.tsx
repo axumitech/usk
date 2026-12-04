@@ -1,4 +1,5 @@
 import AdminModal from '@/components/admin/AdminModal';
+import Combobox from '@/components/design/Combobox';
 import { slotRange } from '@/lib/scheduleCalendar';
 import { useForm } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
@@ -65,21 +66,21 @@ export default function WeeklyScheduleForm({
                     });
                 }}
             >
-                <label className="admin-field">
-                    Cours *
-                    <select
+                <div className="admin-field as-combobox-field">
+                    <label htmlFor="weekly-schedule-offering">
+                        Enseignement <span aria-hidden="true">*</span>
+                    </label>
+                    <Combobox
+                        id="weekly-schedule-offering"
                         required
+                        items={offerings.map((offering) => ({ value: offering.id, label: offering.course, hint: offering.audience }))}
                         value={form.data.academic_offering_id}
-                        onChange={(event) => form.setData('academic_offering_id', event.target.value)}
-                    >
-                        <option value="">Sélectionner un cours</option>
-                        {offerings.map((offering) => (
-                            <option key={offering.id} value={offering.id}>
-                                {offering.course} · {offering.audience}
-                            </option>
-                        ))}
-                    </select>
-                </label>
+                        onChange={(value) => form.setData('academic_offering_id', value)}
+                        placeholder="Rechercher un cours"
+                        emptyLabel="Aucun enseignement publié pour ce niveau."
+                        aria-invalid={Boolean(form.errors.academic_offering_id)}
+                    />
+                </div>
                 <div className="schedule-slots">
                     {form.data.slots.map((slot, index) => (
                         <fieldset key={index} className="schedule-slot-row">

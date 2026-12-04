@@ -49,7 +49,9 @@ const AccountActions = (await load('pages/dashboard/finance/FinanceAccount.tsx',
     ...accountImports,
     react: { useState: (value) => [value, (updated) => { capturedPaymentForm = updated; }] },
 })).default;
-const Finance = (await load('pages/dashboard/finance/Index.tsx', { './FinanceOverview': overview, './FinanceAccount': account })).default;
+const comboboxFilter = await load('components/design/comboboxFilter.ts');
+const combobox = await load('components/design/Combobox.tsx', { './comboboxFilter': comboboxFilter });
+const Finance = (await load('pages/dashboard/finance/Index.tsx', { './FinanceOverview': overview, './FinanceAccount': account, '@/components/design/Combobox': combobox })).default;
 const AcademicForm = (await load('pages/dashboard/studentAcademic/AcademicForm.tsx', {
     '@/components/admin/AdminModal': { default: ({ children }) => children },
 })).default;

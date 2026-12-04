@@ -1,3 +1,4 @@
+import Combobox from '@/components/design/Combobox';
 import FeedbackToast from '@/components/admin/FeedbackToast';
 import Pagination from '@/components/admin/Pagination';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
@@ -169,28 +170,28 @@ function FinanceDirectory(props: DirectoryProps) {
                             ))}
                         </select>
                     </label>
-                    <label>
-                        Programme
-                        <select value={search.data.program} onChange={(e) => search.setData('program', e.target.value)}>
-                            <option value="">Tous</option>
-                            {programs.map((v) => (
-                                <option key={v.id} value={v.id}>
-                                    {v.name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                    <label>
-                        Niveau / faculté
-                        <select value={search.data.level} onChange={(e) => search.setData('level', e.target.value)}>
-                            <option value="">Tous</option>
-                            {levels.map((v) => (
-                                <option key={v.id} value={v.id}>
-                                    {v.faculty.name} · {v.title}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                    <div className="finance-combobox-field">
+                        <label htmlFor="finance-filter-program">Programme</label>
+                        <Combobox
+                            id="finance-filter-program"
+                            items={programs.map((v) => ({ value: v.id, label: v.name }))}
+                            value={search.data.program}
+                            onChange={(value) => search.setData('program', value)}
+                            placeholder="Tous les programmes"
+                            emptyLabel="Aucun programme pour cette faculté."
+                        />
+                    </div>
+                    <div className="finance-combobox-field">
+                        <label htmlFor="finance-filter-level">Niveau</label>
+                        <Combobox
+                            id="finance-filter-level"
+                            items={levels.map((v) => ({ value: v.id, label: v.title, hint: v.faculty.name }))}
+                            value={search.data.level}
+                            onChange={(value) => search.setData('level', value)}
+                            placeholder="Tous les niveaux"
+                            emptyLabel="Aucun niveau pour cette faculté."
+                        />
+                    </div>
                     <button type="submit" className="portal-primary" disabled={search.processing} aria-busy={search.processing || undefined}>
                         Filtrer <ArrowRight size={16} aria-hidden="true" />
                     </button>

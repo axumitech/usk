@@ -35,3 +35,58 @@ test('Le Service Worker refuse une autre page HTML même si elle répond 200', a
     await assert.rejects(installed, /Offline page unavailable/);
     assert.deepEqual(stored, []);
 });
+
+const head = await readFile(new URL('../../resources/views/pwa-head.blade.php', import.meta.url), 'utf8');
+const launchScript = head.slice(head.indexOf('<script>') + 8, head.indexOf('</script>'));
+
+function launchShell({ online }) {
+    const listeners = new Map();
+    const on = (name, handler) => listeners.set(name, [...(listeners.get(name) ?? []), handler]);
+    const status = { textContent: 'Ouverture de votre espace…', after: (node) => (launch.button = node) };
+    const launch = { dataset: {}, button: null, querySelector: () => launch.button && { remove: () => (launch.button = null) } };
+    const elements = { 'usk-launch': launch, 'usk-launch-status': status };
+    let reloaded = 0;
+    const timers = [];
+    vm.runInNewContext(launchScript, {
+        localStorage: { getItem: () => null },
+        matchMedia: () => ({ matches: false }),
+        navigator: { onLine: online },
+        location: { reload: () => reloaded++ },
+        setTimeout: (handler) => timers.push(handler),
+        window: { addEventListener: on },
+        document: {
+            documentElement: { setAttribute: () => {} },
+            getElementById: (id) => elements[id] ?? null,
+            addEventListener: on,
+            createElement: () => ({ addEventListener(name, handler) { this.click = handler; } }),
+        },
+    });
+    const fire = (name, event = {}) => (listeners.get(name) ?? []).forEach((handler) => handler(event));
+    return { launch, status, fire, timers, reloads: () => reloaded, started: () => delete elements['usk-launch'] };
+}
+
+test('Hors connexion, l’écran de lancement explique la situation et propose de réessayer', () => {
+    const shell = launchShell({ online: false });
+    shell.fire('DOMContentLoaded');
+    assert.equal(shell.launch.dataset.state, 'offline');
+    assert.match(shell.status.textContent, /Pas de connexion/);
+    assert.match(shell.status.textContent, /rechargera dès le retour de la connexion/);
+    assert.equal(shell.launch.button.textContent, 'Réessayer');
+    shell.launch.button.click();
+    assert.equal(shell.reloads(), 1);
+    shell.fire('online');
+    assert.equal(shell.reloads(), 2, 'le retour de la connexion recharge l’espace');
+});
+
+test('Un chargement bloqué ne reste pas indéfiniment, et une application démarrée n’est pas rechargée', () => {
+    const shell = launchShell({ online: true });
+    shell.timers.forEach((handler) => handler());
+    assert.equal(shell.launch.dataset.state, 'slow');
+    assert.match(shell.status.textContent, /plus de temps que prévu/);
+
+    const started = launchShell({ online: true });
+    started.started();
+    started.fire('online');
+    started.timers.forEach((handler) => handler());
+    assert.equal(started.reloads(), 0);
+});

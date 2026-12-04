@@ -838,12 +838,62 @@ textarea.ds-input {
 .ds-combobox {
     position: relative;
 }
+.ds-combobox__control {
+    position: relative;
+}
 .ds-combobox__input {
-    padding-right: 40px !important;
-    background-image: var(--ds-select-chevron);
-    background-repeat: no-repeat;
-    background-position: right 12px center;
-    background-size: 16px;
+    width: 100%;
+    padding-right: 76px !important;
+    background-image: none !important;
+}
+.ds-combobox__toggle,
+.ds-combobox__clear {
+    position: absolute;
+    top: 50%;
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    transform: translateY(-50%);
+    border-radius: var(--ds-radius-sm);
+    color: var(--ds-muted);
+    background: transparent;
+}
+.ds-combobox__toggle {
+    right: 6px;
+}
+.ds-combobox__clear {
+    right: 38px;
+}
+.ds-combobox__toggle:hover,
+.ds-combobox__clear:hover {
+    color: var(--ds-text);
+    background: var(--ds-hover);
+}
+.ds-combobox__toggle:focus-visible,
+.ds-combobox__clear:focus-visible {
+    outline: none;
+    box-shadow: var(--ds-focus);
+}
+.ds-combobox[data-disabled] .ds-combobox__toggle {
+    opacity: 0.5;
+    pointer-events: none;
+}
+.ds-combobox--inline .ds-combobox__options {
+    position: static;
+    width: 100%;
+}
+.ds-combobox__label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+@media (pointer: coarse) {
+    .ds-combobox__option {
+        min-height: 44px;
+        justify-content: center;
+    }
 }
 .ds-combobox__options {
     z-index: 200;
@@ -954,4 +1004,34 @@ textarea.ds-input {
 :where(.usk-dashboard) :where(.admin-secondary):focus-visible {
     outline: none;
     box-shadow: var(--ds-focus);
+}
+
+/* Espaces de délégation (chef de département, représentant de promotion) */
+.delegation-page {
+    display: grid;
+    gap: 1.25rem;
+    max-width: 56rem;
+}
+.delegation-page > .ds-card {
+    padding: 1.25rem;
+}
+.delegation-form {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+.delegation-form textarea {
+    min-height: 8rem;
+}
+.delegation-form > .ds-btn {
+    justify-self: start;
+}
+.delegation-recipient {
+    font-size: 0.95rem;
+    color: var(--ds-muted, inherit);
+}
+@media (max-width: 640px) {
+    .delegation-form > .ds-btn {
+        justify-self: stretch;
+    }
 }

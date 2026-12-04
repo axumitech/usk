@@ -1,3 +1,4 @@
+import Combobox from '@/components/design/Combobox';
 import { usePanelFade } from '@/hooks/use-panel-fade';
 import { Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, ArrowUpRight, BookOpen, CalendarDays, GraduationCap, ShieldCheck } from 'lucide-react';
@@ -199,19 +200,26 @@ export default function CurriculumEditor({ version, context, onValidate }: { ver
                             </select>
                         </label>
                         {editable && (
-                            <label className="admin-field">
-                                Ajouter un cours seul depuis le catalogue
-                                <select value="" onChange={(event) => addCourse(Number(event.target.value))}>
-                                    <option value="">Choisir un cours</option>
-                                    {context.catalog
+                            <div className="admin-field as-combobox-field">
+                                <label htmlFor="curriculum-add-course">Ajouter un cours seul depuis le catalogue</label>
+                                <Combobox
+                                    id="curriculum-add-course"
+                                    items={context.catalog
                                         .filter((course) => course.level_id === level.id && !used.has(course.id))
-                                        .map((course) => (
-                                            <option key={course.id} value={course.id}>
-                                                {course.title}
-                                            </option>
-                                        ))}
-                                </select>
-                            </label>
+                                        .map((course) => ({
+                                            value: course.id,
+                                            label: course.title,
+                                            hint:
+                                                [course.code, course.credits ? `${course.credits} crédits` : null].filter(Boolean).join(' · ') ||
+                                                undefined,
+                                        }))}
+                                    value=""
+                                    clearable={false}
+                                    onChange={(value) => value && addCourse(Number(value))}
+                                    placeholder="Rechercher un cours par titre ou code"
+                                    emptyLabel="Tous les cours du niveau sont déjà dans la maquette."
+                                />
+                            </div>
                         )}
                     </div>
                     {Object.entries(messages(form.errors)).map(([key, value]) => (

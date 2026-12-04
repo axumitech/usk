@@ -1,3 +1,4 @@
+import { institutionOrientationLabel, programOrientation } from '@/lib/orientationRule';
 import AdminModal from '@/components/admin/AdminModal';
 import Alert from '@/utils/sweetAlert';
 import { useForm } from '@inertiajs/react';
@@ -5,7 +6,7 @@ import type { FormEvent } from 'react';
 import { labels, messages, type Props, type ReferenceKind, type Row } from './types';
 
 type EditorContext = {
-    institution: Pick<NonNullable<Props['institution']>, 'id' | 'name' | 'site'> | null;
+    institution: Pick<NonNullable<Props['institution']>, 'id' | 'name' | 'site' | 'department_choice_year'> | null;
     faculties: Props['faculties'];
 } & Partial<Pick<Props, 'sites' | 'selectedProgram' | 'departments' | 'cycles' | 'levels' | 'years' | 'groups'>>;
 
@@ -115,6 +116,9 @@ export default function ReferenceEditor({
                                             form.setData('department_choice_year', event.target.value === '' ? '' : Number(event.target.value))
                                         }
                                     />
+                                    <small className="as-note">
+                                        3 correspond à la L3. Vide : aucun choix par défaut. Un programme ou un niveau peut fixer sa propre règle.
+                                    </small>
                                 </label>
                                 <label className="admin-field">
                                     Site associé
@@ -335,7 +339,7 @@ export default function ReferenceEditor({
                                                 form.setData('department_choice_year', event.target.value === '' ? '' : Number(event.target.value))
                                             }
                                         >
-                                            <option value="">Règle de l’établissement</option>
+                                            <option value="">Suivre la règle de l’établissement ({institutionOrientationLabel(context.institution).toLowerCase()})</option>
                                             <option value={0}>Aucune orientation dans ce programme</option>
                                             {Array.from({ length: Math.max(form.data.level_ids.length, Number(form.data.department_choice_year) || 0, 1) }, (_, index) => (
                                                 <option key={index + 1} value={index + 1}>
@@ -343,6 +347,21 @@ export default function ReferenceEditor({
                                                 </option>
                                             ))}
                                         </select>
+                                        {(() => {
+                                            const rule = programOrientation(
+                                                {
+                                                    department_choice_year: form.data.department_choice_year === '' ? null : Number(form.data.department_choice_year),
+                                                    academic_department_id: form.data.academic_department_id ? Number(form.data.academic_department_id) : null,
+                                                },
+                                                context.institution,
+                                            );
+                                            return (
+                                                <small className="as-note" role="status">
+                                                    Règle effective : {rule.label.toLowerCase()} ({rule.originLabel.toLowerCase()}). Un niveau peut encore
+                                                    décider autrement depuis la fiche de la faculté.
+                                                </small>
+                                            );
+                                        })()}
                                     </label>
                                     <label className="admin-field">
                                         Durée normale

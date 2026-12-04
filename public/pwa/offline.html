@@ -19,8 +19,10 @@
   <main>
     <small>USK · ESPACE UNIVERSITAIRE</small>
     <h1>Connexion indisponible</h1>
-    <p>Vérifiez votre réseau et réessayez.</p>
+    <p>Votre espace a besoin d’Internet et du serveur de l’université pour afficher vos cours, notes, paiements et documents. Aucune de ces données n’est conservée sur cet appareil.</p>
+    <p>Vérifiez votre réseau puis réessayez. La page se rechargera automatiquement dès le retour de la connexion.</p>
     <button type="button" onclick="location.reload()">Réessayer</button>
   </main>
+  <script>addEventListener('online', function () { location.reload(); });</script>
 </body>
 </html>

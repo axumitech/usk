@@ -67,7 +67,8 @@
     padding: 0;
     height: 48px;
     font: inherit;
-    font-size: 12px;
+    font-size: 15px;
+    color: var(--ds-text);
 }
 .usk-admin-apps .ay-search:focus-within {
     outline: 2px solid var(--usk-night-gold, #ab9459);
@@ -91,7 +92,7 @@
     border-radius: 7px;
     padding: 10px 30px 10px 13px;
     height: 49px;
-    font-size: 13px;
+    font-size: 15px;
     color: var(--usk-night-mint, var(--usk-day-green, #6f885b));
 }
 .usk-admin-apps .ay-results {

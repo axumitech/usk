@@ -1,6 +1,7 @@
 import AdminModal from '@/components/admin/AdminModal';
 import Pagination from '@/components/admin/Pagination';
 import { Button } from '@/components/design/Button';
+import { normalizeSearch } from '@/components/design/comboboxFilter';
 import EmptyState from '@/components/design/EmptyState';
 import StatusBadge from '@/components/design/StatusBadge';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
@@ -85,11 +86,34 @@ function Choices({
     error?: string;
     empty?: string;
 }) {
+    const [query, setQuery] = useState('');
+    const needle = normalizeSearch(query);
+    // Les éléments déjà cochés restent visibles pendant la recherche.
+    const shown = needle ? options.filter((option) => value.includes(option.value) || normalizeSearch(option.label).includes(needle)) : options;
     return (
         <fieldset className="account-choices">
-            <legend>{legend}</legend>
+            <legend>
+                {legend}
+                {value.length > 0 && (
+                    <span className="account-choices-count">
+                        {' '}
+                        · {value.length} choisi{value.length > 1 ? 's' : ''}
+                    </span>
+                )}
+            </legend>
+            {options.length > 8 && (
+                <input
+                    type="search"
+                    className="account-choices-search"
+                    aria-label={`Rechercher dans : ${legend}`}
+                    placeholder="Rechercher par nom"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                />
+            )}
             {options.length === 0 && <p>{empty ?? 'Aucun élément disponible.'}</p>}
-            {options.map((option) => (
+            {options.length > 0 && shown.length === 0 && <p role="status">Aucun résultat pour cette recherche.</p>}
+            {shown.map((option) => (
                 <label key={option.value}>
                     <input
                         type="checkbox"

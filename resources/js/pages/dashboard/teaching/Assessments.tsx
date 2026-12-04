@@ -1,6 +1,7 @@
 import Pagination from '@/components/admin/Pagination';
 import { Button } from '@/components/design/Button';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
+import { participantCaption } from '@/lib/assessmentParticipation';
 import { scoreError } from '@/lib/scoreInput';
 import { dateTime, participationLabels } from '@/pages/dashboard/teaching/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -122,6 +123,15 @@ type Props = {
     upcoming_count: number;
     open_count: number;
     work_counts: Record<string, number>;
+    participation_summary: {
+        concerned: number | null;
+        frozen: boolean;
+        handed_in: number;
+        to_correct: number;
+        corrected: number;
+        missing: number;
+        excused: number;
+    } | null;
 };
 const states: Record<string, string> = {
     draft: 'Brouillon',
@@ -1525,11 +1535,34 @@ export default function Assessments(props: Props) {
                                     </h2>
                                     {props.records && (
                                         <p aria-live="polite">
-                                            {props.records.total} participant{props.records.total === 1 ? '' : 's'}
+                                            {participantCaption(
+                                                props.records.total,
+                                                props.participation_summary,
+                                                props.selected?.group_work ?? false,
+                                                props.selected?.modality,
+                                            )}
                                         </p>
                                     )}
                                 </div>
                                 <dl aria-label="État des corrections" className="assessment-correction-totals">
+                                    {props.participation_summary?.concerned !== null && props.participation_summary?.concerned !== undefined && (
+                                        <div>
+                                            <dt>Étudiants concernés</dt>
+                                            <dd>{props.participation_summary.concerned}</dd>
+                                        </div>
+                                    )}
+                                    {props.participation_summary && (
+                                        <div>
+                                            <dt>Copies remises</dt>
+                                            <dd>{props.participation_summary.handed_in}</dd>
+                                        </div>
+                                    )}
+                                    {props.participation_summary?.frozen && (
+                                        <div>
+                                            <dt>Non remises ou absents</dt>
+                                            <dd>{props.participation_summary.missing}</dd>
+                                        </div>
+                                    )}
                                     <div>
                                         <dt>À traiter</dt>
                                         <dd>{props.work_counts.draft ?? 0}</dd>
@@ -1747,6 +1780,12 @@ export default function Assessments(props: Props) {
                                     )}
                                 </div>
                             </div>
+                        )}
+                        {canEdit && selected.state !== 'closed' && record.correction_state === 'draft' && (
+                            <p className="assessments-correction-hint" role="note">
+                                La note se saisit après la clôture de l’évaluation, quand la liste des copies est définitive. Utilisez « Clôturer »
+                                une fois les remises terminées.
+                            </p>
                         )}
                         {canEdit && selected.state === 'closed' && record.correction_state === 'draft' && (
                             <>

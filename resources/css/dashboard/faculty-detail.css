@@ -190,7 +190,7 @@
     border: 1px solid var(--usk-night-border, #dce3d5);
     background: var(--usk-night-background, #fffefa);
     padding: 10px 30px 10px 13px;
-    font-size: 13px;
+    font-size: 15px;
     color: var(--usk-night-mint, var(--usk-day-green, #819968));
     border-radius: 7px;
 }

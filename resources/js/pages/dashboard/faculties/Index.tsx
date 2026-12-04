@@ -1,5 +1,6 @@
 import PageHeading from '@/components/admin/PageHeading';
 import CreateFacultyPopup from '@/components/form/CreateFacultyPopup';
+import StructureNav from '@/pages/dashboard/academicStructure/StructureNav';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import { useCatalogView } from '@/hooks/use-catalog-view';
 import { usePanelFade } from '@/hooks/use-panel-fade';
@@ -74,6 +75,7 @@ export default function FacultyDirectory({ faculties, institution, selectedFacul
                         </button>
                     }
                 />
+                <StructureNav current="faculties" canViewInstitution={!facultyScope.length} />
 
                 <div className="faculty-directory-grid">
                     <section className="as-panel as-establishment-panel" aria-labelledby="faculty-list-heading">

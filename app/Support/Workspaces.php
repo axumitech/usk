@@ -19,9 +19,8 @@ final class Workspaces
             $spaces[] = ['key' => 'direction', 'label' => $user->hasRole('rector') ? 'Rectorat' : 'Direction de département', 'href' => route('dashboard.delegation', [], false)];
         }
         if ($user->hasRole('admin')) {
-            $areas = $user->delegatedAreas();
-            $spaces[] = ['key' => 'administration', 'label' => 'Administration', 'href' => $areas
-                ? route('dashboard.admin.'.$areas[0].'.index', [], false) : route('dashboard.index', ['espace' => 'administration'], false)];
+            // Every administrative function opens on its own overview; its links stay within its delegated areas.
+            $spaces[] = ['key' => 'administration', 'label' => 'Administration', 'href' => route('dashboard.index', ['espace' => 'administration'], false)];
         }
         if ($user->hasRole('student') && $user->studentProfile()->exists()) {
             $spaces[] = ['key' => 'student', 'label' => 'Étudiant', 'href' => route('dashboard.student.index', [], false)];

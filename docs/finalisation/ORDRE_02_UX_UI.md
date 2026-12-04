@@ -4,7 +4,9 @@ Rédigé le 2 décembre 2026. Branche `feature/usk-finalisation-v1`, base `bf785
 
 ## 1. Statut
 
-**Verdict : PARTIEL — utilisable pour la présentation, avec des réserves nommées en §9.**
+**Verdict du 2 décembre : PARTIEL — utilisable pour la présentation, avec des réserves nommées en §9.**
+
+> Mise à jour du 4 décembre : les réserves du §9 sont traitées dans le §10 « Complément de clôture de l'ORDRE 02 », qui donne le verdict final.
 
 Ce qui est livré et vérifié :
 
@@ -141,3 +143,132 @@ Prettier : 95 fichiers étaient déjà non conformes avant cet ordre. Les fichie
 5. **Site public.** Contrôlé (débordement, thème, largeurs) mais pas refondu. Les stages, mémoires et le paiement en ligne ne sont pas présentés comme opérationnels.
 6. **Mémoire PHP pour la suite complète.** Une pointe de 180 Mo a été mesurée. Il faut fixer `memory_limit` à au moins 256 Mo dans le `php.ini` du poste d'intégration, ou lancer PHPUnit directement avec `-d memory_limit=1G`.
 7. **Accessibilité.** L'objectif WCAG 2.2 AA est visé (focus visible, cibles de 44 px, noms accessibles, texte ≥ 11 px, mouvement réduit) mais n'a pas été audité avec un outil automatisé ni un lecteur d'écran.
+
+## 10. Complément de clôture de l'ORDRE 02
+
+Rédigé le 4 décembre 2026, sur la même branche, à partir de `b06bcb0`. Aucun push, aucune fusion, l'ORDRE 03 n'est pas commencé. Cette section lève les réserves du §9 ; les sections 1 à 9 restent l'historique de la première livraison.
+
+### 10.1 Réserves du §9 et résultat
+
+| Réserve | Résultat |
+|---|---|
+| 1. Écritures non rejouées (note, département, résultats) | Rejouées dans le navigateur sur une copie SQLite (§10.4) |
+| 2. « 0 participant » | Libellés explicites et testés (§10.3, lot F) |
+| 3. Pages secondaires | Structure académique, tableaux de bord par fonction, finances et pages de délégation reprises (lots A, C, D, E) |
+| 4. `Combobox` non branché | Branché sur 6 écrans, 11 champs (lot B) |
+| 5. Site public | Harmonisé sans nouveau contenu (lot G) |
+| 6. Mémoire PHP | Inchangé : à régler sur le poste d'intégration (`-d memory_limit=1G`) |
+| 7. Accessibilité non auditée | Audit automatisé axe-core réalisé (lot H) ; pas d'audit au lecteur d'écran |
+
+### 10.2 Lots
+
+**A — Structure académique.** Navigation propre à la structure (`StructureNav.tsx`, page courante signalée par `aria-current`) : établissement → facultés → programmes → niveaux → maquettes. La règle de choix du département est visible à trois endroits, avec son origine :
+
+- colonne « Choix du département » de la liste des programmes ;
+- formulaire du programme (« Règle effective : … (règle propre au programme) ») ;
+- fiche de la faculté, niveau par niveau (« Selon la règle », « Ouvert à ce niveau », « Choix fermé aux étudiants »).
+
+Les origines possibles sont : règle de l'établissement, règle propre au programme, programme rattaché à un seul département, ou décision propre au niveau. Le calcul est isolé dans `resources/js/lib/orientationRule.ts` et testé (`orientation-rule.test.mjs`). La règle serveur `DepartmentOrientation` est inchangée.
+
+**B — Combobox.** Recherche insensible aux accents et à la casse (`comboboxFilter.ts`, testé par `combobox.test.mjs`). Il est branché uniquement là où les listes sont longues :
+
+| Écran | Champs |
+|---|---|
+| `components/teaching/AssignmentForm.tsx` (affectation d'un cours) | enseignant, niveau, cours, assistant |
+| `results/Administration.tsx` (préparer un jury) | présidence, secrétariat |
+| `academicStructure/CurriculumEditor.tsx` | ajout d'un cours à la maquette |
+| `academicStructure/WeeklyScheduleForm.tsx` | enseignement de la séance |
+| `academicStructure/Index.tsx` | rattachement des inscriptions à une maquette |
+| `finance/Index.tsx` | filtres programme et niveau |
+
+Les listes courtes restent des `select` natifs.
+
+**C — Tableaux de bord par rôle.** L'accueil d'administration s'adapte à la fonction de la personne connectée (faculté, scolarité, admissions, finances, administration générale). Il ne montre que les files et raccourcis autorisés. La file « Justificatifs de paiement à vérifier » est ajoutée pour les finances (test `test_the_finance_function_sees_payment_proofs_to_review_first`). Les pages « Direction de département » et « Représentation de promotion » utilisent le design system : en-tête, liste, badges, formulaire avec compteur de caractères. Les liens de chaque tableau de bord ont été vérifiés : aucun ne renvoie d'erreur (admin 18, doyen 12 ; registraire, admissions et finances aussi).
+
+**D — Finances.** Petits textes relevés (montants secondaires, axes, légendes à 13–14 px), filtres en `Combobox`. Le seuil de 30 %, le double contrôle et l'absence de paiement en ligne sont inchangés.
+
+**E — Simplification.** Accueil par fonction, sélecteur d'espaces, navigation de la structure, raccourcis limités aux droits réels, retour « Mon espace étudiant » pour la représentation de promotion. Aucune fonctionnalité supprimée.
+
+**F — « 0 participant ».** Le décompte distingue désormais les étudiants concernés, les copies remises, les non remises et absences, puis les corrections à traiter, finalisées et validées (`assessmentParticipation.ts`, `assessment-participation.test.mjs`, test PHP dans `AssessmentWorkflowTest`).
+
+Avant clôture, le libellé dit « N copie(s) remise(s) sur M étudiants concernés ». Après clôture, il dit « M participants dans la liste ». Tant que l'évaluation est ouverte, une note explique que la saisie se fait après la clôture.
+
+**G — Site public.** Tailles minimales relevées, contrastes corrigés sur l'histoire, l'actualité et les pages facultés, en gardant les teintes USK. Rien d'inventé : pas de nouveau formulaire de contact, pas de nouveau contenu institutionnel.
+
+**H — Accessibilité.** axe-core 4.10.2 a été injecté dans le navigateur de recette uniquement : aucune dépendance de production. Résultats :
+
+- **site public** (accueil, admission, cours, à propos, contact, actualité, frais, une faculté, un cours) : 0 violation, hormis le filigrane décoratif `aria-hidden` ;
+- **administration** : 33 pages en clair et en sombre, 0 violation après corrections. Ces corrections sont :
+  - le contraste du lien courant ;
+  - le contraste des champs de recherche ;
+  - `aria-label` sans rôle sur l'indicateur « heure actuelle » du calendrier, corrigé avec `role="img"`.
+
+Le texte courant est à 14–16 px et les contrôles à 15 px ; 11 px reste le minimum des surtitres et codes en capitales. Navigation clavier : focus visible et cibles de 44 px. **Ceci n'est pas une déclaration de conformité WCAG** : aucun audit manuel complet ni test au lecteur d'écran n'a été fait.
+
+**I — Hors connexion.** La page `pwa/offline.html` explique que les données ne sont pas conservées sur l'appareil. Elle propose « Réessayer » et se recharge d'elle-même au retour de la connexion. Ce rechargement a été vérifié dans le navigateur : l'événement `online` provoque une navigation de type `reload`.
+
+Le service worker ne met en cache que cette page. Les navigations `/app/` passent par le réseau, et aucune donnée sensible n'est mise en cache. Un chargement lent affiche « Le chargement prend plus de temps que prévu… » au lieu d'un chargement sans fin.
+
+**K — Design system.** Les nouvelles pages réutilisent `PageHeader`, `Button`/`ButtonLink`, `StatusBadge`, `EmptyState`, `Alert`, `Field` et `Combobox`, ainsi que les jetons `--ds-*`. Aucune nouvelle bibliothèque.
+
+### 10.3 Recette finale
+
+Sur une copie SQLite isolée, avec le serveur PHP intégré :
+
+- **couverture** : 14 rôles et 63 pages, à 360, 390, 430, 768, 1024 et 1440 px, en clair et en sombre ;
+- **résultat** : 0 débordement horizontal et 0 erreur JavaScript ;
+- **corrections issues de ce passage** : le compteur « 1 pièce » et les compteurs d'annonces.
+
+Les petits textes restants sont des surtitres et codes en capitales (MED, SSPA) ou des contrôles déjà conformes.
+
+### 10.4 Scénarios navigateur (J)
+
+**Préparation des données, sur la copie uniquement.** La base `database/usk-demo.sqlite` n'a pas été modifiée : sha1 `ed23c6b6271b28729385b989310c708f602bea4b`, contrôlé avant et après.
+
+- Échéance du devoir 155 avancée au 4 décembre 2026, 06:00 (remise tardive 06:30) au lieu du 8 décembre, pour pouvoir le clôturer.
+- Département retiré des inscriptions 202 (`etudiant.dpu.01`, L2) et 212 (`etudiant.dpu.13`, L3), pour qu'un choix soit possible.
+- Mot de passe de recette posé sur les comptes `@usk.test` de la copie.
+
+**J1 — De la saisie de la note à la vue étudiante.**
+
+1. Avant toute remise : « 0 copie remise sur 2 étudiants concernés ».
+2. L'étudiant dépose son travail : « Travail transmis · Version 1 ». Le compteur passe à « 1 copie remise sur 2 étudiants concernés ».
+3. L'enseignant clôture l'évaluation : « 2 participants dans la liste » (concernés 2, remises 1, non remises 1).
+4. L'enseignant saisit 15,50/20 avec une appréciation (« Correction enregistrée »), finalise, puis finalise l'étudiant « Non remis ».
+5. L'administration valide les corrections avec un motif (« Validées 2 »), puis publie les appréciations (« Corrections publiées. »).
+6. L'étudiant voit « Résultat pédagogique 15,5 / 20 » et l'appréciation.
+
+**J2 — Choix du département.**
+
+1. L'administrateur règle le programme QA-DPU sur « À partir de l'année 3 du programme », avec un motif. Avant, l'origine affichée était « Programme rattaché à un seul département ».
+2. Sur la fiche de la faculté Droit, il ajoute « Droit privé » aux départements proposés pour L3 — Droit public, en suivant la règle.
+3. Étudiant L3 éligible : le formulaire « Choisir mon département » apparaît. Il choisit Droit privé et voit « Votre département a été confirmé — Département · Droit privé ».
+4. Étudiant L2 non éligible : aucun formulaire, et le message « Le choix du département se fait à partir de la 3ᵉ année de votre parcours. ». Un envoi forcé est refusé par le serveur (403 « Le choix du département n'est pas ouvert pour votre niveau ou votre situation. »).
+
+**J3 — Résultats officiels, documents et refus.**
+
+- **Jury publié 2025‑2026 (L1 Droit public).** Les étapes Préparation → Délibération → Approbation → Publication s'affichent, avec présidence et dates. Le procès-verbal PDF et l'export CSV répondent 200.
+- **Vue étudiante.** Moyenne 15,00/20, crédits 10/10, décision du jury, fenêtre de recours. Bulletin PDF et relevé annuel PDF : 200 `application/pdf`.
+- **QR code.** Il encode `/verifier/document/{référence}`. Le relevé émis est affiché « Valide » avec type, établissement, référence et date. Une référence inconnue donne 404 « Aucun document trouvé pour cette référence. ».
+- **Refus.** Le relevé d'un autre étudiant, avec son inscription ou la sienne, renvoie 404 ; la page de résultats d'une autre inscription aussi.
+- **Non rejoué.** Un nouveau jury de bout en bout pour 2026‑2027, faute de notes officielles validées pour l'année en cours. Le cycle préparation → approbation → publication reste couvert par les tests HTTP.
+
+### 10.5 Tests du complément
+
+| Suite | Résultat |
+|---|---|
+| Frontend | **203 réussis**, 0 échec (188 + 15 : `combobox` 6, `orientation-rule` 5, `assessment-participation` 2, `pwa-offline` 2) |
+| `npm run types` / `npm run lint:check` | 0 erreur / 0 avertissement |
+| `npm run build` | réussi (avertissement de taille de bloc préexistant) |
+| PHPUnit complet (`php -d memory_limit=1G vendor/bin/phpunit`, lancé une fois, sans build concurrent) | **718 tests, 165 751 assertions, 0 échec**, code de sortie 0, 4 min 15 s. 715 + 3 nouveaux tests (`AdminDashboardTest` : 2, dont la file des justificatifs ; `AssessmentWorkflowTest` : 1, décompte des participants) ; +122 assertions, toutes dans ces nouveaux tests |
+| `npm audit` | 0 vulnérabilité |
+| `composer audit` | **Négatif** : 18 avis sur `laravel/framework` v12.71.0 (2 élevés, 15 moyens, 1 faible), publiés les 3 et 4 décembre 2026, après l'audit de référence. Corrigés en 12.74.0. `composer.json` et `composer.lock` ne sont pas modifiés par cet ordre |
+
+Tests modifiés : `tests/Frontend/finance.test.mjs` charge désormais le vrai `Combobox` dans son environnement de simulation, sans aucune assertion changée. Aucun test supprimé ni affaibli.
+
+### 10.6 Réserves restantes
+
+1. **Sécurité des dépendances.** Il faut mettre `laravel/framework` à jour vers ≥ 12.74.0 (avis du 3–4 décembre) puis relancer la suite complète. C'est une étape distincte, hors du périmètre UX de cet ordre.
+2. **Jury 2026‑2027 non rejoué** de bout en bout, faute de notes officielles de l'année en cours.
+3. **Accessibilité.** Audit automatisé uniquement, pas d'audit manuel ni de test au lecteur d'écran. Aucune conformité WCAG n'est revendiquée.
+4. **Mémoire PHP** de la suite complète : voir §9.6.

@@ -14,7 +14,7 @@
 }
 .pc-hero .usk-eyebrow {
     color: #c5ac6d;
-    font-size: 8px;
+    font-size: 11px;
 }
 .usk-site .pc-hero h1 {
     font-size: clamp(44px, 4.8vw, 72px);
@@ -40,7 +40,7 @@
     align-items: center;
     gap: 10px;
     color: #a7c196;
-    font-size: 10px;
+    font-size: 14px;
     margin-top: 36px;
 }
 .pc-hero-image {
@@ -71,7 +71,7 @@
     font-size: 16px;
 }
 .pc-hero-image small {
-    font-size: 7px;
+    font-size: 11px;
     letter-spacing: 0.12em;
     color: #b8c9a9;
 }
@@ -118,7 +118,7 @@
     color: #9cb586;
 }
 .pc-facts span {
-    font-size: 10px;
+    font-size: 11px;
     color: #526247;
     margin-top: 3px;
 }
@@ -150,7 +150,7 @@
     color: #526247;
 }
 .pc-objectives > p {
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.95;
     color: #526247;
     white-space: pre-line;
@@ -161,7 +161,7 @@
     gap: 8px;
     margin-top: 20px;
     color: #526247;
-    font-size: 10px;
+    font-size: 11px;
 }
 .pc-opportunities ul {
     padding: 0;
@@ -180,12 +180,12 @@
     margin-top: 3px;
 }
 .pc-opportunities strong {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
     color: #526247;
 }
 .pc-opportunities li p {
-    font-size: 12px;
+    font-size: 14px;
     color: #a4b390;
     line-height: 1.9;
     margin-top: 7px;
@@ -197,7 +197,7 @@
 }
 .pc-section-intro {
     color: #526247;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.9;
     margin-bottom: 30px !important;
 }
@@ -228,7 +228,7 @@
 }
 .pc-condition-group header > span {
     margin-left: auto;
-    font-size: 10px;
+    font-size: 11px;
     color: #a1b58a;
     background: #e8f0db;
     border: 1px solid #d6e4c4;
@@ -265,13 +265,13 @@
     gap: 9px;
 }
 .usk-site .pc-condition-title h4 {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
     color: #526247;
     line-height: 1.6;
 }
 .pc-condition-title > span {
-    font-size: 8px;
+    font-size: 11px;
     color: #526247;
     border: 1px solid #dfe8d0;
     background: #f4f7ec;
@@ -285,7 +285,7 @@
     border-color: #e8dfb5;
 }
 .pc-condition-group li p {
-    font-size: 11px;
+    font-size: 14px;
     color: #526247;
     line-height: 1.9;
     margin-top: 11px;
@@ -307,7 +307,7 @@
     flex-shrink: 0;
 }
 .pc-admission-note p {
-    font-size: 10px;
+    font-size: 14px;
     line-height: 1.9;
     color: #526247;
 }
@@ -326,7 +326,7 @@
     margin: 17px 0 13px;
 }
 .pc-admission-empty p {
-    font-size: 12px;
+    font-size: 14px;
     line-height: 1.9;
     color: #a2b48d;
 }
@@ -344,7 +344,7 @@
     border-radius: 6px;
 }
 .pc-enroll-card .usk-eyebrow {
-    font-size: 8px;
+    font-size: 11px;
     color: #7c5a18;
 }
 .pc-enroll-card > svg {
@@ -357,7 +357,7 @@
     color: #526247;
 }
 .pc-enroll-card > p {
-    font-size: 11px;
+    font-size: 14px;
     color: #526247;
     line-height: 1.9;
     margin-top: 20px;
@@ -370,7 +370,7 @@
 }
 .pc-tuition > span {
     display: block;
-    font-size: 9px;
+    font-size: 11px;
     color: #526247;
 }
 .pc-tuition > strong {
@@ -384,7 +384,7 @@
 .pc-tuition small {
     display: block;
     color: #526247;
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.9;
     margin-top: 9px;
 }
@@ -393,21 +393,21 @@
     align-items: center;
     gap: 8px;
     color: #526247;
-    font-size: 10px;
+    font-size: 14px;
     margin-top: 12px;
 }
 .pc-enroll-card .usk-button {
     width: 100%;
     justify-content: space-between;
     padding-inline: 16px;
-    font-size: 11px;
+    font-size: 14px;
 }
 .pc-checklist-link {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 12px;
-    font-size: 10px;
+    font-size: 14px;
     color: #526247;
     margin: 20px 0 23px;
 }
@@ -419,7 +419,7 @@
     border-top: 1px solid #d6e3c7;
     padding-top: 20px;
     color: #526247;
-    font-size: 9px;
+    font-size: 14px;
 }
 .pc-back-faculty {
     display: flex;
@@ -434,12 +434,12 @@
 }
 .pc-back-faculty > span {
     flex: 1;
-    font-size: 9px;
+    font-size: 11px;
     color: #526247;
 }
 .pc-back-faculty strong {
     display: block;
-    font-size: 12px;
+    font-size: 14px;
     line-height: 1.7;
     font-weight: 500;
     color: #526247;
@@ -461,7 +461,7 @@
     color: #a7bd91;
 }
 .pc-related > a > span {
-    font-size: 10px;
+    font-size: 11px;
     color: #7c5a18;
 }
 .usk-site .pc-related h3 {
@@ -473,7 +473,7 @@
     margin: 17px 0 14px;
 }
 .pc-related p {
-    font-size: 10px;
+    font-size: 14px;
     color: #526247;
     line-height: 1.8;
     margin-bottom: 20px;
@@ -530,7 +530,7 @@
         height: 260px;
     }
     .pc-hero-image small {
-        font-size: 6px;
+        font-size: 11px;
     }
     .pc-facts {
         gap: 12px;
@@ -539,7 +539,7 @@
         padding: 19px 15px;
     }
     .pc-facts strong {
-        font-size: 13px;
+        font-size: 14px;
     }
     .pc-objectives,
     .pc-opportunities {
@@ -575,7 +575,7 @@
     border-bottom: 1px solid #dce6cf;
 }
 .pc-tuition-categories > div > span {
-    font-size: 11px;
+    font-size: 12.5px;
     color: #8fa67a;
 }
 .pc-tuition-categories strong {
@@ -590,7 +590,7 @@
 }
 .usk-site .pc-payment-category h3 {
     color: #526247;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
     margin: 0 0 17px;
 }
@@ -602,7 +602,7 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 12px;
-    font-size: 10px;
+    font-size: 11px;
     padding: 6px 0;
 }
 .pc-payment-category dt {
@@ -623,16 +623,16 @@
 }
 
 .pc-curriculum { margin-block: 48px; scroll-margin-top: 100px; }
-.pc-curriculum-summary { display: flex; align-items: center; gap: 10px; color: #24694e; font-size: 13px; margin-block: 22px; }
+.pc-curriculum-summary { display: flex; align-items: center; gap: 10px; color: #24694e; font-size: 14px; margin-block: 22px; }
 .pc-semester { margin-top: 20px; border: 1px solid #dce3d8; border-radius: 12px; overflow: hidden; }
 .pc-semester > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; background: #eef3e9; }
 .usk-site .pc-semester h3 { margin: 0; font-size: 22px; color: #073e32; }
-.pc-semester > header > span { color: #24694e; font-size: 12px; white-space: nowrap; }
+.pc-semester > header > span { color: #24694e; font-size: 14px; white-space: nowrap; }
 .pc-semester ul { margin: 0; padding: 0 20px; list-style: none; }
 .pc-semester li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 17px; }
 .pc-semester li + li { border-top: 1px solid #e5e8df; }
 .pc-semester li > div { min-width: 0; }
-.pc-semester small { display: block; margin-bottom: 5px; color: #526247; font-size: 10px; letter-spacing: .06em; }
-.pc-semester strong { display: block; font-size: 13px; font-weight: 500; color: #16352c; overflow-wrap: anywhere; }
-.pc-semester li > span { flex-shrink: 0; font-size: 12px; color: #65725e; }
+.pc-semester small { display: block; margin-bottom: 5px; color: #526247; font-size: 11px; letter-spacing: .06em; }
+.pc-semester strong { display: block; font-size: 14px; font-weight: 500; color: #16352c; overflow-wrap: anywhere; }
+.pc-semester li > span { flex-shrink: 0; font-size: 14px; color: #65725e; }
 @media (max-width: 479px) { .pc-semester > header { padding: 16px; } .pc-semester ul { padding-inline: 16px; } .pc-semester li { gap: 10px; } }
