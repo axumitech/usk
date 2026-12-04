@@ -19,6 +19,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Validation\Rules\Password::defaults(fn () => \Illuminate\Validation\Rules\Password::min(8)->letters()->numbers());
+        $this->constrainRouteParameters();
+        $this->limitCredentialAttempts();
         \Illuminate\Support\Facades\Gate::policy(\App\Models\Student\AcademicEnrollment::class, \App\Policies\AcademicEnrollmentPolicy::class);
         \Illuminate\Support\Facades\Gate::policy(\App\Models\Student\StudentProfile::class, \App\Policies\StudentProfilePolicy::class);
         \Illuminate\Support\Facades\Gate::policy(\App\Models\AcademicStructure\AcademicProgram::class, \App\Policies\AcademicStructurePolicy::class);
@@ -58,5 +61,44 @@ class AppServiceProvider extends ServiceProvider
                 'signature' => 'L’équipe de votre espace USK',
             ]);
         });
+    }
+
+    /** Un identifiant mal formé désigne une page inexistante : il ne doit jamais atteindre la base de données. */
+    private function constrainRouteParameters(): void
+    {
+        $numeric = ['academic', 'adjustment', 'appeal', 'archive', 'attendance', 'block', 'cardTemplate', 'case', 'course', 'courseId',
+            'document', 'enrollment', 'entry', 'event', 'group', 'id', 'issuance', 'level', 'number', 'offering', 'payment', 'post',
+            'professor', 'progression', 'promotion', 'proof', 'record', 'refund', 'registration', 'resource', 'result', 'room', 'rule',
+            'run', 'session', 'submission', 'tariff', 'template', 'ticket', 'unit', 'version', 'year', 'account'];
+        foreach ($numeric as $parameter) {
+            \Illuminate\Support\Facades\Route::pattern($parameter, '[0-9]{1,18}');
+        }
+        foreach (['uuid', 'notification'] as $parameter) {
+            \Illuminate\Support\Facades\Route::pattern($parameter, '[\da-fA-F]{8}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{12}');
+        }
+    }
+
+    /** Les seuils restent compatibles avec une salle informatique partageant une seule adresse publique. */
+    private function limitCredentialAttempts(): void
+    {
+        $refuse = fn (string $route) => function (\Illuminate\Http\Request $request, array $headers) use ($route) {
+            $seconds = (int) ($headers['Retry-After'] ?? 60);
+            $minutes = max(1, (int) ceil($seconds / 60));
+            $message = 'Trop de tentatives. Réessayez dans '.$minutes.($minutes > 1 ? ' minutes.' : ' minute.');
+
+            return $request->expectsJson() && ! $request->header('X-Inertia')
+                ? response()->json(['message' => $message], 429, $headers)
+                : to_route($route, status: 303)->withErrors(['email' => $message])->withHeaders($headers);
+        };
+        $email = fn (\Illuminate\Http\Request $request) => is_string($request->input('email')) ? mb_strtolower(trim($request->input('email'))) : '';
+        \Illuminate\Support\Facades\RateLimiter::for('registration', fn (\Illuminate\Http\Request $request) => [
+            \Illuminate\Cache\RateLimiting\Limit::perMinute(30)->by('registration-ip|'.$request->ip())->response($refuse('register.show')),
+            \Illuminate\Cache\RateLimiting\Limit::perMinutes(10, 6)->by('registration-email|'.sha1($email($request)))->response($refuse('register.show')),
+        ]);
+        \Illuminate\Support\Facades\RateLimiter::for('password-reset', fn (\Illuminate\Http\Request $request) => [
+            \Illuminate\Cache\RateLimiting\Limit::perMinute(30)->by('password-reset-ip|'.$request->ip())->response($refuse('password.request')),
+            \Illuminate\Cache\RateLimiting\Limit::perMinutes(10, 6)->by('password-reset-email|'.sha1($email($request)))->response($refuse('password.request')),
+        ]);
+        \Illuminate\Support\Facades\RateLimiter::for('login-ip', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(60)->by('login-ip|'.$request->ip())->response($refuse('login.show')));
     }
 }

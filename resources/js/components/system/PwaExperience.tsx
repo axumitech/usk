@@ -5,6 +5,15 @@ import '../../../css/pwa.css';
 
 type InstallPrompt = Event & { prompt: () => Promise<unknown> };
 type PwaWindow = Window & { uskInstallPrompt?: InstallPrompt };
+const issueMessages: Record<number, string> = {
+    401: 'Votre session a expiré.',
+    403: 'Vous n’avez pas accès à cette page.',
+    404: 'Cette page ou ce dossier n’est pas disponible.',
+    419: 'La session de ce formulaire a expiré. Copiez vos modifications avant de recharger.',
+    429: 'Trop de demandes en peu de temps. Patientez une minute avant de réessayer.',
+    500: 'Une erreur interne est survenue. L’action n’a peut-être pas été enregistrée : vérifiez la page avant de recommencer.',
+    503: 'Le service est momentanément indisponible. Réessayez dans quelques instants.',
+};
 const displayMode = '(display-mode: standalone)';
 
 export default function PwaExperience() {
@@ -35,7 +44,7 @@ export default function PwaExperience() {
         const stopInvalid = router.on('invalid', (event) => {
             if (event.defaultPrevented) return;
             const code = event.detail.response.status;
-            if (![401, 403, 419].includes(code)) return;
+            if (![401, 403, 404, 419, 429, 500, 503].includes(code)) return;
             event.preventDefault();
             setIssue(code);
         });
@@ -125,14 +134,8 @@ export default function PwaExperience() {
             {offline && <p role="status">Hors connexion. Les actions nécessitant le serveur sont indisponibles.</p>}
             {issue && (
                 <div role="alert">
-                    <p>
-                        {issue === 403
-                            ? 'Vous n’avez pas accès à cette page.'
-                            : issue === 419
-                              ? 'La session de ce formulaire a expiré. Copiez vos modifications avant de recharger.'
-                              : 'Votre session a expiré.'}
-                    </p>
-                    {issue === 403 || issue === 401 ? (
+                    <p>{issueMessages[issue]}</p>
+                    {[401, 403, 404].includes(issue) ? (
                         <a
                             href={issue === 401 ? '/app/login' : '/app/'}
                             target={issue === 401 ? '_blank' : undefined}

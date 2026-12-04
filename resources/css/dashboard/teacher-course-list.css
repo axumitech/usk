@@ -6,7 +6,7 @@
 
 .teacher-list.teacher-course-cards {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-    gap: clamp(0.65rem, 1.5vw, 1rem);
+    gap: clamp(0.75rem, 1.5vw, 1rem);
 }
 
 .teacher-course-card {
@@ -51,7 +51,7 @@
     border-radius: 0.5rem;
     background: var(--tile-soft, var(--teacher-soft));
     color: var(--tile-ink, var(--teacher-green));
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
     font-weight: 700;
     line-height: 1.25;
     overflow-wrap: anywhere;
@@ -131,7 +131,7 @@
     align-items: center;
     gap: 0.14rem;
     color: var(--teacher-muted);
-    font-size: 0.69rem;
+    font-size: 0.75rem;
     line-height: 1.2;
     overflow-wrap: anywhere;
 }

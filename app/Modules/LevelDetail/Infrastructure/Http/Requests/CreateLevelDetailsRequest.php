@@ -45,9 +45,10 @@ class CreateLevelDetailsRequest extends FormRequest
         return [
             'level_id.required' => 'Le niveau est obligatoire.',
             'price.numeric' => 'Le prix doit être un nombre.',
+            'has_certificate.required' => 'Indiquez si le niveau délivre un certificat.',
             'has_certificate.boolean' => 'Le statut de certificat doit être un booléen.',
             'language.max' => 'Le langage doit contenir au plus 50 caractères.',
-            'duration_years.required' => 'L\'année de début est obligatoire.',
+            'duration_years.required' => 'La durée des études est obligatoire.',
             'student_number.integer' => 'Le nombre d\'étudiants doit être un entier.',
             'credit_required.integer' => 'Le nombre de crédits requis doit être un entier.',
             'courses_number.integer' => 'Le nombre de cours doit être un entier.',

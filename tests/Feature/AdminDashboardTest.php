@@ -106,6 +106,59 @@ final class AdminDashboardTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->missing('dashboard'));
     }
 
+    public function test_each_function_gets_its_own_heading_queues_and_alerts(): void
+    {
+        $this->travelTo(now()->setDate(2026, 11, 11)->setTime(10, 0));
+        $administrator = $this->adminWithPermissions(['manage users', 'manage academic access']);
+        // Without an open year, the administration is told so instead of seeing empty figures.
+        $this->actingAs($administrator)->get(route('dashboard.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('dashboard.focus', 'administration')
+            ->where('dashboard.alerts.0.label', 'Aucune année académique ouverte')
+            ->where('dashboard.metrics', fn ($metrics) => collect($metrics)->contains('key', 'accounts'))
+            ->where('dashboard.shortcuts', fn ($shortcuts) => collect($shortcuts)->contains('key', 'accounts')));
+
+        $year = AcademicYear::create(['title' => '2026–2027', 'status' => 'open', 'start_date' => '2026-10-01', 'end_date' => '2027-09-30']);
+        $level = $this->level('Droit', 'DR');
+        $this->enrollment($level, $year->id, 'confirmed');
+        $registrar = User::factory()->create();
+        $registrar->assignRole(Role::findOrCreate('registrar', 'web'));
+        $registrar->givePermissionTo(Permission::findOrCreate('view dashboard', 'web'), Permission::findOrCreate('manage academic access', 'web'), Permission::findOrCreate('manage official documents', 'web'));
+        $registrar->academicFaculties()->attach(DB::table('levels')->where('id', $level)->value('faculty_id'));
+
+        $this->actingAs($registrar)->get(route('dashboard.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('dashboard.focus', 'registry')
+            ->has('dashboard.alerts', 0)
+            ->where('dashboard.actions', fn ($actions) => collect($actions)->pluck('key')->intersect(['pedagogy-courses', 'pedagogy-orientation', 'documents'])->count() === 3
+                && str_contains(collect($actions)->firstWhere('key', 'pedagogy-courses')['href'], 'category=courses')
+                && ! collect($actions)->contains('key', 'deliberations'))
+            ->where('dashboard.metrics', fn ($metrics) => ! collect($metrics)->contains('key', 'accounts'))
+            // Only destinations the registrar may open: no academic years, teaching or structure links.
+            ->where('dashboard.shortcuts', fn ($shortcuts) => collect($shortcuts)->pluck('href')
+                ->every(fn ($href) => preg_match('#^/app/dashboard/admin/(student-academic|official-documents|card-requests|card-issuance)#', $href) === 1)));
+        $this->get(route('dashboard.admin.student-academic.interventions.index', ['category' => 'courses']))->assertOk();
+    }
+
+    public function test_the_finance_function_sees_payment_proofs_to_review_first(): void
+    {
+        $this->travelTo(now()->setDate(2026, 11, 11)->setTime(10, 0));
+        $year = AcademicYear::create(['title' => '2026–2027', 'status' => 'open', 'start_date' => '2026-10-01', 'end_date' => '2027-09-30']);
+        $level = $this->level('Droit', 'DR');
+        $this->enrollment($level, $year->id, 'confirmed');
+        $officer = User::factory()->create();
+        $officer->assignRole(Role::findOrCreate('finance-officer', 'web'));
+        $officer->givePermissionTo(Permission::findOrCreate('view dashboard', 'web'), Permission::findOrCreate('manage academic finance', 'web'));
+        $officer->academicFaculties()->attach(DB::table('levels')->where('id', $level)->value('faculty_id'));
+
+        $this->actingAs($officer)->get(route('dashboard.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('dashboard.focus', 'finance')
+            ->where('dashboard.actions', fn ($actions) => collect($actions)->firstWhere('key', 'payment-proofs')['href'] === route('dashboard.admin.finance.proofs.index', [], false)
+                && collect($actions)->contains('key', 'confirm-payments')
+                && ! collect($actions)->contains('key', 'new-applications'))
+            ->where('dashboard.shortcuts', fn ($shortcuts) => collect($shortcuts)->pluck('href')
+                ->every(fn ($href) => str_starts_with($href, '/app/dashboard/admin/finance'))));
+        $this->get(route('dashboard.admin.finance.proofs.index'))->assertOk();
+    }
+
     private function adminWithPermissions(array $permissions): User
     {
         $admin = User::factory()->create();

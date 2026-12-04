@@ -102,7 +102,7 @@ final class StudentResultsController
             $annual = StudentResultPeriods::annualEditions($this->periods->semesterEditions($entry, $result), $result, $first);
             abort_if($annual === null, 404);
 
-            return $documents->semesterReport($annual);
+            return $documents->semesterReport($annual, $request->user());
         }
 
         return $documents->issue($result->run, $request->user(), $kind, $result);

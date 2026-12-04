@@ -97,6 +97,8 @@ final class EnrollmentFinancialConfirmation
         $this->record($entry, $actorId, 'pending_confirmation',
             'Seuil d’activation de '.self::percentage().' % de la première tranche atteint ; le solde financier reste dû.',
             activation: $this->threshold($installment) + ['paid_cents' => $installment['paid_cents'], 'waived_cents' => $installment['waived_cents']]);
+        app(PedagogicalAutomation::class)->forEnrollment($entry, $actorId ? \App\Models\User::find($actorId) : null,
+            'Inscription confirmée : mise à jour automatique des enseignements.');
     }
 
     public function record(AcademicEnrollment $entry, ?int $actorId, string $previous, string $reason, ?EnrollmentChange $change = null, ?array $activation = null): void

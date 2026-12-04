@@ -31,8 +31,8 @@ class RegistrationTest extends TestCase
             'gender' => 'other',
             'nationality_code' => 'CD',
             'email' => 'test@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'Recette2026',
+            'password_confirmation' => 'Recette2026',
         ]);
 
         $this->assertAuthenticated();
@@ -49,8 +49,8 @@ class RegistrationTest extends TestCase
             'last_name' => 'User',
             'gender' => 'other',
             'email' => 'test@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'Recette2026',
+            'password_confirmation' => 'Recette2026',
         ];
 
         $this->from('/app/register')->post('/app/register', $account)->assertSessionHasErrors('nationality_code');

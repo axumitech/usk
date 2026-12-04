@@ -27,7 +27,7 @@ export default function ActivateProfessor({ invitation }: { invitation: Invitati
                             }}
                         >
                             <label className="grid gap-1 text-sm font-medium">
-                                Mot de passe (8 caractères minimum)
+                                Mot de passe (8 caractères minimum, lettres et chiffres)
                                 <input
                                     className="rounded-lg border border-slate-400 px-3 py-2"
                                     type="password"

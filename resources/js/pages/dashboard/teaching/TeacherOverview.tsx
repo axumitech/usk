@@ -20,6 +20,7 @@ import {
     Layers3,
     MapPin,
     Megaphone,
+    PenLine,
     Plus,
     Upload,
     UsersRound,
@@ -189,7 +190,7 @@ const statTiles = [
     ['courses', 'Cours assignés', BookOpen, 'mint'],
     ['students', 'Étudiants inscrits', UsersRound, 'olive'],
     ['assessments', 'Évaluations actives', ClipboardCheck, 'plum'],
-    ['resources', 'Supports publiés', Upload, 'gold'],
+    ['corrections', 'Copies à corriger', PenLine, 'gold'],
 ] as const;
 
 function TeacherStats({ data }: { data: TeacherOverview }) {

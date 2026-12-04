@@ -260,7 +260,7 @@ class AcademicAdministrationController extends Controller
         $canSeeResults = $r->user()->canAny(['publish academic content', 'manage academic results', 'publish official results']);
         $official = $canSeeResults ? app(\App\Modules\Results\Application\ResultInputs::class)->latest($academic) : null;
         $progressionMode = $official ? $official->run->context['decisions'][$official->decision]['progression'] : null;
-        $canDecide = $r->user()->can('publish academic content') && $progressions->eligible($academic) && $progressionMode !== 'none'
+        $canDecide = $r->user()->canAny(['publish academic content', 'approve academic progression']) && $progressions->eligible($academic) && $progressionMode !== 'none'
             && ($academic->curriculum_version_id === null || $official !== null)
             && ! \App\Modules\Progression\Application\AcademicLifecycle::interrupted($academic)
             && (! $decision || ($decision->target_enrollment_id === null && $official && $decision->academic_official_result_id !== $official->id));
@@ -356,7 +356,7 @@ class AcademicAdministrationController extends Controller
 
     public function decideProgression(Request $r, AcademicEnrollment $academic, AcademicProgressionService $progressions)
     {
-        $this->authorizeStaff($r, 'publish academic content');
+        abort_unless($r->user()->canAny(['publish academic content', 'approve academic progression']), 403);
         $data = $r->validate(['level_id' => 'required|integer', 'academic_year_id' => 'required|integer', 'academic_official_result_id' => 'nullable|integer|min:1', 'due_on' => 'nullable|date_format:Y-m-d', 'target_curriculum_version_id' => 'nullable|integer|min:1', 'reason' => 'required|string|min:5|max:1000']);
         $progressions->decide($academic, $r->user(), $data);
 

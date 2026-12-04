@@ -84,7 +84,7 @@ final class TeacherDashboardTest extends TestCase
         $base = '/app/dashboard/teacher';
         $this->actingAs($actor)->get($base.'?semester=1')->assertInertia(fn (Assert $page) => $page
             ->component('dashboard/teaching/Teacher')->where('view', 'home')->where('overview.year', $entry->academic_year_id)->where('overview.semester', 1)
-            ->where('overview.stats.courses', 2)->where('overview.stats.students', 1)->where('overview.stats.assessments', 1)->where('overview.stats.resources', 1)
+            ->where('overview.stats.courses', 2)->where('overview.stats.students', 1)->where('overview.stats.assessments', 1)->where('overview.stats.resources', 1)->where('overview.stats.corrections', 0)
             ->has('overview.week.days', 7)->where('overview.week.selected_day', '2026-11-10')->where('overview.week.previous', '2026-11-02')
             ->has('overview.week.days.1.sessions', 1)->where('overview.week.days.1.sessions.0.course', 'Méthodes')
             ->has('overview.submissions', 1)->where('overview.submissions.0.name', $student->full_name)->missing('overview.submissions.0.body')

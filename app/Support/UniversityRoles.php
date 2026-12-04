@@ -26,11 +26,11 @@ final class UniversityRoles
 
     /** Named delegations may only enter these back-office route families. Older admin accounts keep their individual policies. */
     public const ADMIN_AREAS = [
-        'academic-secretary' => ['enrollments', 'student-academic', 'official-documents', 'progression', 'academic-years', 'academic-structure', 'levels', 'notifications'],
-        'dean' => ['enrollments', 'student-academic', 'official-documents', 'progression', 'results', 'academic-structure', 'levels', 'notifications'],
-        'vice-dean' => ['teaching', 'learning', 'assessments', 'schedule', 'results', 'progression', 'academic-structure', 'course-catalog', 'levels', 'professors'],
+        'academic-secretary' => ['enrollments', 'student-academic', 'official-documents', 'progression', 'academic-years', 'academic-structure', 'faculties', 'levels', 'notifications'],
+        'dean' => ['enrollments', 'student-academic', 'official-documents', 'progression', 'results', 'academic-structure', 'faculties', 'levels', 'notifications'],
+        'vice-dean' => ['teaching', 'learning', 'assessments', 'schedule', 'results', 'progression', 'academic-structure', 'faculties', 'course-catalog', 'levels', 'professors', 'notifications'],
         'registrar' => ['student-academic', 'official-documents', 'card-requests', 'card-issuance', 'notifications'],
         'admissions-officer' => ['enrollments', 'notifications'],
-        'finance-officer' => ['finance'],
+        'finance-officer' => ['finance', 'notifications'],
     ];
 }

@@ -1,4 +1,4 @@
-import { dateLabel } from '@/lib/scheduleDates';
+import { calendarDateLabel } from '@/lib/scheduleDates';
 import { Link } from '@inertiajs/react';
 import { ArrowUpRight, BookOpen, ChevronDown, ClipboardCheck, GraduationCap, UserRound, Users } from 'lucide-react';
 type Course = {
@@ -149,7 +149,7 @@ export default function DesktopCourseInfo({
                                     <span className="desktop-course-semester">{semesterLabel}</span>
                                     <small>
                                         {period?.start_date && period.end_date
-                                            ? `${dateLabel(period.start_date)} — ${dateLabel(period.end_date)}`
+                                            ? `${calendarDateLabel(period.start_date)} — ${calendarDateLabel(period.end_date)}`
                                             : academic.year}
                                     </small>
                                 </dd>

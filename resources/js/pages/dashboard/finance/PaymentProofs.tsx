@@ -1,8 +1,12 @@
 import Pagination from '@/components/admin/Pagination';
+import { Button } from '@/components/design/Button';
+import EmptyState from '@/components/design/EmptyState';
+import PageHeader from '@/components/design/PageHeader';
+import StatusBadge from '@/components/design/StatusBadge';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import { money } from '@/components/student/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, ArrowRight, FileCheck2, Search } from 'lucide-react';
+import { ArrowRight, FileCheck2, Search } from 'lucide-react';
 import '../../../../css/dashboard/finance.css';
 import '../../../../css/dashboard/student-academic.css';
 import '../../../../css/student-portal.css';
@@ -36,47 +40,43 @@ export default function PaymentProofs({ rows, filters }: Props) {
         <Dashboard hideAppsNavigation>
             <Head title="Justificatifs de paiement" />
             <div className="student-portal finance-workspace academic-administration">
-                <header className="finance-hero">
-                    <FileCheck2 className="finance-hero-watermark" strokeWidth={0.65} aria-hidden="true" />
-                    <div className="finance-hero-copy">
-                        <h1>Justificatifs de paiement</h1>
-                        <p>Vérifiez les versements déclarés par les étudiants depuis leur compte.</p>
-                        <div className="finance-hero-context">
-                            <span>{rows.total} à traiter</span>
-                        </div>
-                    </div>
-                    <Link className="finance-export" href={route('dashboard.admin.finance.index')}>
-                        <ArrowLeft size={16} aria-hidden="true" /> Finances
-                    </Link>
-                </header>
+                <PageHeader
+                    back={{ href: route('dashboard.admin.finance.index'), label: 'Finances' }}
+                    title="Justificatifs de paiement"
+                    description="Vérifiez les versements déclarés par les étudiants depuis leur compte."
+                    actions={<StatusBadge tone={rows.total ? 'warning' : 'success'} label={`${rows.total} à traiter`} />}
+                />
                 <form
                     key={filters.q}
-                    className="portal-form finance-filters"
+                    className="ds-card ds-toolbar"
                     onSubmit={(event) => {
                         event.preventDefault();
                         const q = String(new FormData(event.currentTarget).get('q') ?? '').trim();
                         router.get(index, q ? { q } : {});
                     }}
                 >
-                    <label className="finance-search-field">
-                        Nom ou matricule
-                        <input type="search" name="q" maxLength={150} defaultValue={filters.q} />
+                    <label className="ds-field">
+                        <span className="ds-label">Nom ou matricule</span>
+                        <input className="ds-input" type="search" name="q" maxLength={150} defaultValue={filters.q} />
                     </label>
-                    <button type="submit" className="portal-primary">
-                        <Search size={16} aria-hidden="true" /> Rechercher
-                    </button>
+                    <Button type="submit">
+                        <Search aria-hidden="true" /> Rechercher
+                    </Button>
                 </form>
-                <section className="portal-panel finance-operational-panel" aria-label="Justificatifs en attente">
+                <section aria-label="Justificatifs en attente">
                     {rows.data.length ? (
                         <>
-                            <div className="academic-table-scroll">
-                                <table className="academic-table">
+                            <div className="ds-table-wrap proof-table">
+                                <table className="ds-table">
                                     <thead>
                                         <tr>
                                             <th scope="col">Étudiant</th>
                                             <th scope="col">Versement déclaré</th>
                                             <th scope="col">Reçu le</th>
                                             <th scope="col">Étape</th>
+                                            <th scope="col">
+                                                <span className="ds-visually-hidden">Action</span>
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -96,9 +96,18 @@ export default function PaymentProofs({ rows, filters }: Props) {
                                                     <time dateTime={row.submitted_at}>{date.format(new Date(row.submitted_at))}</time>
                                                 </td>
                                                 <td>
-                                                    <small>{row.second_check ? 'Second contrôle' : 'Justificatif à vérifier'}</small>
-                                                    <Link className="finance-account-link" href={row.account_url}>
-                                                        Ouvrir le compte <ArrowRight size={15} aria-hidden="true" />
+                                                    <StatusBadge
+                                                        status={row.second_check ? 'under_review' : 'to_process'}
+                                                        label={row.second_check ? 'Second contrôle' : 'À vérifier'}
+                                                    />
+                                                </td>
+                                                <td>
+                                                    <Link
+                                                        className="ds-btn ds-btn--secondary ds-btn--sm"
+                                                        href={row.account_url}
+                                                        aria-label={`Examiner le justificatif ${row.reference} de ${row.student}`}
+                                                    >
+                                                        Examiner <ArrowRight aria-hidden="true" />
                                                     </Link>
                                                 </td>
                                             </tr>
@@ -109,7 +118,14 @@ export default function PaymentProofs({ rows, filters }: Props) {
                             <Pagination value={rows} />
                         </>
                     ) : (
-                        <p>{filters.q ? 'Aucun justificatif en attente pour cette recherche.' : 'Aucun justificatif en attente de traitement.'}</p>
+                        <EmptyState
+                            icon={FileCheck2}
+                            title={filters.q ? 'Aucun justificatif en attente pour cette recherche.' : 'Aucun justificatif en attente de traitement.'}
+                        >
+                            {filters.q
+                                ? 'Vérifiez le nom ou le matricule saisi.'
+                                : 'Les nouveaux versements déclarés par les étudiants apparaîtront ici.'}
+                        </EmptyState>
                     )}
                 </section>
             </div>

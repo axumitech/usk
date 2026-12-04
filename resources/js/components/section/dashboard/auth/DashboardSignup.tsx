@@ -219,6 +219,7 @@ const DashboardSignup = ({ nationalities }: { nationalities: Record<string, stri
                     </div>
 
                     {/* Champs de mot de passe en grille */}
+                    <p className="text-xs text-gray-600">Mot de passe : au moins 8 caractères, avec des lettres et des chiffres.</p>
                     <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
                         <div className="relative">
                             <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">

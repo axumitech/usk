@@ -23,6 +23,8 @@ class SaveProfessorRequest extends FormRequest
             'speciality' => 'nullable|string|max:255',
             'biography' => 'nullable|string|max:5000',
             'is_active' => 'required|boolean',
+            'faculty_ids' => 'sometimes|array',
+            'faculty_ids.*' => 'integer|distinct|exists:faculties,id',
             'send_invitation' => 'sometimes|boolean',
         ];
     }

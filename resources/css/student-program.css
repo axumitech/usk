@@ -106,7 +106,7 @@
 
 .student-program-filters button {
     min-height: 2.65rem;
-    padding: 0.35rem clamp(0.45rem, 2.1vw, 0.85rem);
+    padding: 0.35rem clamp(0.75rem, 2.1vw, 0.85rem);
     border: 1px solid var(--program-line);
     border-radius: 0.65rem;
     background: var(--program-surface);
@@ -163,7 +163,7 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-items: center;
-    gap: clamp(0.4rem, 2vw, 0.75rem);
+    gap: clamp(0.75rem, 2vw, 0.75rem);
     min-width: 0;
     padding: 0.58rem;
     border: 1px solid var(--program-line);
@@ -197,7 +197,7 @@
 }
 
 .student-program-date-tile span {
-    font-size: 0.69rem;
+    font-size: 0.75rem;
     font-weight: 690;
 }
 .student-program-row:is([data-category='exam'], [data-category='resit']),
@@ -228,7 +228,7 @@
 }
 
 .student-program-row-icon span {
-    font-size: 0.66rem;
+    font-size: 0.75rem;
     font-weight: 730;
 }
 
@@ -306,7 +306,7 @@
     border-radius: 999px;
     background: var(--program-positive);
     color: var(--program-accent);
-    font-size: 0.69rem;
+    font-size: 0.75rem;
     font-weight: 750;
     text-align: center;
 }

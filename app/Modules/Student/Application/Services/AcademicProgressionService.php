@@ -51,7 +51,7 @@ final class AcademicProgressionService
 
     public function decide(AcademicEnrollment $source, User $actor, array $data): void
     {
-        abort_unless($actor->hasRole('admin') && $actor->can('publish academic content'), 403);
+        abort_unless($actor->hasRole('admin') && $actor->canAny(['publish academic content', 'approve academic progression']), 403);
         Gate::forUser($actor)->authorize('view', $source);
         DB::transaction(function () use ($source, $actor, $data) {
             AcademicYear::orderBy('id')->lockForUpdate()->firstOrFail();

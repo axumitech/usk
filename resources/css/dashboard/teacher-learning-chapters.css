@@ -28,7 +28,7 @@
     padding: 0.12rem 0.33rem;
     border-radius: 0.33rem;
     background: var(--lib-soft);
-    font-size: 0.69rem;
+    font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
     line-height: 1.15;
 }
@@ -114,7 +114,7 @@
 }
 
 .learning-chapter-copy small {
-    font-size: 0.73rem;
+    font-size: 0.8125rem;
     font-variant-numeric: tabular-nums;
 }
 

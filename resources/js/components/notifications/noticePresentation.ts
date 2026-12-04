@@ -3,6 +3,7 @@ import {
     CalendarClock,
     CalendarX2,
     CheckCircle2,
+    ClipboardCheck,
     FilePenLine,
     FileUp,
     GraduationCap,
@@ -31,7 +32,9 @@ export type Notice = {
         | 'assessment'
         | 'results'
         | 'official_document'
-        | 'student_request';
+        | 'student_request'
+        | 'application'
+        | 'staff';
     verdict?: string | null;
     title?: string | null;
     comment?: string | null;
@@ -85,9 +88,14 @@ const scheduleTitles: Record<string, string> = {
     absence_in_review: 'Justification en examen',
 };
 
+const applicationTitles: Record<string, string> = {
+    rejected: 'Une décision a été prise sur votre candidature',
+};
+
 const financeTitles: Record<string, string> = {
     confirmed: 'Votre versement a été confirmé',
     cancelled: 'Une écriture de paiement a été annulée',
+    proof_rejected: 'Votre justificatif de paiement a été refusé',
     refund_executed: 'Un remboursement a été enregistré comme exécuté',
 };
 
@@ -105,6 +113,15 @@ export function presentNotice(notice: Notice, audience: 'student' | 'admin' = 's
                 icon: Megaphone,
                 title: notice.title || 'Nouvelle annonce de votre enseignant',
                 action: 'Lire l’annonce',
+            };
+        case 'staff':
+            return { ...base, icon: ClipboardCheck, title: notice.title || 'Une intervention est attendue', action: 'Traiter' };
+        case 'application':
+            return {
+                ...base,
+                icon: status === 'rejected' ? XCircle : FileUp,
+                title: applicationTitles[status] ?? 'Votre candidature a été mise à jour',
+                action: 'Consulter mon dossier',
             };
         case 'student_request': {
             const appointment = appointmentNotices[status];

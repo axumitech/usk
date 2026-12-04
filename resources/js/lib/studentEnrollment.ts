@@ -47,6 +47,7 @@ export type StudentEnrollment = {
     documents_count?: number;
     accepted_documents_count?: number;
     correction_documents_count?: number;
+    missing_documents?: string[];
     documents?: StudentDocument[];
     status_history?: {
         id: number;
@@ -109,14 +110,14 @@ export function nextStep(entry: StudentEnrollment) {
     if (entry.status === 'draft') return 'Complétez votre brouillon, puis transmettez-le au service des inscriptions.';
     if (entry.status === 'validated') {
         if (entry.academic_enrollment_status === 'confirmed') return 'Votre inscription académique est confirmée. Consultez votre espace étudiant.';
-        if (entry.academic_enrollment_status === 'pending_confirmation') return 'Vous êtes admis. Consultez votre première tranche, le seuil d’activation et les versements validés dans votre espace étudiant.';
+        if (entry.academic_enrollment_status === 'pending_confirmation')
+            return 'Vous êtes admis. Consultez votre première tranche, le seuil d’activation et les versements validés dans votre espace étudiant.';
         return 'Vous êtes admis. Consultez votre espace étudiant ou contactez le service pour connaître l’état de votre inscription.';
     }
     if (entry.status === 'rejected')
         return 'Consultez le motif de la décision dans votre dossier. Le service des inscriptions peut vous apporter des précisions.';
     if (entry.status === 'cancelled') return 'Cette candidature a été retirée. Son historique reste consultable.';
-    if (correctionsRequired(entry))
-        return 'Des corrections sont attendues. Ouvrez vos justificatifs pour transmettre les pièces demandées.';
+    if (correctionsRequired(entry)) return 'Des corrections sont attendues. Ouvrez vos justificatifs pour transmettre les pièces demandées.';
     if (entry.status === 'pending' && entry.documents?.some((doc) => doc.version > 1 && doc.review_status === 'pending'))
         return 'Vos nouvelles pièces ont été transmises. Le service doit encore les examiner.';
     if (entry.analysis_completed_at)
@@ -124,4 +125,28 @@ export function nextStep(entry: StudentEnrollment) {
     return entry.analysis_started_at
         ? 'Le service examine vos informations et vos justificatifs. Vous serez informé de la décision par email.'
         : 'Votre dossier a été transmis. Le service des inscriptions vous informera du début de son examen.';
+}
+
+export type ApplicationStage = { key: string; label: string; state: 'done' | 'current' | 'todo' | 'attention' };
+
+/**
+ * Progression d'une candidature à partir des seuls statuts existants du workflow.
+ * Aucune étape n'est ajoutée : préparation, transmission, analyse, décision.
+ */
+export function applicationStages(entry: StudentEnrollment): ApplicationStage[] {
+    const order = ['prepare', 'submit', 'review', 'decision'];
+    const position = entry.status === 'draft' ? 0 : entry.status === 'submitted' ? 2 : entry.status === 'pending' ? 2 : 4;
+    const corrections = correctionsRequired(entry);
+    const labels: Record<string, string> = {
+        prepare: 'Préparation',
+        submit: 'Transmission',
+        review: corrections ? 'Corrections demandées' : 'Analyse du dossier',
+        decision:
+            entry.status === 'validated' ? 'Admis' : entry.status === 'rejected' ? 'Refusé' : entry.status === 'cancelled' ? 'Retirée' : 'Décision',
+    };
+    return order.map((key, index) => ({
+        key,
+        label: labels[key],
+        state: index < position ? 'done' : index === position ? (key === 'review' && corrections ? 'attention' : 'current') : 'todo',
+    }));
 }

@@ -53,7 +53,7 @@ export default function FiltersSection({
                 <input
                     value={q}
                     onChange={(e) => onSearch(e.target.value)}
-                    placeholder="Rechercher par titre, extrait…"
+                    aria-label="Rechercher un article" placeholder="Rechercher par titre, extrait…"
                     className="h-12 w-full rounded-xl border border-slate-200 bg-white/70 px-4 text-slate-700 shadow-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
                 />
                 <select

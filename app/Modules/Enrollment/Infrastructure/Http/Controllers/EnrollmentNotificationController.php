@@ -17,6 +17,7 @@ use App\Notifications\OfficialDocumentNotice;
 use App\Notifications\OfficialResultNotice;
 use App\Notifications\StudentAdmissionActivated;
 use App\Notifications\StudentAppointmentNotice;
+use App\Notifications\StaffActionNotice;
 use App\Notifications\StudentRequestAnswered;
 use App\Notifications\TeacherAnnouncementNotice;
 use Illuminate\Http\Request;
@@ -31,12 +32,25 @@ class EnrollmentNotificationController extends Controller
             $notice->markAsRead();
             return to_route('dashboard.admin.schedule.absences', [], 303);
         }
+        if ($notice->type === StaffActionNotice::class) {
+            return $this->openStaffAction($notice);
+        }
         $entry = Enrollment::findOrFail($notice->data['enrollment_id']);
         Gate::authorize('review', $entry);
         $document = $entry->documents()->where('uuid', $notice->data['document_uuid'])->firstOrFail();
         $notice->markAsRead();
 
         return redirect('/app/dashboard/admin/enrollments/'.$entry->id.'?'.http_build_query(['document' => $document->uuid]).'#review-document-'.$document->uuid, 303);
+    }
+
+    private function openStaffAction(\Illuminate\Notifications\DatabaseNotification $notice)
+    {
+        $notice->markAsRead();
+        $url = (string) $notice->data['url'];
+        // The destination keeps its own authorization; only an internal dashboard path is followed.
+        abort_unless(str_starts_with($url, '/app/dashboard/'), 404);
+
+        return redirect($url, 303);
     }
 
     public function readAll(Request $request, StudentNotifications $notifications)
@@ -49,6 +63,9 @@ class EnrollmentNotificationController extends Controller
     public function openStudent(Request $request, string $notification, StudentNotifications $notifications)
     {
         $notice = $notifications->find($request->user(), $notification);
+        if ($notice->type === StaffActionNotice::class) {
+            return $this->openStaffAction($notice);
+        }
         if ($notice->type === \App\Notifications\PromotionMessage::class) {
             abort_unless($request->user()->hasRole('student'), 403);
             $notice->markAsRead();
@@ -142,6 +159,11 @@ class EnrollmentNotificationController extends Controller
                 : to_route('dashboard.student.enrollments', [], 303);
         }
         $entry = $request->user()->enrollments()->findOrFail($notice->data['enrollment_id']);
+        if ($notice->type === \App\Notifications\AdmissionStatusNotice::class) {
+            $notice->markAsRead();
+
+            return redirect('/app/dashboard/enrollments/'.$entry->uuid, 303);
+        }
         if ($notice->type === \App\Notifications\StudentAdmissionActivated::class) {
             $academic = $request->user()->studentProfile?->enrollments()->where('application_id', $entry->id)->firstOrFail();
             abort_unless($academic, 404);

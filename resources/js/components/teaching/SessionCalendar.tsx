@@ -140,7 +140,12 @@ export default function SessionCalendar({
                             </Event>
                         ))}
                         {day === today && nowMinute >= startHour * 60 && nowMinute < endHour * 60 && (
-                            <div className="calendar-now" style={{ top: (nowMinute / 60 - startHour) * hourHeight }} aria-label="Heure actuelle" />
+                            <div
+                                className="calendar-now"
+                                style={{ top: (nowMinute / 60 - startHour) * hourHeight }}
+                                role="img"
+                                aria-label="Heure actuelle"
+                            />
                         )}
                     </div>
                 ))}

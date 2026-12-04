@@ -44,7 +44,7 @@ final class CreateLevelDetail
             $coursesNumber,
             $illustrationImage,
             $courseObjective,
-            $fees,
+            $fees ?? 0,
             $options,
             priceForeign: $priceForeign,
             installments: $installments

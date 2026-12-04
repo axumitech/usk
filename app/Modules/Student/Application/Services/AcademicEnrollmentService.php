@@ -118,9 +118,37 @@ final class AcademicEnrollmentService
             if ($next === 'pending_confirmation' && $before['enrollment_status'] !== 'pending_confirmation') {
                 $this->finance->confirmPendingEnrollment($entry, $actor->id);
             }
+            if ($next === 'confirmed') {
+                app(PedagogicalAutomation::class)->forEnrollment($entry, $actor, 'Décision administrative sur l’inscription : mise à jour des enseignements.');
+                $entry->refresh();
+            }
 
             return $entry;
         }, 3);
+    }
+
+    /**
+     * Historised change of group or department outside an administrative transition
+     * (student orientation, automatic group). The caller holds the locks and the authorisation.
+     */
+    public function recordContext(AcademicEnrollment $entry, User $actor, array $changes, string $reason, bool $notify = true): void
+    {
+        $keys = ['enrollment_status', 'class_id', 'academic_promotion_id', 'academic_department_id'];
+        $before = $entry->only($keys) + ['student_status' => $entry->profile->student_status];
+        $entry->update(array_intersect_key($changes, array_flip(['class_id', 'academic_promotion_id', 'academic_department_id'])));
+        app(\App\Modules\Teaching\Application\Services\CourseRegistrationService::class)->closeOutsideAudience($entry, $actor);
+        $after = $entry->only([...$keys, 'level_id', 'curriculum_version_id']) + ['student_status' => $entry->profile->student_status];
+        $change = EnrollmentChange::create([
+            'academic_enrollment_id' => $entry->id, 'actor_id' => $actor->id, 'operation_key' => (string) \Illuminate\Support\Str::uuid(),
+            'request_hash' => hash('sha256', json_encode($changes, JSON_THROW_ON_ERROR)), 'action' => 'transition', 'before' => $before, 'after' => $after,
+            'reason' => $reason, 'effective_at' => now(), 'created_at' => now(),
+        ]);
+        Audit::record($actor->id, 'academic_enrollment_transition', $entry, $reason, ['change_id' => $change->id, 'before' => $before, 'after' => $after]);
+        if ($notify) {
+            $entry->profile->user->notify(new AcademicEnrollmentChanged([
+                'academic_enrollment_id' => $entry->id, 'action' => 'transition', 'status' => $entry->enrollment_status, 'change_id' => $change->id,
+            ]));
+        }
     }
 
     /** Called by the lifecycle workflow after validation of the certified completion. */

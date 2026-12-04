@@ -275,6 +275,35 @@ final class AssessmentWorkflowTest extends TestCase
         $this->get(route($adminRoute.'submissions.version', ['submission' => $copy->id + 1, 'version' => 1]))->assertNotFound();
     }
 
+    public function test_participation_summary_separates_the_audience_from_handed_in_copies(): void
+    {
+        [$student, $entry, $teacher, , $offer] = $this->context();
+        $this->peer($entry);
+        $this->actingAs($teacher);
+        $work = $this->draft($offer);
+        $page = self::TEACHER.'?resource='.$work->id;
+        $this->get($page)->assertInertia(fn (Assert $page) => $page->where('participation_summary.concerned', null)->where('records.total', 0));
+
+        $this->life($work, 'publish')->assertStatus(303);
+        // Open: nobody handed in yet, but both students of the course are concerned. No participation is invented.
+        $this->get($page)->assertInertia(fn (Assert $page) => $page->where('records.total', 0)
+            ->where('participation_summary.concerned', 2)->where('participation_summary.handed_in', 0)
+            ->where('participation_summary.frozen', false)->where('participation_summary.missing', 0));
+
+        $this->actingAs($student);
+        $this->submit($work, 0)->assertSessionHasNoErrors();
+        $this->actingAs($teacher)->get($page)->assertInertia(fn (Assert $page) => $page->where('records.total', 1)
+            ->where('participation_summary.concerned', 2)->where('participation_summary.handed_in', 1)
+            ->where('participation_summary.to_correct', 1)->where('participation_summary.corrected', 0));
+
+        // Closing freezes the list: the student without a copy appears as not handed in, never as a participant.
+        $this->travel(2)->hours();
+        $this->life($work, 'close')->assertStatus(303)->assertSessionHasNoErrors();
+        $this->get($page)->assertInertia(fn (Assert $page) => $page->where('records.total', 2)
+            ->where('participation_summary.frozen', true)->where('participation_summary.handed_in', 1)
+            ->where('participation_summary.missing', 1));
+    }
+
     public function test_assignment_detail_preserves_filter_and_real_submission_status(): void
     {
         [$student, $entry, $teacher, , $offer] = $this->context();
@@ -744,5 +773,55 @@ final class AssessmentWorkflowTest extends TestCase
         $offer->update(['level_id' => $foreignLevel]);
         $this->get($download)->assertForbidden();
         $this->get($version)->assertForbidden();
+    }
+
+    public function test_a_postponed_exam_follows_its_new_slot_to_the_closing(): void
+    {
+        [$student, , $teacher, $admin, $offer] = $this->context();
+        $this->actingAs($teacher);
+        $session = $offer->sessions()->create(['starts_at' => now()->addHour(), 'ends_at' => now()->addHours(2), 'room' => 'A-01', 'is_published' => true, 'validated_at' => now()]);
+        $work = $this->draft($offer, ['category' => 'exam', 'modality' => 'in_person', 'academic_session_id' => $session->id]);
+        $this->life($work, 'publish')->assertStatus(303);
+        $revision = $work->assessment()->sole()->revision;
+        \App\Models\Student\AcademicSemester::create(['academic_year_id' => $offer->academic_year_id, 'number' => 1, 'start_date' => '2026-11-01', 'end_date' => '2027-03-31']);
+        $lifecycle = app(\App\Modules\Teaching\Application\Services\SessionLifecycle::class);
+
+        try {
+            $lifecycle->apply($session, $admin, ['action' => 'cancel', 'reason' => self::REASON]);
+            $this->fail('Une séance d’examen publié ne s’annule pas sans l’évaluation.');
+        } catch (ValidationException $error) {
+            $this->assertStringContainsString('reportez la séance', $error->errors()['action'][0]);
+        }
+        $this->assertNull($session->fresh()->cancelled_at);
+
+        $lifecycle->apply($session, $admin, ['action' => 'reschedule', 'reason' => self::REASON, 'starts_at' => '2026-11-12T09:00', 'ends_at' => '2026-11-12T11:00', 'room' => 'B-02']);
+        $replacement = $session->successor()->sole();
+        $work->refresh();
+        $this->assertSame($replacement->id, $work->academic_session_id);
+        $this->assertTrue($work->opens_at->equalTo($replacement->starts_at) && $work->closes_at->equalTo($replacement->ends_at));
+        $this->assertSame($revision + 1, $work->assessment()->sole()->revision);
+        $this->assertDatabaseHas('academic_audits', ['action' => 'assessment_session_moved', 'actor_id' => $admin->id]);
+        $this->actingAs($student)->get('/app/dashboard/student/evaluations')->assertInertia(fn (Assert $page) => $page->where('resources.0.assessment.session.room', 'B-02'));
+        $this->travelTo($replacement->ends_at->addMinute());
+        $this->actingAs($teacher);
+        $this->life($work, 'close')->assertSessionHasNoErrors()->assertStatus(303);
+        $this->assertSame('closed', $work->assessment()->sole()->state);
+    }
+
+    public function test_an_exam_left_on_a_cancelled_slot_joins_its_successor_when_handled(): void
+    {
+        [, , $teacher, , $offer] = $this->context();
+        $this->actingAs($teacher);
+        $slot = ['starts_at' => now()->addHour(), 'ends_at' => now()->addHours(2), 'room' => 'A-01', 'is_published' => true];
+        $session = $offer->sessions()->create($slot);
+        $work = $this->draft($offer, ['category' => 'exam', 'modality' => 'in_person', 'academic_session_id' => $session->id]);
+        $this->life($work, 'publish')->assertStatus(303);
+        // State produced before the rule existed.
+        $session->update(['cancelled_at' => now()]);
+        $next = $offer->sessions()->create(['starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHour(), 'room' => 'B', 'is_published' => true, 'replaces_session_id' => $session->id]);
+        $this->travelTo($next->ends_at->addMinute());
+        $this->life($work, 'close')->assertSessionHasNoErrors()->assertStatus(303);
+        $this->assertSame($next->id, $work->fresh()->academic_session_id);
+        $this->assertSame('closed', $work->assessment()->sole()->state);
     }
 }

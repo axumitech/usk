@@ -1,6 +1,7 @@
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import { Head, Link } from '@inertiajs/react';
 import {
+    AlertTriangle,
     ArrowRight,
     ArrowUpRight,
     BarChart3,
@@ -18,7 +19,10 @@ import '../../../../css/dashboard/overview.css';
 type Destination = { key: string; label: string; detail: string; href: string };
 type Count = Destination & { value: number };
 type Event = { label: string; detail: string; date: string; href?: string | null };
+type Focus = 'administration' | 'faculty' | 'registry' | 'admissions' | 'finance' | 'general';
 type Overview = {
+    focus?: Focus;
+    alerts?: { label: string; detail: string; href: string }[];
     year: { id: number; title: string } | null;
     scope: { label: string };
     metrics: Count[];
@@ -41,6 +45,38 @@ const icons = {
     sessions: CalendarDays,
     years: CalendarDays,
     structure: Layers3,
+};
+const focusCopy: Record<Focus, { context: string; title: string; intro: string }> = {
+    administration: {
+        context: 'Administration institutionnelle',
+        title: 'Administration',
+        intro: 'Comptes et fonctions, configuration, structure académique et années : commencez par les éléments à traiter.',
+    },
+    faculty: {
+        context: 'Décanat',
+        title: 'Situation de la faculté',
+        intro: 'Étudiants, enseignements, évaluations et délibérations de votre périmètre, avec les décisions qui vous attendent.',
+    },
+    registry: {
+        context: 'Scolarité',
+        title: 'Dossiers et inscriptions',
+        intro: 'Inscriptions à confirmer, étudiants sans cours ou sans groupe, orientations et documents à délivrer.',
+    },
+    admissions: {
+        context: 'Admissions',
+        title: 'Dossiers de candidature',
+        intro: 'Nouveaux dossiers, analyses en cours, pièces manquantes, corrections attendues et décisions à prendre.',
+    },
+    finance: {
+        context: 'Finances',
+        title: 'Situation financière',
+        intro: 'Paiements à suivre et montants par devise de votre périmètre.',
+    },
+    general: {
+        context: 'Administration universitaire',
+        title: 'Vue d’ensemble',
+        intro: 'Suivez les candidatures, les inscriptions et les opérations de votre périmètre.',
+    },
 };
 const iconFor = (key: string) => icons[key as keyof typeof icons] ?? BarChart3;
 const number = new Intl.NumberFormat('fr-FR');
@@ -117,7 +153,12 @@ export default function Index({ dashboard }: { dashboard?: Overview }) {
         );
     }
 
-    const { year, scope, metrics, actions, admissions, finance, activity, schedule, shortcuts } = dashboard;
+    const { year, scope, metrics, admissions, finance, activity, schedule, shortcuts } = dashboard;
+    const copy = focusCopy[dashboard.focus ?? 'general'];
+    const alerts = dashboard.alerts ?? [];
+    // La prochaine action utile d'abord : les files non vides passent devant, dans l'ordre fourni par le serveur.
+    const actions = [...dashboard.actions].sort((a, b) => Number(b.count > 0) - Number(a.count > 0));
+    const pending = actions.filter((item) => item.count > 0).length;
     const admissionsTotal = admissions?.reduce((total, item) => total + item.value, 0) ?? 0;
     const admissionsLink = shortcuts.find((item) => item.key === 'admissions');
     const financeLink = shortcuts.find((item) => item.key === 'finance');
@@ -126,13 +167,13 @@ export default function Index({ dashboard }: { dashboard?: Overview }) {
 
     return (
         <Dashboard>
-            <Head title="Vue d’ensemble administrative" />
+            <Head title={copy.title} />
             <div className="admin-overview" data-dashboard-arrival-grid>
                 <header className="admin-overview-hero" data-dashboard-arrival-item>
                     <div className="admin-overview-hero-copy">
-                        <p className="admin-overview-hero-context">Administration universitaire</p>
-                        <h1>Vue d’ensemble</h1>
-                        <p>Suivez les candidatures, les inscriptions et les opérations de votre périmètre.</p>
+                        <p className="admin-overview-hero-context">{copy.context}</p>
+                        <h1>{copy.title}</h1>
+                        <p>{copy.intro}</p>
                         <div className="admin-overview-context">
                             <span>
                                 <CalendarDays size={16} aria-hidden="true" /> {year ? year.title : 'Toutes les années académiques'}
@@ -144,10 +185,17 @@ export default function Index({ dashboard }: { dashboard?: Overview }) {
                     </div>
                 </header>
 
-                {metrics.length > 0 && (
-                    <section className="admin-overview-metrics" aria-label="Indicateurs clés" data-dashboard-arrival-grid="metrics">
-                        {metrics.map((item) => (
-                            <Metric key={item.key} item={item} />
+                {alerts.length > 0 && (
+                    <section className="admin-overview-alerts" aria-label="Alertes">
+                        {alerts.map((alert) => (
+                            <Link key={alert.label} href={alert.href} className="admin-overview-alert">
+                                <AlertTriangle size={18} aria-hidden="true" />
+                                <span>
+                                    <strong>{alert.label}</strong>
+                                    <small>{alert.detail}</small>
+                                </span>
+                                <ArrowRight size={16} aria-hidden="true" />
+                            </Link>
                         ))}
                     </section>
                 )}
@@ -192,7 +240,11 @@ export default function Index({ dashboard }: { dashboard?: Overview }) {
                                 <div className="admin-overview-panel-header">
                                     <div>
                                         <h2>À traiter</h2>
-                                        <p>Les files de travail accessibles à votre compte.</p>
+                                        <p>
+                                            {pending > 0
+                                                ? `${pending} file${pending > 1 ? 's' : ''} de travail en attente, la plus utile en premier.`
+                                                : 'Rien n’est en attente dans votre périmètre.'}
+                                        </p>
                                     </div>
                                 </div>
                                 <ul className="admin-overview-queue">
@@ -214,6 +266,14 @@ export default function Index({ dashboard }: { dashboard?: Overview }) {
                             </section>
                         )}
                     </div>
+                )}
+
+                {metrics.length > 0 && (
+                    <section className="admin-overview-metrics" aria-label="Indicateurs clés" data-dashboard-arrival-grid="metrics">
+                        {metrics.map((item) => (
+                            <Metric key={item.key} item={item} />
+                        ))}
+                    </section>
                 )}
 
                 {(showActivity || schedule !== null) && (

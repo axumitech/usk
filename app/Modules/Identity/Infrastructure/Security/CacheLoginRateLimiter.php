@@ -24,8 +24,8 @@ final class CacheLoginRateLimiter implements LoginRateLimiter
         $data = Cache::get($key, ['attempts' => 0, 'locked_until' => null]);
 
         if ($data['locked_until'] && Carbon::now()->lessThan($data['locked_until'])) {
-            $minutes = Carbon::now()->diffInMinutes($data['locked_until']);
-            throw new TooManyLoginAttemptsException("Trop de tentatives. Réessayez dans {$minutes} minutes.");
+            $minutes = max(1, (int) ceil(Carbon::now()->diffInSeconds($data['locked_until']) / 60));
+            throw new TooManyLoginAttemptsException('Trop de tentatives. Réessayez dans '.$minutes.($minutes > 1 ? ' minutes.' : ' minute.'));
         }
     }
 

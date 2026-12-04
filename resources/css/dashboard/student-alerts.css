@@ -82,7 +82,7 @@ body:has(.usk-dashboard[data-dashboard-theme='dark']) :is(.student-alert-bubble,
     border-radius: 99rem;
     padding-inline: 0.3rem;
     background: var(--student-alert-accent);
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
 }
 
 @media (prefers-reduced-motion: no-preference) {

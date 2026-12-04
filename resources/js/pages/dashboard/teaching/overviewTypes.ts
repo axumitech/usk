@@ -75,7 +75,7 @@ export type TeacherOverview = {
     semester: number | null;
     years: { id: number; title: string; start_date: string; end_date: string; is_current: boolean }[];
     semesters: { id: number; label: string }[];
-    stats: { courses: number; students: number | null; assessments: number | null; resources: number | null };
+    stats: { courses: number; students: number | null; assessments: number | null; resources: number | null; corrections: number | null };
     courses: TeacherCourse[];
     week: {
         start: string;

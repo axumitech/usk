@@ -18,13 +18,14 @@ final class DelegationWorkspaceController
     public function index(Request $request, RectorReport $report)
     {
         $actor = $request->user();
-        if ($actor->hasRole('rector') && $actor->can('view institutional indicators')) {
+        $promotion = $request->query('vue') === 'promotion' && $actor->hasRole('promotion-representative');
+        if (! $promotion && $actor->hasRole('rector') && $actor->can('view institutional indicators')) {
             $filters = $request->validate(['year' => ['nullable', 'integer', 'exists:academic_years,id']]);
 
             return Inertia::render('dashboard/delegation/Index', ['title' => 'Rectorat']
                 + $report->overview(isset($filters['year']) ? (int) $filters['year'] : null));
         }
-        if ($actor->hasRole('department-head') && $actor->can('view department programs')) {
+        if (! $promotion && $actor->hasRole('department-head') && $actor->can('view department programs')) {
             $assigned = DB::table('department_staff')->where('user_id', $actor->id)->select('department_id');
 
             return Inertia::render('dashboard/delegation/Index', ['title' => 'Direction de département',

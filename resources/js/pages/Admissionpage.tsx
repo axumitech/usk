@@ -5,15 +5,15 @@ import MediaDialog, { type AdmissionMedia } from '@/components/section/admission
 import Orientation from '@/components/section/admissions/Orientation';
 import PublicImage from '@/components/seo/PublicImage';
 import {
-    admissionFaculties,
     admissionFaq,
     admissionSteps,
     admissionsSource,
-    admissionsVerified,
-    admissionsYear,
-    formatUSD,
+    formatAmount,
     normalizeFacultyName,
+    publicFaculties,
+    tuitionPlan,
     type CandidateCategory,
+    type PublicAdmission,
 } from '@/lib/admissions';
 import { useInstitution } from '@/lib/useInstitution';
 import { Link, usePage } from '@inertiajs/react';
@@ -66,12 +66,13 @@ const flyers = [
         number: '02',
     },
 ];
-type FacultyResource = { id: number; name: string; levels?: { id: number; title: string }[] };
 export default function Admissionpage() {
     const usk = useInstitution();
     const page = usePage();
-    const serverFaculties = (page.props.faculties as { data?: FacultyResource[] } | undefined)?.data ?? [];
-    const [facultyId, setFacultyId] = useState('medicine');
+    const admission = page.props.admission as PublicAdmission | undefined;
+    const faculties = publicFaculties(admission);
+    const year = admission?.year ?? null;
+    const [facultyId, setFacultyId] = useState(faculties[0]?.id ?? '');
     const [category, setCategory] = useState<CandidateCategory>('national');
     const [activeSection, setActiveSection] = useState('conditions');
     const [media, setMedia] = useState<AdmissionMedia | null>(null);
@@ -79,8 +80,10 @@ export default function Admissionpage() {
     const [faqSearch, setFaqSearch] = useState('');
     const [openQuestion, setOpenQuestion] = useState<string | null>(admissionFaq[0].question);
     const root = useRef<HTMLDivElement>(null);
-    const selected = admissionFaculties.find((f) => f.id === facultyId)!;
-    const resource = serverFaculties.find((f) => normalizeFacultyName(f.name).includes(selected.match));
+    const selected = faculties.find((f) => f.id === facultyId) ?? faculties[0];
+    const [levelId, setLevelId] = useState<number | null>(null);
+    const level = selected?.levels.find(({ id }) => id === levelId) ?? selected?.levels[0];
+    const columns = Math.max(1, ...(selected?.levels ?? []).map((level) => tuitionPlan(level, category)?.tranches_cents.length ?? 0));
     const faq = admissionFaq.filter(
         (item) =>
             (faqCategory === 'Toutes' || item.category === faqCategory) &&
@@ -109,7 +112,7 @@ export default function Admissionpage() {
                                 <span>Admissions</span>
                             </div>
                             <span className="usk-eyebrow">
-                                <span className="adm-status-dot" /> Votre rentrée se prépare aujourd’hui · {admissionsYear}
+                                <span className="adm-status-dot" /> Votre rentrée se prépare aujourd’hui{year && ` · ${year}`}
                             </span>
                             <h1>
                                 Votre ambition.
@@ -137,7 +140,7 @@ export default function Admissionpage() {
                                 </span>
                                 <span>
                                     <Wallet size={16} />
-                                    Deux tranches de paiement
+                                    Un paiement par tranches
                                 </span>
                             </div>
                         </div>
@@ -193,7 +196,7 @@ export default function Admissionpage() {
                         <div>
                             <span>01</span>
                             <strong>Choisir sa voie</strong>
-                            <small>5 facultés à explorer</small>
+                            <small>{faculties.length > 1 ? `${faculties.length} facultés à explorer` : 'Nos facultés à explorer'}</small>
                         </div>
                         <ArrowRight size={19} />
                         <div>
@@ -224,14 +227,14 @@ export default function Admissionpage() {
                         </div>
                         <div className="adm-heading">
                             <h2>
-                                Cinq voies pour
+                                Des voies pour
                                 <br />
                                 <em>donner forme à l’avenir.</em>
                             </h2>
                             <p>Explorez les domaines qui vous attirent. Le choix d’une faculté met aussi à jour votre estimation des frais.</p>
                         </div>
                         <div className="adm-faculty-selector" role="group" aria-label="Explorer une faculté">
-                            {admissionFaculties.map((f) => (
+                            {faculties.map((f) => (
                                 <button
                                     type="button"
                                     key={f.id}
@@ -248,40 +251,42 @@ export default function Admissionpage() {
                                 </button>
                             ))}
                         </div>
-                        <div className="adm-faculty-focus" aria-live="polite">
-                            <div>
-                                <span className="usk-eyebrow">Votre faculté à la loupe</span>
-                                <h3>{selected.name}</h3>
-                                <p>{selected.description}</p>
-                                <div className="adm-faculty-tags">
-                                    {selected.opportunities.map((item) => (
-                                        <span key={item}>{item}</span>
-                                    ))}
-                                </div>
-                                <small>Domaines à explorer ; les débouchés dépendent du programme et des qualifications requises.</small>
-                            </div>
-                            <div className="adm-faculty-focus-side">
-                                <span>CE QUI VOUS ANIME</span>
-                                <p>{selected.interests}</p>
-                                {resource?.levels?.length ? (
-                                    <div className="adm-program-links">
-                                        {resource.levels.slice(0, 3).map((level) => (
-                                            <Link href={`/course/${level.id}`} key={level.id}>
-                                                {level.title}
-                                                <ArrowUpRight size={15} />
-                                            </Link>
+                        {selected && (
+                            <div className="adm-faculty-focus" aria-live="polite">
+                                <div>
+                                    <span className="usk-eyebrow">Votre faculté à la loupe</span>
+                                    <h3>{selected.name}</h3>
+                                    <p>{selected.description}</p>
+                                    <div className="adm-faculty-tags">
+                                        {selected.opportunities.map((item) => (
+                                            <span key={item}>{item}</span>
                                         ))}
                                     </div>
-                                ) : (
-                                    <Link href="/courses" className="usk-link">
-                                        Explorer les formations <ArrowUpRight size={16} />
-                                    </Link>
-                                )}
-                                <a href="#orientation">
-                                    J’hésite encore : être accompagné <ArrowRight size={14} />
-                                </a>
+                                    <small>Domaines à explorer ; les débouchés dépendent du programme et des qualifications requises.</small>
+                                </div>
+                                <div className="adm-faculty-focus-side">
+                                    <span>CE QUI VOUS ANIME</span>
+                                    <p>{selected.interests}</p>
+                                    {selected.levels.length ? (
+                                        <div className="adm-program-links">
+                                            {selected.levels.slice(0, 3).map((level) => (
+                                                <Link href={`/course/${level.id}`} key={level.id}>
+                                                    {level.title}
+                                                    <ArrowUpRight size={15} />
+                                                </Link>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <Link href="/courses" className="usk-link">
+                                            Explorer les formations <ArrowUpRight size={16} />
+                                        </Link>
+                                    )}
+                                    <a href="#orientation">
+                                        J’hésite encore : être accompagné <ArrowRight size={14} />
+                                    </a>
+                                </div>
                             </div>
-                        </div>
+                        )}
                     </div>
                 </section>
                 <section id="frais" className="adm-section adm-fees" data-admission-section>
@@ -297,7 +302,7 @@ export default function Admissionpage() {
                                 <em>Le projet, plus serein.</em>
                             </h2>
                             <div>
-                                <p>Barème académique {admissionsYear}, en dollars américains. Deux tranches pour organiser votre paiement.</p>
+                                <p>Barème académique{year && ` ${year}`} en vigueur, réparti en tranches pour organiser votre paiement.</p>
                                 <div className="adm-segmented" role="group" aria-label="Catégorie du barème">
                                     <button type="button" aria-pressed={category === 'national'} onClick={() => setCategory('national')}>
                                         Nationaux
@@ -308,16 +313,29 @@ export default function Admissionpage() {
                                 </div>
                             </div>
                         </div>
+                        <label className="adm-fee-faculty" htmlFor="fees-faculty">
+                            Faculté
+                            <select id="fees-faculty" value={selected?.id ?? ''} onChange={(e) => setFacultyId(e.target.value)}>
+                                {faculties.map((f) => (
+                                    <option key={f.id} value={f.id}>
+                                        {f.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
                         <div className="adm-fee-table-wrap">
                             <table className="adm-fee-table">
                                 <caption className="adm-sr-only">
-                                    Frais académiques {admissionsYear} — {category === 'national' ? 'Nationaux' : 'Étrangers'}
+                                    Frais académiques {year} — {selected?.name} — {category === 'national' ? 'Nationaux' : 'Étrangers'}
                                 </caption>
                                 <thead>
                                     <tr>
-                                        <th scope="col">Faculté</th>
-                                        <th scope="col">1re tranche</th>
-                                        <th scope="col">2e tranche</th>
+                                        <th scope="col">Niveau</th>
+                                        {Array.from({ length: columns }, (_, index) => (
+                                            <th scope="col" key={index}>
+                                                {index === 0 ? '1re tranche' : `${index + 1}e tranche`}
+                                            </th>
+                                        ))}
                                         <th scope="col">Total académique</th>
                                         <th scope="col">
                                             <span className="adm-sr-only">Simuler</span>
@@ -325,28 +343,47 @@ export default function Admissionpage() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {admissionFaculties.map((f) => (
-                                        <tr key={f.id} className={facultyId === f.id ? 'is-selected' : ''}>
-                                            <th scope="row">
-                                                <span>{f.number}</span>
-                                                {f.shortName}
-                                            </th>
-                                            <td>{formatUSD(f.tuition[category].first)}</td>
-                                            <td>{formatUSD(f.tuition[category].second)}</td>
-                                            <td>
-                                                <strong>{formatUSD(f.tuition[category].first + f.tuition[category].second)}</strong>
-                                            </td>
-                                            <td>
-                                                <a
-                                                    href="#simulateur"
-                                                    onClick={() => setFacultyId(f.id)}
-                                                    aria-label={`Simuler les frais de ${f.name}`}
-                                                >
-                                                    <ArrowUpRight size={19} />
-                                                </a>
-                                            </td>
+                                    {(selected?.levels ?? []).map((level, position) => {
+                                        const plan = tuitionPlan(level, category);
+                                        return (
+                                            <tr key={level.id}>
+                                                <th scope="row">
+                                                    <span>{String(position + 1).padStart(2, '0')}</span>
+                                                    {level.title}
+                                                </th>
+                                                {plan ? (
+                                                    <>
+                                                        {Array.from({ length: columns }, (_, index) => (
+                                                            <td key={index}>
+                                                                {plan.tranches_cents[index] == null
+                                                                    ? '—'
+                                                                    : formatAmount(plan.tranches_cents[index], plan.currency)}
+                                                            </td>
+                                                        ))}
+                                                        <td>
+                                                            <strong>{formatAmount(plan.total_cents, plan.currency)}</strong>
+                                                        </td>
+                                                    </>
+                                                ) : (
+                                                    <td colSpan={columns + 1}>Montant communiqué par le service des finances</td>
+                                                )}
+                                                <td>
+                                                    <a
+                                                        href="#simulateur"
+                                                        onClick={() => setLevelId(level.id)}
+                                                        aria-label={`Simuler les frais de ${level.title}`}
+                                                    >
+                                                        <ArrowUpRight size={19} />
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                    {!selected?.levels.length && (
+                                        <tr>
+                                            <td colSpan={columns + 3}>Les niveaux ouverts et leurs frais seront publiés par l’université.</td>
                                         </tr>
-                                    ))}
+                                    )}
                                 </tbody>
                             </table>
                         </div>
@@ -371,38 +408,31 @@ export default function Admissionpage() {
                                 <ChevronDown size={18} />
                             </summary>
                             <div className="adm-extra-fees-content">
-                                <label htmlFor="extras-faculty">
-                                    Consulter une faculté
-                                    <select id="extras-faculty" value={facultyId} onChange={(e) => setFacultyId(e.target.value)}>
-                                        {admissionFaculties.map((f) => (
-                                            <option key={f.id} value={f.id}>
-                                                {f.shortName}
+                                <label htmlFor="extras-level">
+                                    Consulter un niveau
+                                    <select id="extras-level" value={level?.id ?? ''} onChange={(e) => setLevelId(Number(e.target.value))}>
+                                        {(selected?.levels ?? []).map((option) => (
+                                            <option key={option.id} value={option.id}>
+                                                {option.title}
                                             </option>
                                         ))}
                                     </select>
                                 </label>
-                                <dl>
-                                    {selected.extras.map((fee) => (
-                                        <div key={fee.label}>
-                                            <dt>{fee.label}</dt>
-                                            <dd>{fee.amount === 0 ? 'Gratuit' : formatUSD(fee.amount)}</dd>
-                                        </div>
-                                    ))}
-                                </dl>
-                                {selected.publishedExtras != null && (
-                                    <p className="adm-extra-total">
-                                        Total annexe annoncé dans le flyer <strong>{formatUSD(selected.publishedExtras)}</strong>
-                                    </p>
+                                {level?.extras.length ? (
+                                    <dl>
+                                        {level.extras.map((fee) => (
+                                            <div key={fee.label}>
+                                                <dt>{fee.label}</dt>
+                                                <dd>{fee.amount_cents === 0 ? 'Gratuit' : formatAmount(fee.amount_cents, fee.currency)}</dd>
+                                            </div>
+                                        ))}
+                                    </dl>
+                                ) : (
+                                    <p>Les frais annexes de ce niveau sont communiqués par le service des finances.</p>
                                 )}
-                                {selected.extraNote && <p className="adm-fee-discrepancy">{selected.extraNote}</p>}
                                 <p>
-                                    Le flyer mentionne aussi une farde à 6 000 CDF et un concours à 10 $ (20 $ pour les inscriptions spéciales). Leur
-                                    application et tout cumul se confirment au bureau des inscriptions.
-                                </p>
-                                <p>
-                                    Les inscriptions spéciales disposent d’un barème distinct : 395 $ pour les nationaux et 495 $ pour les étrangers.
-                                    Une autre mention de 175 $ pour les autres facultés figure dans le flyer : faites préciser le régime applicable à
-                                    votre dossier.
+                                    Le barème en vigueur ci-dessus prévaut sur tout document antérieur. Les inscriptions spéciales et le concours
+                                    relèvent de montants confirmés par le bureau des inscriptions.
                                 </p>
                                 <button type="button" className="usk-link" onClick={() => setMedia(flyers[0])}>
                                     Vérifier le flyer complet <Maximize2 size={15} />
@@ -411,7 +441,18 @@ export default function Admissionpage() {
                         </details>
                     </div>
                 </section>
-                <FeeSimulator facultyId={facultyId} setFacultyId={setFacultyId} category={category} setCategory={setCategory} />
+                {selected && level && (
+                    <FeeSimulator
+                        faculties={faculties}
+                        year={year}
+                        faculty={selected}
+                        level={level}
+                        setFacultyId={setFacultyId}
+                        setLevelId={setLevelId}
+                        category={category}
+                        setCategory={setCategory}
+                    />
+                )}
                 <section id="procedure" className="adm-section adm-procedure" data-admission-section>
                     <div className="usk-container">
                         <div className="adm-section-top">
@@ -448,7 +489,7 @@ export default function Admissionpage() {
                         </div>
                     </div>
                 </section>
-                <Orientation facultyId={facultyId} setFacultyId={setFacultyId} category={category} />
+                <Orientation faculties={faculties} year={year} facultyId={facultyId} setFacultyId={setFacultyId} category={category} />
                 <section id="campus" className="adm-section adm-campus" data-admission-section>
                     <div className="usk-container">
                         <div className="adm-section-top">
@@ -610,7 +651,7 @@ export default function Admissionpage() {
                                 <br />
                                 <em>À partager.</em>
                             </h2>
-                            <p>Les deux flyers officiels des admissions {admissionsYear}, consultables en grand et téléchargeables.</p>
+                            <p>Les deux flyers officiels des admissions 2026–2027, consultables en grand et téléchargeables.</p>
                         </div>
                         <div className="adm-flyer-grid">
                             {flyers.map((flyer) => (
@@ -621,16 +662,14 @@ export default function Admissionpage() {
                                         onClick={() => setMedia(flyer)}
                                         aria-label={`Agrandir le document : ${flyer.title}`}
                                     >
-                                        <PublicImage src={flyer.src} alt={`Flyer officiel USK : ${flyer.title}, ${admissionsYear}`} loading="lazy" />
+                                        <PublicImage src={flyer.src} alt={`Flyer officiel USK : ${flyer.title}, 2026–2027`} loading="lazy" />
                                         <span>
                                             <Maximize2 size={17} />
                                             Agrandir le document
                                         </span>
                                     </button>
                                     <div className="adm-flyer-description">
-                                        <span>
-                                            DOCUMENT {flyer.number} · {admissionsYear}
-                                        </span>
+                                        <span>DOCUMENT {flyer.number} · 2026–2027</span>
                                         <h3>{flyer.title}</h3>
                                         <p>{flyer.text}</p>
                                         <a href={flyer.src} download={flyer.download}>
@@ -645,11 +684,12 @@ export default function Admissionpage() {
                         <div className="adm-source-note">
                             <ShieldCheck size={16} />
                             <p>
-                                Informations vérifiées le {admissionsVerified} sur les documents et la{' '}
+                                Informations à recouper avec la{' '}
                                 <a href={admissionsSource} target="_blank" rel="noreferrer">
                                     page officielle des admissions <ExternalLink size={11} />
                                 </a>
-                                . Pour les montants exigibles, les échéances et les cas particuliers, le service des admissions reste votre référence.
+                                . Les montants affichés sur ce site sont ceux du barème en vigueur ; pour les échéances et les cas particuliers, le
+                                service des admissions reste votre référence.
                             </p>
                         </div>
                     </div>

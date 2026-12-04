@@ -61,6 +61,15 @@ final class CourseRegistrationService
                 throw ValidationException::withMessages(['offering' => 'Synchronisez une offre obligatoire publiée dans une année ouverte.']);
             }
             AcademicYear::lockForUpdate()->findOrFail($offering->academic_year_id);
+
+            return $this->syncAudience($offering, $actor, $reason);
+        }, 3);
+    }
+
+    /** The caller holds the academic lock and has already authorised the operation. */
+    public function syncAudience(AcademicOffering $offering, User $actor, string $reason): array
+    {
+        return DB::transaction(function () use ($offering, $actor, $reason) {
             $candidates = $this->audience->candidates($offering);
             $summary = ['registered' => 0, 'skipped_prerequisite' => 0, 'withdrawn' => 0];
             $offering->registrations()->whereNull('withdrawn_at')->where('mode', 'mandatory')
@@ -89,6 +98,19 @@ final class CourseRegistrationService
 
             return $summary;
         }, 3);
+    }
+
+    /** Compulsory registration of one student; a manual withdrawal is never undone. */
+    public function registerAutomatically(AcademicOffering $offering, AcademicEnrollment $entry, User $actor, string $reason): bool
+    {
+        if ($offering->registrations()->where('academic_enrollment_id', $entry->id)
+            ->where(fn ($rows) => $rows->whereNull('withdrawn_at')->orWhere('withdrawal_kind', 'manual'))->exists()
+            || ! $this->prerequisiteMet($offering, $entry, 'mandatory')) {
+            return false;
+        }
+        $this->append($offering, $entry, $actor, 'mandatory', $reason);
+
+        return true;
     }
 
     public function withdraw(CourseRegistration $registration, User $actor, string $reason): void

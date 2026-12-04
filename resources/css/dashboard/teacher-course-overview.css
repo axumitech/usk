@@ -21,7 +21,7 @@
 
 .teacher-course-objectives {
     margin-top: 0.85rem;
-    padding: clamp(0.65rem, 2vw, 0.95rem);
+    padding: clamp(0.75rem, 2vw, 0.95rem);
     border: 1px solid var(--teacher-line);
     border-radius: 0.72rem;
     background: var(--teacher-raised);

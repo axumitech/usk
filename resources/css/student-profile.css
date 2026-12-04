@@ -16,7 +16,7 @@
 .profile-personal-form,
 .profile-personal-grid {
     display: grid;
-    gap: clamp(0.65rem, 2vw, 1rem);
+    gap: clamp(0.75rem, 2vw, 1rem);
     min-width: 0;
 }
 

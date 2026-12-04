@@ -4,9 +4,12 @@ namespace App\Modules\Results\Application;
 
 use App\Models\AcademicStructure\CurriculumVersion;
 use App\Models\Student\AcademicAssessment;
+use App\Models\Student\AcademicOffering;
 use App\Models\Student\AcademicResultRule;
 use App\Models\User;
 use App\Modules\Student\Application\Services\Audit;
+use App\Modules\Teaching\Application\Services\CourseAudience;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -113,14 +116,14 @@ final class ResultRules
             'configuration', 'La pondération doit être compatible avec la maquette.');
         $seen = [];
         foreach ($data['items'] as $item => $weights) {
-            self::check($items->has($item) && ($weights === [] ? $base !== null : array_sum($weights) === 10000),
-                'configuration', 'Chaque EC ordinaire doit totaliser 10 000 points de pondération.');
+            self::check($items->has($item) && ($weights !== [] || $base !== null),
+                'configuration', 'Déclarez au moins une évaluation pour chaque EC ordinaire.');
             foreach ($weights as $assessment => $weight) {
                 self::check(ctype_digit((string) $assessment) && ! isset($seen[$assessment]), 'configuration', 'Une évaluation ne peut être comptée qu’une fois.');
                 $seen[$assessment] = (int) $item;
             }
         }
-        $sources = AcademicAssessment::whereIn('id', array_keys($seen))->with('resource.offering')->get()->keyBy('id');
+        $sources = AcademicAssessment::whereIn('id', array_keys($seen))->with(['resource.offering.group.intake', 'resource.offering.department'])->get()->keyBy('id');
         foreach ($seen as $id => $item) {
             $assessment = $sources->get($id);
             $offer = $assessment?->resource?->offering;
@@ -128,8 +131,46 @@ final class ResultRules
                 && $assessment->session_code === $session && $assessment->maximum_points !== null && $assessment->state !== 'cancelled',
                 'configuration', 'Chaque source doit être une évaluation chiffrée de l’EC, de l’année et de la session déclarés.');
         }
+        foreach ($data['items'] as $item => $weights) {
+            foreach ($this->totals($weights, $sources) as $audience => $total) {
+                self::check($total === 10000, 'configuration', 'EC « '.$items[$item]->name.' »'.($audience === '' ? '' : ' ('.$audience.')')
+                    .' : les poids totalisent '.rtrim(rtrim(number_format($total / 100, 2, ',', ' '), '0'), ',').' % au lieu de 100 %.');
+            }
+        }
 
         return $data;
+    }
+
+    /** Weight received by each audience: assessments common to the course plus those of its own group or department. */
+    private function totals(array $weights, Collection $sources): array
+    {
+        if ($weights === []) {
+            return [];
+        }
+        $common = 0;
+        $audiences = [];
+        foreach ($weights as $assessment => $weight) {
+            $offer = $sources[$assessment]->resource->offering;
+            $label = self::audience($offer);
+            if ($label === null) {
+                $common += $weight;
+
+                continue;
+            }
+            $audiences[$label] = ($audiences[$label] ?? 0) + $weight;
+        }
+
+        return $audiences === [] ? ['' => $common] : array_map(fn ($weight) => $weight + $common, $audiences);
+    }
+
+    /** Group or department an offering is reserved for; null when it is common to the level. */
+    public static function audience(AcademicOffering $offer): ?string
+    {
+        if ($offer->class_id === null && $offer->academic_department_id === null) {
+            return null;
+        }
+
+        return implode(' · ', array_filter([CourseAudience::groupLabel($offer->group), $offer->department?->name])) ?: 'Public réservé';
     }
 
     public static function permitsDecision(array $decision, array $snapshot): bool

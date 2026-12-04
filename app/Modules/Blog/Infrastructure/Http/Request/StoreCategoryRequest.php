@@ -8,8 +8,7 @@ class StoreCategoryRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // À affiner avec une Policy si besoin
-        return $this->user() !== null;
+        return $this->user()?->can('manage content') ?? false;
     }
 
     public function rules(): array

@@ -1,0 +1,51 @@
+/* Sélecteur d'espaces pour les personnes cumulant plusieurs fonctions. */
+.workspace-switcher {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    margin: 0 0 20px;
+    padding: 4px;
+    overflow-x: auto;
+    border: 1px solid var(--ds-border, #dde3d6);
+    border-radius: var(--ds-radius-lg, 12px);
+    background: var(--ds-surface, #fff);
+    color: var(--ds-text, #16352c);
+    font-size: 14px;
+    scrollbar-width: none;
+}
+
+.workspace-switcher > span {
+    flex-shrink: 0;
+    padding: 0 8px 0 10px;
+    color: var(--ds-muted, #4f5f4a);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.workspace-switcher a {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: var(--ds-radius, 8px);
+    color: var(--ds-text, #16352c);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.workspace-switcher a:hover:not([aria-current='page']) {
+    background: var(--ds-hover, #eef2ea);
+}
+
+.workspace-switcher a:focus-visible {
+    outline: 2px solid var(--ds-accent, #b59444);
+    outline-offset: 2px;
+}
+
+.workspace-switcher a[aria-current='page'] {
+    background: var(--ds-brand, #073e32);
+    color: var(--ds-on-brand, #fff);
+}

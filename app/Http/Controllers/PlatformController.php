@@ -50,7 +50,7 @@ final class PlatformController
         DB::transaction(function () use ($data, $request) {
             // Serialize the last-administrator check across concurrent delegations.
             $admin = \Spatie\Permission\Models\Role::where(['name' => 'admin', 'guard_name' => 'web'])->lockForUpdate()->firstOrFail();
-            $target = User::where('email', $data['email'])->lockForUpdate()->first();
+            $target = User::whereKey(User::findByEmail($data['email'])?->id)->lockForUpdate()->first();
             if (! $target || ! $target->hasVerifiedEmail() || $target->is($request->user())
                 || $target->academicFaculties()->exists() || $target->getRoleNames()->diff(['user', 'admin'])->isNotEmpty()
                 || $target->studentProfile()->exists() || $target->enrollments()->exists()) {

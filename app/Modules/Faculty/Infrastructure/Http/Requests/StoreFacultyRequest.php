@@ -9,7 +9,7 @@ class StoreFacultyRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can('manage', AcademicProgram::class) && ! $this->user()->academicFaculties()->exists();
+        return $this->user()->delegatedAreas() === null && $this->user()->can('manage', AcademicProgram::class) && ! $this->user()->academicFaculties()->exists();
     }
 
     public function rules(): array
@@ -31,9 +31,9 @@ class StoreFacultyRequest extends FormRequest
             'code.required'           => 'Le code est obligatoire.',
             'code.unique'             => 'Le code de la faculté existe déjà.',
             'description.max'         => 'La description ne peut pas contenir plus de 1000 caractères.',
-            'duration_years.required' => 'L\'année de début est obligatoire.',
-            'duration_years.min'      => 'L\'année de début doit être supérieure ou égale à 1.',
-            'duration_years.max'      => 'L\'année de début doit être inférieure ou égale à 10.',
+            'duration_years.required' => 'La durée des études est obligatoire.',
+            'duration_years.min'      => 'La durée des études doit être d’au moins une année.',
+            'duration_years.max'      => 'La durée des études ne peut pas dépasser dix années.',
             'is_active.boolean'       => 'Le statut doit être un booléen.',
         ];
     }

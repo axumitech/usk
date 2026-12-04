@@ -21,7 +21,7 @@
     border-radius: 12px;
     background: var(--usk-night-danger-surface, #a77d38);
     color: var(--usk-night-white, white);
-    font-size: 9px;
+    font-size: 11.5px;
     letter-spacing: 0;
     min-width: 19px;
     line-height: 15px;
@@ -57,7 +57,7 @@
     line-height: 1.4;
 }
 .admin-notifications-panel p {
-    font-size: 11px;
+    font-size: 13px;
     line-height: 1.7;
     color: var(--usk-night-mint, #7b8b6d);
     margin: 6px 0 0;
@@ -108,12 +108,12 @@
     font-weight: 600;
 }
 .admin-notifications-panel .admin-notification-file {
-    font-size: 10px;
+    font-size: 12px;
     overflow-wrap: anywhere;
     color: var(--usk-night-muted, #8e987e);
 }
 .admin-notifications-panel small {
-    font-size: 9px;
+    font-size: 11.5px;
     color: var(--usk-night-muted, #9aa48c);
     display: block;
     margin-top: 8px;
@@ -125,7 +125,7 @@
     border-bottom: 1px solid var(--usk-night-border, #a9b294);
     padding: 0 0 3px;
     margin-top: 12px;
-    font-size: 11px;
+    font-size: 13px;
     color: var(--usk-night-mint, #54733f);
     text-align: left;
     cursor: pointer;
@@ -145,7 +145,7 @@
     border: 0;
     background: transparent;
     color: var(--usk-night-mint, #81936a);
-    font-size: 10px;
+    font-size: 12px;
     padding: 13px 22px;
     width: 100%;
     cursor: pointer;

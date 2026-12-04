@@ -31,7 +31,7 @@ export default function AppsNavigation() {
     return (
         <div className="admin-apps-context">
             <div className="admin-apps-eyebrow">
-                <span /> ADMINISTRATION USK <span className="admin-apps-context-divider">/</span> APPS
+                <span /> Accès rapide
             </div>
             <nav aria-label="Applications de l’administration">
                 {links.map(({ component: section, label, href, icon: Icon }) => (

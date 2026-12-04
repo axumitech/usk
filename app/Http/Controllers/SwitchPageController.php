@@ -40,6 +40,7 @@ class SwitchPageController extends Controller
         $allFaculties = $this->facultyService->getWithLevels();
         return app(PublicPage::class)->render('Admissionpage', [
             'faculties' => FacultyResource::collection($allFaculties),
+            'admission' => app(\App\Support\PublicTariffs::class)->admission(),
         ]);
     }
 
@@ -82,7 +83,7 @@ class SwitchPageController extends Controller
             'price', 'price_foreign', 'price_national_first', 'price_national_second', 'price_foreign_first', 'price_foreign_second', 'fees', 'duration_years', 'language', 'courses_number', 'credit_required',
             'has_certificate', 'illustration_image', 'course_objective', 'options',
         ]);
-        $data['courses'] = \App\Models\Courses::where('level_id', $course->id)
+        $data['courses'] = \App\Models\Courses::where('level_id', $course->id)->where('catalog_status', 'active')
             ->orderBy('semester')->orderBy('title')
             ->get(['id', 'title', 'code', 'credits', 'semester']);
         $data['admission_conditions'] = $course->admissionConditions()

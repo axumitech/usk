@@ -2,6 +2,7 @@
 
 namespace App\Modules\Results\Application;
 
+use App\Models\Student\AcademicAssessment;
 use App\Models\Student\AcademicDeliberation;
 use App\Models\Student\AcademicEnrollment;
 use App\Models\Student\AcademicOfficialResult;
@@ -50,6 +51,10 @@ final class ResultInputs
                 ->whereHas('curriculumItem', fn ($item) => $item->where('curriculum_version_id', $rule->curriculum_version_id)))
             ->with('offering:id,curriculum_item_id')->get()->groupBy('academic_enrollment_id');
         $assessmentIds = collect($configuration['items'])->only($itemIds)->flatMap(fn ($weights) => array_keys($weights))->all();
+        // With one offering per group, a student is only assessed by the offering of their own group.
+        $offerings = AcademicAssessment::whereIn('academic_assessments.id', $assessmentIds)
+            ->join('academic_resources', 'academic_resources.id', '=', 'academic_assessments.academic_resource_id')
+            ->pluck('academic_resources.academic_offering_id', 'academic_assessments.id')->map(fn ($id) => (int) $id)->all();
         $handoffs = AssessmentHandoff::whereHas('record', fn ($record) => $record->whereIn('academic_enrollment_id', $ids)
             ->whereIn('academic_assessment_id', $assessmentIds)->where('correction_state', 'validated')
             ->whereColumn('academic_assessment_records.revision', 'academic_assessment_handoffs.revision'))
@@ -95,7 +100,11 @@ final class ResultInputs
                     'unit_item_ids' => $itemIds,
                 ]);
             })->keyBy('id')->all() : [];
-            $result = $this->calculator->calculate($configuration, $units, $grades, $registered, $equivalences[$entry->id] ?? [], $baseItems);
+            $own = $ownRegistrations->pluck('academic_offering_id')->map(fn ($id) => (int) $id)->all();
+            $rules = ['items' => collect($configuration['items'])->map(fn ($weights, $item) => isset($registered[$item])
+                ? array_filter($weights, fn ($assessment) => in_array($offerings[$assessment] ?? null, $own, true), ARRAY_FILTER_USE_KEY)
+                : $weights)->all()] + $configuration;
+            $result = $this->calculator->calculate($rules, $units, $grades, $registered, $equivalences[$entry->id] ?? [], $baseItems);
             if ($period !== null) {
                 $result['annual'] = null;
             }

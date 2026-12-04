@@ -1,3 +1,4 @@
+import { institutionOrientationLabel, programOrientation } from '@/lib/orientationRule';
 import AdminModal from '@/components/admin/AdminModal';
 import Alert from '@/utils/sweetAlert';
 import { useForm } from '@inertiajs/react';
@@ -5,7 +6,7 @@ import type { FormEvent } from 'react';
 import { labels, messages, type Props, type ReferenceKind, type Row } from './types';
 
 type EditorContext = {
-    institution: Pick<NonNullable<Props['institution']>, 'id' | 'name' | 'site'> | null;
+    institution: Pick<NonNullable<Props['institution']>, 'id' | 'name' | 'site' | 'department_choice_year'> | null;
     faculties: Props['faculties'];
 } & Partial<Pick<Props, 'sites' | 'selectedProgram' | 'departments' | 'cycles' | 'levels' | 'years' | 'groups'>>;
 
@@ -38,6 +39,7 @@ export default function ReferenceEditor({
         level_id: record?.level_id ?? '',
         degree: record?.degree ?? '',
         normal_duration: record?.normal_duration ?? (kind === 'cycle' ? 1 : ''),
+        department_choice_year: (record?.department_choice_year ?? (kind === 'university' && !record?.id ? 3 : '')) as number | '',
         progression_mode: record?.progression_mode ?? 'annual',
         weighting_mode: record?.weighting_mode ?? 'credits',
         periods: record?.periods ?? [{ code: '', name: '' }],
@@ -102,6 +104,22 @@ export default function ReferenceEditor({
                         {kind === 'university' && (
                             <div className="grid gap-4 sm:grid-cols-2">
                                 {field('acronym', 'Sigle')}
+                                <label className="admin-field">
+                                    Choix du département à partir de l’année
+                                    <input
+                                        type="number"
+                                        min={1}
+                                        max={12}
+                                        placeholder="Aucune règle générale"
+                                        value={form.data.department_choice_year}
+                                        onChange={(event) =>
+                                            form.setData('department_choice_year', event.target.value === '' ? '' : Number(event.target.value))
+                                        }
+                                    />
+                                    <small className="as-note">
+                                        3 correspond à la L3. Vide : aucun choix par défaut. Un programme ou un niveau peut fixer sa propre règle.
+                                    </small>
+                                </label>
                                 <label className="admin-field">
                                     Site associé
                                     <select
@@ -313,6 +331,38 @@ export default function ReferenceEditor({
                                         </select>
                                     </label>
                                     {field('degree', 'Diplôme visé')}
+                                    <label className="admin-field">
+                                        Choix du département
+                                        <select
+                                            value={form.data.department_choice_year}
+                                            onChange={(event) =>
+                                                form.setData('department_choice_year', event.target.value === '' ? '' : Number(event.target.value))
+                                            }
+                                        >
+                                            <option value="">Suivre la règle de l’établissement ({institutionOrientationLabel(context.institution).toLowerCase()})</option>
+                                            <option value={0}>Aucune orientation dans ce programme</option>
+                                            {Array.from({ length: Math.max(form.data.level_ids.length, Number(form.data.department_choice_year) || 0, 1) }, (_, index) => (
+                                                <option key={index + 1} value={index + 1}>
+                                                    {`À partir de l’année ${index + 1} du programme`}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        {(() => {
+                                            const rule = programOrientation(
+                                                {
+                                                    department_choice_year: form.data.department_choice_year === '' ? null : Number(form.data.department_choice_year),
+                                                    academic_department_id: form.data.academic_department_id ? Number(form.data.academic_department_id) : null,
+                                                },
+                                                context.institution,
+                                            );
+                                            return (
+                                                <small className="as-note" role="status">
+                                                    Règle effective : {rule.label.toLowerCase()} ({rule.originLabel.toLowerCase()}). Un niveau peut encore
+                                                    décider autrement depuis la fiche de la faculté.
+                                                </small>
+                                            );
+                                        })()}
+                                    </label>
                                     <label className="admin-field">
                                         Durée normale
                                         <input

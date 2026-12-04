@@ -132,6 +132,17 @@ class EnrollmentController extends Controller
         return to_route('dashboard.enrollments.show', $uuid, 303)->with('success', 'Votre candidature a été retirée. Son historique reste accessible.');
     }
 
+    /** Required documents still absent from a draft, as they will be checked at submission. */
+    private function missingDocuments(\App\Models\Enrollment $enrollment): array
+    {
+        if ($enrollment->status !== EnrollmentStatus::DRAFT || ! $enrollment->level_id) {
+            return [];
+        }
+
+        return collect(app(EnrollmentValidator::class)->requiredDocuments($enrollment))
+            ->except($enrollment->documents->pluck('key')->all())->values()->all();
+    }
+
     public function show(Request $request, string $uuid)
     {
         $enrollment = $request->user()
@@ -179,6 +190,7 @@ class EnrollmentController extends Controller
             'url' => route('dashboard.enrollments.documents.download', $doc->uuid),
             'uploaded_at' => $doc->created_at, 'verified_at' => $doc->verified_at,
         ]);
+        $data['missing_documents'] = $this->missingDocuments($enrollment);
         $data['status_history'] = $enrollment->events->whereIn('event', ['submitted', 'analysis_started', 'analysis_completed', 'corrections_requested', 'document_reviewed', 'document_replaced', 'validated', 'rejected', 'cancelled'])->sortByDesc('occurred_at')->values()->map(fn ($event) => [
             'id' => $event->id, 'status' => $event->event, 'created_at' => $event->occurred_at,
             'notes' => $event->payload['reason'] ?? null,

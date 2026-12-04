@@ -74,7 +74,7 @@
     border-radius: 0.35rem;
     color: #ffe9ad;
     background: #182f2794;
-    font-size: 0.71rem;
+    font-size: 0.75rem;
     font-weight: 700;
 }
 
@@ -325,7 +325,7 @@
     border-radius: 0.35rem;
     color: var(--account-green);
     background: var(--usk-night-raised, #eaf3eb);
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
     font-weight: 700;
 }
 

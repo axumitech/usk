@@ -4,45 +4,50 @@ import test from 'node:test';
 import ts from 'typescript';
 const source = await readFile(new URL('../../resources/js/lib/admissions.ts', import.meta.url), 'utf8');
 const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } });
-const { calculateAcademicFees, admissionFaculties } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
-const published = [
-    ['medicine', 'national', 450, 353, 803],
-    ['medicine', 'international', 650, 553, 1203],
-    ['public-health', 'national', 270, 185, 455],
-    ['public-health', 'international', 370, 235, 605],
-    ['law', 'national', 250, 155, 405],
-    ['law', 'international', 370, 235, 605],
-    ['social-sciences', 'national', 250, 155, 405],
-    ['social-sciences', 'international', 370, 235, 605],
-    ['theology', 'national', 250, 155, 405],
-    ['theology', 'international', 370, 235, 605],
-];
-for (const [faculty, category, first, second, total] of published) {
-    test(`Barème officiel : ${faculty}, ${category}`, () => assert.deepEqual(calculateAcademicFees(faculty, category), { first, second, total }));
-}
-test('Le régime spécial remplace le barème ordinaire sans cumul', () => {
-    for (const faculty of admissionFaculties) {
-        assert.deepEqual(calculateAcademicFees(faculty.id, 'national', 'special'), { first: 190, second: 205, total: 395 });
-        assert.deepEqual(calculateAcademicFees(faculty.id, 'international', 'special'), { first: 190, second: 305, total: 495 });
+const { admissionFaculties, formatAmount, publicFaculties, tuitionPlan } = await import(
+    `data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`
+);
+const level = {
+    id: 7,
+    title: 'Santé publique 1',
+    tuition: { national: { tranches_cents: [27000, 18500], total_cents: 45500, currency: 'USD' }, foreign: null },
+    extras: [],
+};
+const admission = {
+    year: '2026-2027',
+    faculties: [
+        { id: 3, name: 'Santé publique', description: null, levels: [level] },
+        { id: 9, name: 'Agronomie', description: 'Terre', levels: [] },
+    ],
+};
+
+test('Aucun montant n’est figé dans le code public', async () => {
+    const page = await readFile(new URL('../../resources/js/pages/Admissionpage.tsx', import.meta.url), 'utf8');
+    const simulator = await readFile(new URL('../../resources/js/components/section/admissions/FeeSimulator.tsx', import.meta.url), 'utf8');
+    for (const content of [source, page, simulator]) {
+        assert.doesNotMatch(content, /\d+\s*\$(?!\{)/);
+        assert.doesNotMatch(content, /\b(tuition|extras|amount): *(\{ national: \{ first|\d)/);
     }
 });
-test('Les frais académiques ne cumulent pas les frais annexes', () => {
-    const medicine = admissionFaculties.find((f) => f.id === 'medicine');
-    assert.equal(
-        medicine.extras.reduce((sum, item) => sum + item.amount, 0),
-        195,
+test('Les facultés et leurs niveaux viennent du serveur, enrichis par le texte éditorial', () => {
+    const faculties = publicFaculties(admission);
+    assert.deepEqual(
+        faculties.map(({ id, name }) => [id, name]),
+        [
+            ['public-health', 'Santé publique'],
+            ['faculty-9', 'Agronomie'],
+        ],
     );
-    assert.equal(calculateAcademicFees('medicine', 'national').total, 803);
+    assert.equal(faculties[0].image, admissionFaculties.find(({ id }) => id === 'public-health').image);
+    assert.equal(faculties[1].description, 'Terre');
 });
-test('L’écart publié en santé publique reste visible sans correction inventée', () => {
-    const health = admissionFaculties.find((f) => f.id === 'public-health');
-    assert.equal(health.publishedExtras, 135);
-    assert.equal(
-        health.extras.reduce((sum, item) => sum + item.amount, 0),
-        140,
-    );
-    assert.match(health.extraNote, /135.*140/);
+test('Une catégorie sans barème ne produit aucune estimation', () => {
+    assert.equal(tuitionPlan(level, 'national').total_cents, 45500);
+    assert.equal(tuitionPlan(level, 'international'), null);
+    assert.equal(tuitionPlan(undefined, 'national'), null);
+    assert.deepEqual(publicFaculties(undefined), []);
 });
-test('Une faculté inconnue ne produit pas une estimation trompeuse', () => {
-    assert.throws(() => calculateAcademicFees('unknown', 'national'), /Faculté inconnue/);
+test('Les montants conservent leur devise', () => {
+    assert.match(formatAmount(45550, 'USD'), /455,5.*\$/);
+    assert.match(formatAmount(600000, 'CDF'), /CDF$/);
 });

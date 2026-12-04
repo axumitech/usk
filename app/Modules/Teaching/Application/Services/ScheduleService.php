@@ -141,6 +141,9 @@ class ScheduleService
                         'before' => $before?->only(['starts_at', 'ends_at', 'room', 'is_published', 'academic_offering_id']),
                         'after' => $entity->only(['starts_at', 'ends_at', 'room', 'is_published', 'academic_offering_id']),
                     ]);
+                    if ($session && $rescheduled) {
+                        app(\App\Modules\Assessment\Application\AssessmentSessions::class)->retimed($entity, $actorId, $data['reason'] ?? 'Modification du créneau.');
+                    }
                     if ($notify && ! isset($data['replaces_session_id'])) {
                         app(ScheduleNotices::class)->session($entity, $before?->is_published ? 'changed' : 'published', $before?->is_published ? $before : null);
                     }

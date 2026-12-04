@@ -11,7 +11,7 @@
     display: grid;
     width: min(100%, 72rem);
     min-width: 0;
-    gap: clamp(0.62rem, 2vw, 1rem);
+    gap: clamp(0.75rem, 2vw, 1rem);
     margin-inline: auto;
     color: var(--agenda-ink);
 }
@@ -130,8 +130,8 @@
 .school-agenda-empty {
     display: grid;
     min-width: 0;
-    gap: clamp(0.54rem, 2vw, 0.8rem);
-    padding: clamp(0.55rem, 2.4vw, 1.05rem);
+    gap: clamp(0.75rem, 2vw, 0.8rem);
+    padding: clamp(0.75rem, 2.4vw, 1.05rem);
     border: 1px solid var(--agenda-line);
     border-radius: 0.9rem;
     background: var(--agenda-card);
@@ -202,7 +202,7 @@
 .school-agenda-days {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: clamp(0.15rem, 1vw, 0.46rem);
+    gap: clamp(0.75rem, 1vw, 0.46rem);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -224,7 +224,7 @@
     border-radius: 0.55rem;
     background: var(--agenda-raised);
     color: var(--agenda-muted);
-    font-size: clamp(0.56rem, 2.6vw, 0.78rem);
+    font-size: clamp(0.75rem, 2.6vw, 0.78rem);
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
 }
@@ -257,7 +257,7 @@
     border-radius: 0.3rem;
     background: var(--usk-night-brand-deep, #22523e);
     color: #fff;
-    font-size: 0.64rem;
+    font-size: 0.75rem;
 }
 
 .school-agenda-day > header {
@@ -288,7 +288,7 @@
     border-radius: 0.6rem;
     background: var(--agenda-warm);
     color: var(--agenda-gold);
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
     line-height: 1.12;
 }
@@ -313,10 +313,10 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: clamp(0.38rem, 2.5vw, 0.9rem);
+    gap: clamp(0.75rem, 2.5vw, 0.9rem);
     min-width: 0;
     min-height: 3.65rem;
-    padding: clamp(0.48rem, 2.2vw, 0.72rem);
+    padding: clamp(0.75rem, 2.2vw, 0.72rem);
     border: 1px solid var(--agenda-line);
     border-inline-start: 3px solid var(--agenda-accent);
     border-radius: 0.58rem;
@@ -386,7 +386,7 @@
 }
 
 .school-agenda-slot-meta small {
-    font-size: 0.73rem;
+    font-size: 0.8125rem;
 }
 
 .school-agenda-slot-arrow,

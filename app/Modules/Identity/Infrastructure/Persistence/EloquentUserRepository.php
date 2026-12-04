@@ -39,7 +39,7 @@ final class EloquentUserRepository implements UserRepository
 
     public function findByEmail(string $email): ?User
     {
-        $model = EloquentUser::where('email', $email)->first();
+        $model = EloquentUser::findByEmail($email);
 
         return $model ? $this->mapToEntity($model) : null;
     }

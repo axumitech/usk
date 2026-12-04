@@ -11,6 +11,7 @@ use App\Modules\Blog\Application\Services\UpdatePostService;
 use App\Modules\Blog\Domain\Repositories\PostRepository;
 use App\Modules\Blog\Infrastructure\Persistence\Eloquent\Models\PostModel;
 use App\Modules\Blog\Infrastructure\Persistence\Eloquent\Models\CategoryModel;
+use App\Support\Revision;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -157,6 +158,7 @@ class PostController extends Controller
             'post' => $post,
             'categories' => CategoryModel::query()->orderBy('name')->get(['id', 'name']),
             'galleryRevision' => $this->galleryRevision($p),
+            'revision' => Revision::of($p, ['views', 'likes', 'comments_count']),
             'openEdit' => $request->boolean('edit'),
             'videoUploadLimitMb' => \App\Modules\Blog\Infrastructure\Rules\VideoUploadLimit::kilobytes() / 1024,
             'can'  => [
@@ -208,6 +210,7 @@ class PostController extends Controller
             'seo_description' => ['nullable', 'string', 'max:300'],
 
             'regenerate_slug' => ['sometimes', 'boolean'],
+            'revision' => ['sometimes', 'string', 'size:64'],
         ]);
 
         return DB::transaction(fn () => $this->saveUpdate($request, PostModel::lockForUpdate()->findOrFail($post->id), $service, $validated));
@@ -215,6 +218,7 @@ class PostController extends Controller
 
     private function saveUpdate(Request $request, PostModel $post, UpdatePostService $service, array $validated)
     {
+        Revision::check($validated['revision'] ?? null, $post, ['views', 'likes', 'comments_count']);
         $galleryItems = $this->editGallery($post, $validated);
         $replaceGallery = $galleryItems !== null || $request->boolean('replace_gallery');
 

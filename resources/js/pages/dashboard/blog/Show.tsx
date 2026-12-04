@@ -40,6 +40,7 @@ type PageProps = {
     post: Post;
     categories: { id: number; name: string }[];
     galleryRevision: string;
+    revision?: string;
     openEdit?: boolean;
     can?: {
         update?: boolean;
@@ -47,7 +48,7 @@ type PageProps = {
     };
 };
 
-export default function Show({ post, categories, galleryRevision, openEdit: initialEdit, can }: PageProps) {
+export default function Show({ post, categories, galleryRevision, revision, openEdit: initialEdit, can }: PageProps) {
     const cover1 = post.main_image_1 || null;
     const cover2 = post.main_image_2 || null;
     const gallery = post.gallery ?? [];
@@ -394,6 +395,7 @@ export default function Show({ post, categories, galleryRevision, openEdit: init
                     post={post}
                     categories={categories}
                     galleryRevision={galleryRevision}
+                    revision={revision}
                     gradientOptions={gradientOptions}
                     onClose={closeEditor}
                 />

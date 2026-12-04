@@ -6,6 +6,7 @@ use App\Modules\Blog\Application\DTO\CreatePostData;
 use App\Modules\Blog\Domain\Entities\Post;
 use App\Modules\Blog\Domain\Repositories\PostRepository;
 use App\Modules\Blog\Domain\ValueObjects\ImageSet;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Str;
 
 class CreatePostService
@@ -14,7 +15,7 @@ class CreatePostService
 
     public function handle(CreatePostData $data): Post
     {
-        $slug = Str::slug($data->title);
+        $slug = $this->uniqueSlug($data->title);
 
         $post = new Post(
             id: null,
@@ -37,6 +38,21 @@ class CreatePostService
             videoUrl: $data->videoUrl,
         );
 
-        return $this->posts->save($post);
+        // Deux publications simultanées du même titre : la seconde prend simplement le suffixe suivant.
+        return retry(3, fn () => $this->posts->save($post), 0, function ($exception) use ($post, $data) {
+            $post->slug = $this->uniqueSlug($data->title);
+
+            return $exception instanceof UniqueConstraintViolationException;
+        });
+    }
+
+    private function uniqueSlug(string $title): string
+    {
+        $base = Str::slug($title) ?: 'actualite';
+        for ($slug = $base, $suffix = 2; $this->posts->findBySlug($slug); $suffix++) {
+            $slug = $base.'-'.$suffix;
+        }
+
+        return $slug;
     }
 }

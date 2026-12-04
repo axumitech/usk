@@ -118,7 +118,7 @@
 
 .pathway-counts dt {
     color: #e1f4e9;
-    font-size: clamp(0.66rem, 2.6vw, 0.83rem);
+    font-size: clamp(0.75rem, 2.6vw, 0.83rem);
     line-height: 1.18;
 }
 
@@ -232,7 +232,7 @@
     min-width: 0;
     border: 1px solid var(--pathway-line);
     border-radius: 1rem;
-    padding: clamp(0.65rem, 3vw, 1rem);
+    padding: clamp(0.75rem, 3vw, 1rem);
     background: var(--pathway-surface);
     box-shadow: var(--pathway-shadow);
 }
@@ -256,7 +256,7 @@
 .pathway-code {
     display: block;
     color: var(--pathway-muted);
-    font-size: 0.73rem;
+    font-size: 0.8125rem;
     font-weight: 670;
 }
 
@@ -272,7 +272,7 @@
     padding: 0.19rem 0.44rem;
     background: var(--pathway-tint);
     color: var(--pathway-accent);
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
     font-weight: 720;
 }
 
@@ -330,7 +330,7 @@
     border-radius: 0.3rem;
     background: var(--pathway-tint);
     color: var(--pathway-accent);
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-weight: 680;
 }
 

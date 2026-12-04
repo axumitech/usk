@@ -120,7 +120,7 @@ final class AssessmentWorkflow
                 return;
             }
             AssessmentRules::revision($assessment->revision, $input['revision']);
-            $session = $resource->session()->sharedLock()->first();
+            $session = app(AssessmentSessions::class)->current($assessment, $resource, $actor->id);
             $resource->setRelation('session', $session);
             if ($action === 'publish') {
                 $this->publish($assessment, $resource, $input['notify'] ?? false);
@@ -157,7 +157,7 @@ final class AssessmentWorkflow
                 return 'skipped';
             }
             $resource->setRelation('offering', $offer);
-            $resource->setRelation('session', $resource->session()->sharedLock()->first());
+            $resource->setRelation('session', app(AssessmentSessions::class)->current($assessment, $resource, $assessment->scheduled_publisher_id));
             $actor = $assessment->scheduled_publisher_id ? User::find($assessment->scheduled_publisher_id) : null;
             $publicationAt = $assessment->scheduled_publish_at->toISOString();
 
@@ -302,6 +302,20 @@ final class AssessmentWorkflow
                 AssessmentNotices::send($entry, $resource, $event, (string) $assessment->id);
             }
         });
+    }
+
+    /**
+     * Students concerned by the assessment: the course roster filtered by the same eligibility rule as publication
+     * and closing (groups and pedagogical registrations included). Read-only; nothing is created.
+     */
+    public function eligibleCount(AcademicResource $resource): int
+    {
+        $count = 0;
+        $this->eachEligible($resource, function () use (&$count) {
+            $count++;
+        }, $resource->assessment?->modality === 'in_person' ? $resource->session?->starts_at : null);
+
+        return $count;
     }
 
     private function eachEligible(AcademicResource $resource, Closure $visit, ?CarbonInterface $at = null): void
