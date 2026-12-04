@@ -107,4 +107,7 @@ jobs:
         env:
           APP_ENV: production
           APP_URL: https://campus.example.test
+          # Démonstration publique déclarée : le seeder refuse sinon les données fictives en production.
+          USK_DEMO_DATA: 'true'
+          DEMO_ACCOUNTS_PASSWORD: ci_demo_only_password
         run: php -d memory_limit=1G artisan migrate:fresh --seed --force --no-interaction
