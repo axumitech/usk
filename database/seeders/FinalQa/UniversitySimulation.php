@@ -108,8 +108,8 @@ final class UniversitySimulation
 
     private function assertNewDemoDatabase(): void
     {
-        // Ces tables peuvent déjà être remplies par les migrations ou le cache Laravel.
-        $system = ['migrations', 'roles', 'permissions', 'role_has_permissions', 'institutional_acl_migration_journal', 'cache', 'cache_locks'];
+        // Ces tables peuvent déjà être remplies par les migrations, le cache Laravel ou une visite du site avant le chargement.
+        $system = ['migrations', 'roles', 'permissions', 'role_has_permissions', 'institutional_acl_migration_journal', 'cache', 'cache_locks', 'sessions'];
         $schema = DB::connection()->getSchemaBuilder();
         foreach ($schema->getTableListing($schema->getCurrentSchemaName(), false) as $table) {
             if (! in_array($table, $system, true) && DB::table($table)->exists()) {
