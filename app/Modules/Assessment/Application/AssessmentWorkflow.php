@@ -54,7 +54,7 @@ final class AssessmentWorkflow
                 $opens = $session->starts_at;
                 $closes = $session->ends_at;
             }
-            $endWithGrace = $closes->copy()->addMinutes($input['modality'] === 'submission' ? $input['late_minutes'] : 0);
+            $endWithGrace = $closes->copy()->addMinutes($input['modality'] === 'submission' ? (int) $input['late_minutes'] : 0);
             $this->assertPeriod($offer, $opens, $endWithGrace);
 
             $max = AssessmentRules::points($input['maximum_points'] ?? null, 'maximum_points');

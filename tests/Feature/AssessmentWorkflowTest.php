@@ -185,6 +185,16 @@ final class AssessmentWorkflowTest extends TestCase
             ->where('selected.state', 'published')->where('filters.gradebook_semester', '2'));
     }
 
+    public function test_draft_accepts_grace_minutes_sent_as_text_by_the_form(): void
+    {
+        [, , $teacher, , $offer] = $this->context();
+        $this->actingAs($teacher);
+        // A multipart form (subject attached) sends every number as text.
+        $work = $this->draft($offer, ['late_minutes' => '15', 'attempt_limit' => '2']);
+
+        $this->assertSame('2026-11-10 10:15:00', $work->assessment()->sole()->accepts_until->utc()->format('Y-m-d H:i:s'));
+    }
+
     public function test_draft_validates_time_rubric_and_authorization_then_freezes_published_settings(): void
     {
         [$student, , $teacher, $admin, $offer] = $this->context();
