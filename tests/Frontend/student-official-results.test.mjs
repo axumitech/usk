@@ -135,3 +135,19 @@ test('Le deuxième semestre attend la publication du premier avant d’afficher 
     assert.match(html, /<h3>Deuxième semestre<\/h3>.*Réseaux/);
     assert.doesNotMatch(html, /<h3>Premier semestre|Télécharger les deux semestres/);
 });
+
+test('Une édition annuelle publiée s’affiche sans annoncer des résultats indisponibles', () => {
+    const html = renderResult(unit, {
+        selected: {
+            ...firstResult, reference: 'ANNUEL', period_scope: null, unmapped_period_keys: ['AN'],
+            periods: { AN: { name: 'Année complète', grade: '15', units: [unit.id] } },
+        },
+        semesters: [
+            { number: 1, status: 'in_progress', period_key: null, reference: null, passed: false, courses: [] },
+            { number: 2, status: 'awaiting_publication', period_key: null, reference: null, passed: false, courses: [] },
+        ],
+        selected_semester: null,
+    });
+    assert.match(html, /Algorithmique/);
+    assert.doesNotMatch(html, /Résultats pas encore disponibles|aria-label="Semestres"/);
+});
