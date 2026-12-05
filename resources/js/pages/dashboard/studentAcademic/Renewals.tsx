@@ -23,7 +23,7 @@ export default function Renewals({
     canFinance: boolean;
 }) {
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Réinscriptions" />
             <div className="student-portal academic-administration">
                 <header className="directory-heading">

@@ -8,7 +8,7 @@ import '../../../../css/dashboard/schedule.css';
 
 export default function Semesters({ years, yearId, semesters }: { years: Year[]; yearId: number | null; semesters: Semester[] }) {
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Semestres et périodes" />
             <div className="academic-years-page">
                 <PageHeading

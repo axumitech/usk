@@ -74,7 +74,7 @@ export default function Teaching(props: Props) {
         );
     };
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Gestion des enseignements" />
             {modal && <AcademicForm spec={modal} onClose={() => setModal(null)} onSuccess={() => setModal(null)} />}
             <main className="student-portal academic-administration">
@@ -104,7 +104,7 @@ export default function Teaching(props: Props) {
                     </p>
                 )}
                 <form
-                    className="portal-form"
+                    className="ds-filters"
                     onSubmit={(e) => {
                         e.preventDefault();
                         router.get(base, filters);
@@ -173,8 +173,12 @@ export default function Teaching(props: Props) {
                             ))}
                         </select>
                     </label>
-                    <button className="portal-primary">Appliquer les filtres</button>
-                    <Link href={base}>Réinitialiser</Link>
+                    <div className="ds-filters__actions">
+                        <button className="ds-btn ds-btn--primary">Filtrer</button>
+                        <Link className="ds-btn ds-btn--ghost" href={base}>
+                            Réinitialiser
+                        </Link>
+                    </div>
                 </form>
                 <section className="portal-panel" id="reports">
                     <h2>Indicateurs du périmètre</h2>

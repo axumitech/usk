@@ -94,7 +94,7 @@ export default function Index({ years, year, term, rows }: Props) {
         router.get(route(prefix + '.index'), { year: nextYear || undefined, q: q.trim() || undefined }, { preserveScroll: true });
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Demandes et éligibilité" />
             <div className="cr-page">
                 <PageHeading

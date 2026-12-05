@@ -84,7 +84,7 @@ export default function NfcCards({ rows, term, success }: Props) {
     const [selected, setSelected] = useState<Selection | null>(null);
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Cartes NFC" />
             <div className="cr-page">
                 <PageHeading title="Cartes NFC" description="Associez les badges physiques aux inscriptions étudiantes pour le pointage en cours." />

@@ -1,3 +1,4 @@
+import PageHeading from "@/components/admin/PageHeading";
 import Dashboard from "@/components/layouts/Dashboard/Dashboard";
 import { Building2, Globe, Mail, Phone, MapPin, Facebook, Twitter, Linkedin, Image, Save, X, Upload } from 'lucide-react';
 import { useState } from 'react';
@@ -129,12 +130,8 @@ export default function SiteSettingsPage() {
 
     return (
         <Dashboard>
-            <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-6 md:py-8 bg-gradient-to-br from-gray-50 to-slate-100 min-h-screen">
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 sm:mb-8 pb-4 border-b-2 border-gray-200">
-                    <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-500 to-cyan-500 mb-4 sm:mb-0">
-                        Paramètres du Site
-                    </h1>
-                </div>
+            <div className="max-w-7xl mx-auto">
+                <PageHeading title="Paramètres du site" description="Nom, coordonnées, logo et réseaux sociaux affichés sur le site public." />
 
                 <form onSubmit={handleSubmit} className="bg-white rounded-xl sm:rounded-2xl p-4 sm:p-6 md:p-8 shadow-lg border border-gray-100">
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
@@ -143,7 +140,7 @@ export default function SiteSettingsPage() {
                         <div className="space-y-6">
                             <div>
                                 <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                    <Globe className="w-5 h-5 text-blue-500" />
+                                    <Globe className="w-5 h-5 text-emerald-800" />
                                     Informations Générales
                                 </h2>
                                 <div className="space-y-4">
@@ -162,7 +159,7 @@ export default function SiteSettingsPage() {
                                                     aria-describedby={errors.siteName ? 'siteName-error' : undefined}
                                                     value={formData.siteName} 
                                                     onChange={e => setFormData({ ...formData, siteName: e.target.value })} 
-                                                    className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" 
+                                                    className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-emerald-800 focus:border-emerald-800 sm:text-sm" 
                                                 />
                                                 {errors.siteName && <p id="siteName-error" role="alert" className="text-red-500 text-xs mt-1">{errors.siteName}</p>}
                                             </>
@@ -178,7 +175,7 @@ export default function SiteSettingsPage() {
                                                 id="siteTagline" 
                                                 value={formData.siteTagline} 
                                                 onChange={e => setFormData({ ...formData, siteTagline: e.target.value })} 
-                                                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" 
+                                                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-emerald-800 focus:border-emerald-800 sm:text-sm" 
                                             />
                                         ) : (
                                             <p className="mt-1 text-gray-700">{formData.siteTagline || 'Non défini'}</p>
@@ -189,7 +186,7 @@ export default function SiteSettingsPage() {
 
                             <div className="border-t pt-6">
                                 <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                    <Building2 className="w-5 h-5 text-cyan-500" />
+                                    <Building2 className="w-5 h-5 text-emerald-800" />
                                     Coordonnées
                                 </h2>
                                 <div className="space-y-4">
@@ -204,12 +201,12 @@ export default function SiteSettingsPage() {
                                                         id="contactEmail" 
                                                         value={formData.contactEmail} 
                                                         onChange={e => setFormData({ ...formData, contactEmail: e.target.value })} 
-                                                        className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" 
+                                                        className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-emerald-800 focus:border-emerald-800 sm:text-sm" 
                                                     />
                                                     {errors.contactEmail && <p className="text-red-500 text-xs mt-1">{errors.contactEmail}</p>}
                                                 </>
                                             ) : (
-                                                <a href={`mailto:${formData.contactEmail}`} className="mt-1 text-blue-600 hover:underline">{formData.contactEmail || 'Non défini'}</a>
+                                                <a href={`mailto:${formData.contactEmail}`} className="mt-1 text-emerald-800 hover:underline">{formData.contactEmail || 'Non défini'}</a>
                                             )}
                                         </div>
                                     </div>
@@ -223,10 +220,10 @@ export default function SiteSettingsPage() {
                                                     id="contactPhone" 
                                                     value={formData.contactPhone} 
                                                     onChange={e => setFormData({ ...formData, contactPhone: e.target.value })} 
-                                                    className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" 
+                                                    className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-emerald-800 focus:border-emerald-800 sm:text-sm" 
                                                 />
                                             ) : (
-                                                <a href={`tel:${formData.contactPhone}`} className="mt-1 text-blue-600 hover:underline">{formData.contactPhone || 'Non défini'}</a>
+                                                <a href={`tel:${formData.contactPhone}`} className="mt-1 text-emerald-800 hover:underline">{formData.contactPhone || 'Non défini'}</a>
                                             )}
                                         </div>
                                     </div>
@@ -240,7 +237,7 @@ export default function SiteSettingsPage() {
                                                     rows={3} 
                                                     value={formData.address} 
                                                     onChange={e => setFormData({ ...formData, address: e.target.value })} 
-                                                    className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" 
+                                                    className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-emerald-800 focus:border-emerald-800 sm:text-sm" 
                                                 />
                                             ) : (
                                                 <p className="mt-1 text-gray-700">{formData.address || 'Non défini'}</p>
@@ -257,7 +254,7 @@ export default function SiteSettingsPage() {
                                                     rows={4} 
                                                     value={formData.description || ''} 
                                                     onChange={e => setFormData({ ...formData, description: e.target.value })} 
-                                                    className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" 
+                                                    className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-emerald-800 focus:border-emerald-800 sm:text-sm" 
                                                     placeholder="Description du site..."
                                                 />
                                             ) : (
@@ -273,7 +270,7 @@ export default function SiteSettingsPage() {
                         <div className="space-y-6">
                             <div>
                                 <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                    <Image className="w-5 h-5 text-green-500" />
+                                    <Image className="w-5 h-5 text-emerald-800" />
                                     Médias
                                 </h2>
                                 <div className="space-y-4">
@@ -289,7 +286,7 @@ export default function SiteSettingsPage() {
                                                     className="hidden" 
                                                     accept="image/*" 
                                                 />
-                                                <label htmlFor="logo" className="cursor-pointer flex items-center justify-center w-full h-24 px-4 transition bg-white border-2 border-gray-300 border-dashed rounded-md appearance-none hover:border-blue-400 focus:outline-none">
+                                                <label htmlFor="logo" className="cursor-pointer flex items-center justify-center w-full h-24 px-4 transition bg-white border-2 border-gray-300 border-dashed rounded-md appearance-none hover:border-emerald-700 focus:outline-none">
                                                     {logoPreview ? (
                                                         <img src={logoPreview} alt="Aperçu du logo" className="h-full object-contain" />
                                                     ) : site?.logoUrl ? (
@@ -325,7 +322,7 @@ export default function SiteSettingsPage() {
                                                     className="hidden" 
                                                     accept="image/*" 
                                                 />
-                                                <label htmlFor="favicon" className="cursor-pointer flex items-center justify-center w-full h-16 px-4 transition bg-white border-2 border-gray-300 border-dashed rounded-md appearance-none hover:border-blue-400 focus:outline-none">
+                                                <label htmlFor="favicon" className="cursor-pointer flex items-center justify-center w-full h-16 px-4 transition bg-white border-2 border-gray-300 border-dashed rounded-md appearance-none hover:border-emerald-700 focus:outline-none">
                                                     {faviconPreview ? (
                                                         <img src={faviconPreview} alt="Aperçu du favicon" className="h-full object-contain" />
                                                     ) : site?.faviconUrl ? (
@@ -364,7 +361,7 @@ export default function SiteSettingsPage() {
                                                     value={formData.socialLinks.facebook} 
                                                     onChange={e => setFormData({ ...formData, socialLinks: { ...formData.socialLinks, facebook: e.target.value } })} 
                                                     placeholder="URL Facebook" 
-                                                    className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" 
+                                                    className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-emerald-800 focus:border-emerald-800 sm:text-sm" 
                                                 />
                                             </div>
                                             <div>
@@ -374,7 +371,7 @@ export default function SiteSettingsPage() {
                                                     value={formData.socialLinks.twitter} 
                                                     onChange={e => setFormData({ ...formData, socialLinks: { ...formData.socialLinks, twitter: e.target.value } })} 
                                                     placeholder="URL Twitter" 
-                                                    className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" 
+                                                    className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-emerald-800 focus:border-emerald-800 sm:text-sm" 
                                                 />
                                             </div>
                                             <div>
@@ -384,20 +381,20 @@ export default function SiteSettingsPage() {
                                                     value={formData.socialLinks.linkedin} 
                                                     onChange={e => setFormData({ ...formData, socialLinks: { ...formData.socialLinks, linkedin: e.target.value } })} 
                                                     placeholder="URL LinkedIn" 
-                                                    className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" 
+                                                    className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-emerald-800 focus:border-emerald-800 sm:text-sm" 
                                                 />
                                             </div>
                                         </>
                                     ) : (
                                         <>
                                             {formData.socialLinks.facebook && (
-                                                <a href={formData.socialLinks.facebook} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-gray-600 hover:text-blue-600 transition-colors">
+                                                <a href={formData.socialLinks.facebook} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-gray-600 hover:text-emerald-800 transition-colors">
                                                     <Facebook className="w-5 h-5" />
                                                     <span>Facebook</span>
                                                 </a>
                                             )}
                                             {formData.socialLinks.twitter && (
-                                                <a href={formData.socialLinks.twitter} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-gray-600 hover:text-cyan-500 transition-colors">
+                                                <a href={formData.socialLinks.twitter} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-gray-600 hover:text-emerald-800 transition-colors">
                                                     <Twitter className="w-5 h-5" />
                                                     <span>Twitter</span>
                                                 </a>
@@ -425,23 +422,23 @@ export default function SiteSettingsPage() {
                                 <button 
                                     type="button" 
                                     onClick={handleCancel} 
-                                    className="px-4 sm:px-6 py-2 bg-gray-200 text-gray-700 font-semibold rounded-lg hover:bg-gray-300 transition-colors duration-300 flex items-center gap-2 text-sm sm:text-base"
+                                    className="ds-btn ds-btn--secondary"
                                 >
                                     <X className="w-4 h-4" /> Annuler
                                 </button>
                                 <button 
                                     type="submit" 
                                     disabled={processing} 
-                                    className="px-4 sm:px-6 py-2 bg-gradient-to-r from-green-500 to-emerald-500 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex items-center gap-2 text-sm sm:text-base disabled:opacity-50"
+                                    className="ds-btn ds-btn--primary"
                                 >
-                                    <Save className="w-4 h-4" /> {processing ? 'Mise à jour...' : 'Mettre à jour'}
+                                    <Save className="w-4 h-4" /> {processing ? 'Enregistrement…' : 'Enregistrer'}
                                 </button>
                             </>
                         ) : (
                             <button 
                                 type="button" 
                                 onClick={() => setIsEditing(true)} 
-                                className="px-6 sm:px-8 py-2.5 sm:py-3 bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 text-sm sm:text-base"
+                                className="ds-btn ds-btn--primary"
                             >
                                 Modifier les paramètres
                             </button>

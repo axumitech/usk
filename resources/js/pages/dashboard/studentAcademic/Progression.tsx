@@ -74,14 +74,18 @@ type Props = {
     counts: Record<string, number>;
     cases: Page<Case>;
     progressions: Page<Decision>;
+    choices?: { years: Option[]; levels: Option[]; versions: Option[] };
 };
+type Option = { value: number; label: string };
 
 const prefix = 'dashboard.admin.progression.';
 const kinds = ['interruption', 'resumption', 'reorientation', 'external_transfer', 'cycle', 'graduation'];
 const reason: Field = { name: 'reason', type: 'textarea', label: 'Motif ou référence institutionnelle', required: true };
 const numeric = (name: string, label: string): Field => ({ name, label, type: 'number', required: true });
+const choice = (name: string, label: string, options: Option[] = []): Field =>
+    options.length ? { name, label, type: 'select', required: true, options } : numeric(name, label);
 
-export default function Progression({ actor, abilities, entry, filters, counts, cases, progressions }: Props) {
+export default function Progression({ actor, abilities, entry, filters, counts, cases, progressions, choices }: Props) {
     const [modal, setModal] = useState<FormSpec>();
     const [message, setMessage] = useState('');
     function propose(kind: string, editing?: Case) {
@@ -89,10 +93,10 @@ export default function Progression({ actor, abilities, entry, filters, counts, 
         const evidence = { name: 'evidence', label: 'Référence du dossier ou de la vérification', required: kind === 'external_transfer' };
         const fields: Record<string, Field[]> = {
             interruption: [],
-            resumption: [numeric('year_id', 'Année cible (ID)'), numeric('version_id', 'Maquette publiée (ID)')],
-            reorientation: [numeric('level_id', 'Niveau cible (ID)'), numeric('version_id', 'Maquette publiée (ID)')],
+            resumption: [choice('year_id', 'Année cible', choices?.years), choice('version_id', 'Maquette publiée', choices?.versions)],
+            reorientation: [choice('level_id', 'Niveau cible', choices?.levels), choice('version_id', 'Maquette publiée', choices?.versions)],
             external_transfer: [evidence],
-            cycle: [numeric('application_id', 'Nouvelle admission validée (ID)')],
+            cycle: [numeric('application_id', 'N° de la nouvelle admission validée')],
             graduation: [evidence],
         };
         setModal({
@@ -107,13 +111,13 @@ export default function Progression({ actor, abilities, entry, filters, counts, 
         });
     }
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Progression académique" />
             <main className="mx-auto max-w-6xl space-y-6 p-5">
                 <PageHeading title="Progression académique" description="Passages, reprises, transitions et fins de cursus" />
                 {message && <p role="status">{message}</p>}
                 <form
-                    className="flex flex-wrap items-end gap-3"
+                    className="ds-filters"
                     onSubmit={(event) => {
                         event.preventDefault();
                         const query = Object.fromEntries(
@@ -122,19 +126,23 @@ export default function Progression({ actor, abilities, entry, filters, counts, 
                         router.get(route(prefix + 'index'), query);
                     }}
                 >
-                    <label className="flex flex-col">
-                        Inscription (ID)
-                        <input name="academic" type="number" min="1" defaultValue={filters.academic} />
+                    {filters.academic && <input type="hidden" name="academic" value={filters.academic} />}
+                    <label>
+                        Année
+                        <select name="year" defaultValue={filters.year ?? ''}>
+                            <option value="">Toutes</option>
+                            {(choices?.years ?? []).map((year) => (
+                                <option key={year.value} value={year.value}>
+                                    {year.label}
+                                </option>
+                            ))}
+                        </select>
                     </label>
-                    <label className="flex flex-col">
-                        Année source (ID)
-                        <input name="year" type="number" min="1" defaultValue={filters.year} />
-                    </label>
-                    <label className="flex flex-col">
+                    <label>
                         Matricule
                         <input name="q" defaultValue={filters.q} />
                     </label>
-                    <label className="flex flex-col">
+                    <label>
                         Type de dossier
                         <select name="kind" defaultValue={filters.kind || ''}>
                             <option value="">Tous</option>
@@ -145,7 +153,7 @@ export default function Progression({ actor, abilities, entry, filters, counts, 
                             ))}
                         </select>
                     </label>
-                    <label className="flex flex-col">
+                    <label>
                         Statut
                         <select name="status" defaultValue={filters.status || ''}>
                             <option value="">Tous</option>
@@ -156,10 +164,12 @@ export default function Progression({ actor, abilities, entry, filters, counts, 
                             ))}
                         </select>
                     </label>
-                    <button className="admin-primary">Filtrer</button>
-                    <Link className="admin-secondary" href={route(prefix + 'index')}>
-                        Réinitialiser
-                    </Link>
+                    <div className="ds-filters__actions">
+                        <button className="ds-btn ds-btn--primary">Filtrer</button>
+                        <Link className="ds-btn ds-btn--ghost" href={route(prefix + 'index')}>
+                            Réinitialiser
+                        </Link>
+                    </div>
                 </form>
                 {entry && (
                     <section className="space-y-2 rounded-lg border p-4">
@@ -290,7 +300,7 @@ export default function Progression({ actor, abilities, entry, filters, counts, 
                                                         description: 'Utilisez une offre publiée de l’année et de la maquette cibles.',
                                                         action: route(prefix + 'retake', { progression: item.id }),
                                                         values: { item_id: retake.item_id },
-                                                        fields: [numeric('offering_id', 'Offre de cours (ID)'), reason],
+                                                        fields: [numeric('offering_id', 'N° de l’offre de cours'), reason],
                                                     })
                                                 }
                                             >

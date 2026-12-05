@@ -52,11 +52,16 @@ export default function Campaigns({ level, programs, years, campaigns, success }
                 />
                 <div className="mb-4 flex flex-wrap gap-4">
                     {level ? (
-                        <Link href={route('dashboard.admin.levels.details.show', { id: level.id, tab: 'conditions' })}>
+                        <Link
+                            className="ds-btn ds-btn--secondary ds-btn--sm"
+                            href={route('dashboard.admin.levels.details.show', { id: level.id, tab: 'conditions' })}
+                        >
                             Retour aux conditions générales du niveau
                         </Link>
                     ) : (
-                        <Link href="/app/dashboard/admin/levels">Conditions générales par niveau</Link>
+                        <Link className="ds-btn ds-btn--secondary ds-btn--sm" href="/app/dashboard/admin/levels">
+                            Conditions générales par niveau
+                        </Link>
                     )}
                 </div>
                 {success && (
@@ -69,8 +74,9 @@ export default function Campaigns({ level, programs, years, campaigns, success }
                         Configurez d’abord un programme dans Structure universitaire. Les formations historiques utilisent leurs conditions générales.
                     </p>
                 )}
-                <form className="review-filters" onSubmit={submit}>
-                    <div>
+                <form className="campaign-form" onSubmit={submit}>
+                    <h2 className="campaign-form__title">Ouvrir ou modifier une campagne</h2>
+                    <div className="campaign-form__wide">
                         <label htmlFor="campaign-program">Programme</label>
                         <select
                             id="campaign-program"
@@ -141,8 +147,8 @@ export default function Campaigns({ level, programs, years, campaigns, success }
                             <input id={key} type="date" value={form.data[key]} onChange={(event) => form.setData(key, event.target.value)} />
                         </div>
                     ))}
-                    <div>
-                        <label htmlFor="campaign-documents">Justificatifs obligatoires complémentaires (un par ligne)</label>
+                    <div className="campaign-form__full">
+                        <label htmlFor="campaign-documents">Pièces supplémentaires demandées (une par ligne, facultatif)</label>
                         <textarea
                             id="campaign-documents"
                             value={form.data.additional_documents}
@@ -150,7 +156,7 @@ export default function Campaigns({ level, programs, years, campaigns, success }
                             onChange={(event) => form.setData('additional_documents', event.target.value)}
                         />
                     </div>
-                    <div>
+                    <div className="campaign-form__full">
                         <label htmlFor="campaign-reason">Motif de la modification</label>
                         <input
                             id="campaign-reason"
@@ -161,9 +167,11 @@ export default function Campaigns({ level, programs, years, campaigns, success }
                             onChange={(event) => form.setData('reason', event.target.value)}
                         />
                     </div>
-                    <button className="admin-primary" disabled={form.processing || !programs.length}>
-                        Enregistrer la campagne
-                    </button>
+                    <div className="campaign-form__actions">
+                        <button className="ds-btn ds-btn--primary" disabled={form.processing || !programs.length}>
+                            Enregistrer la campagne
+                        </button>
+                    </div>
                     {Object.values(form.errors).length > 0 && (
                         <ul role="alert">
                             {Object.values(form.errors).map((error) => (

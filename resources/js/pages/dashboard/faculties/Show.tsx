@@ -41,7 +41,7 @@ export default function FacultyShow({ faculty, canManage }: { faculty: Faculty; 
         setView({ search: '', status: 'all' });
     };
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title={`${faculty.name} · Faculté`} />
             <div className="levels-catalog faculty-detail-page">
                 <div className="fd-topline">

@@ -519,7 +519,7 @@ function YearCalendar({
 
 export default function Calendar({ years, year, events, semesters, categories }: Props) {
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Calendrier académique" />
             <div className="ac-page">
                 {year ? (

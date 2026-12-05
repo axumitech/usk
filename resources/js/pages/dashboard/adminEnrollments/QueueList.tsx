@@ -71,7 +71,7 @@ export default function QueueList({ enrollments, filters, faculties, years, succ
             onFinish: () => setLoading(false),
         });
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title={title + ' · Admissions'} />
             <div className="admin-enrollments">
                 <PageHeading

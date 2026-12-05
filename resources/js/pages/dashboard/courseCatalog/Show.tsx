@@ -40,7 +40,7 @@ export default function CatalogCourse({
     const [modal, setModal] = useState<FormSpec | null>(null);
     const { flash } = usePage<{ flash?: { success?: string } }>().props;
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title={course.title} />
             {modal && <AcademicForm spec={modal} onClose={() => setModal(null)} onSuccess={() => setModal(null)} />}
             <main className="student-portal academic-administration">

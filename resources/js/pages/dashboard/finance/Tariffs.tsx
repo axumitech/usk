@@ -303,7 +303,7 @@ export default function Tariffs(props: Props) {
     };
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Barèmes des frais" />
             {notice && <FeedbackToast feedback={{ id: 0, message: notice, tone: 'success' }} onDismiss={() => setNotice(null)} />}
             {spec && (

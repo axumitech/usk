@@ -14,7 +14,7 @@ export default function Printing({ rows, term, after, next }: { rows: Row[]; ter
     const [query, setQuery] = useState(term);
     const errors = usePage().props.errors;
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Génération et impression" />
             <div className="cr-page">
                 <PageHeading

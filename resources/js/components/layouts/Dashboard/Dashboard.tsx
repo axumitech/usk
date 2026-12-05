@@ -1,4 +1,3 @@
-import AppsNavigation from '@/components/admin/AppsNavigation';
 import DetailNavigation from '@/components/admin/DetailNavigation';
 import FeedbackToast from '@/components/admin/FeedbackToast';
 import DashboardHeader from '@/components/layouts/Dashboard/DashboardHeader';
@@ -17,16 +16,15 @@ import '../../../../css/dashboard/admin-apps.css';
 import '../../../../css/dashboard/night.css';
 import '../../../../css/dashboard/usk-theme.css';
 import '../../../../css/dashboard/system.css';
+import '../../../../css/dashboard/harmony.css';
 
 // Composant Dashboard principal
 const Dashboard = ({
     children,
     authPage = false,
-    hideAppsNavigation = false,
 }: {
     children: React.ReactNode;
     authPage?: boolean;
-    hideAppsNavigation?: boolean;
 }) => {
     const [currentActiveMenu, setCurrentActiveMenu] = useState<string | null>(null);
     const [isMobile, setIsMobile] = useState(false);
@@ -46,7 +44,6 @@ const Dashboard = ({
     const actionFeedback = flash !== dismissedActionFlash && typeof flash?.dashboardAction === 'string' ? flash.dashboardAction : null;
     const dismissActionFeedback = useCallback(() => setDismissedActionFlash(flash ?? null), [flash]);
     const isAdminApps = /^dashboard\/(academicYear|faculties|levels|blog|adminEnrollments|studentAcademic|professors|schedule|seo)\//.test(component);
-    const showAppsNavigation = isAdminApps && !hideAppsNavigation && component !== 'dashboard/adminEnrollments/Overview';
     const isStudentOverview = component === 'dashboard/student/Portal' && props.section === 'overview';
     const isStudentProfile = component === 'dashboard/student/Portal' && props.section === 'profile';
     const profileView = isStudentProfile ? (props.profile_view ?? 'overview') : null;
@@ -188,7 +185,6 @@ const Dashboard = ({
                 }
             >
                 {user && !authPage && <WorkspaceSwitcher />}
-                {!studentApp && !teacherApp && showAppsNavigation && <AppsNavigation />}
                 {!studentApp && !teacherApp && isAdminApps && <DetailNavigation />}
                 <DashboardArrivalContext.Provider value={arriving}>{children}</DashboardArrivalContext.Provider>
             </PageContent>

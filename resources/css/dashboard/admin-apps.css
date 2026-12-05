@@ -79,63 +79,6 @@
     --color-violet-950: #2e2510;
     background: var(--usk-night-surface, #f7f5ef);
 }
-.admin-apps-context {
-    margin-bottom: 30px;
-    padding-bottom: 22px;
-    border-bottom: 1px solid var(--usk-night-border, #dce3d5);
-}
-.admin-apps-eyebrow {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.15em;
-    color: var(--usk-night-mint, var(--usk-day-muted, #819076));
-    margin-bottom: 17px;
-}
-.admin-apps-eyebrow > span:first-child {
-    width: 6px;
-    height: 6px;
-    background: var(--usk-night-warm, #b59444);
-    border-radius: 50%;
-}
-.admin-apps-context-divider {
-    color: var(--usk-night-muted, #c3cbb8);
-    margin-inline: 4px;
-}
-.admin-apps-context nav {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    padding: 3px 3px 7px;
-}
-.admin-apps-context nav a {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    white-space: nowrap;
-    padding: 10px 16px;
-    min-height: 42px;
-    font-size: 14px;
-    color: var(--usk-night-mint, var(--usk-day-green, #708067));
-    border: 1px solid transparent;
-    border-radius: 7px;
-    text-decoration: none;
-    transition:
-        background 0.2s,
-        color 0.2s;
-}
-.admin-apps-context nav a:hover {
-    background: var(--usk-night-raised, #edf0e5);
-    color: var(--usk-night-text, #073e32);
-}
-.admin-apps-context nav a[aria-current='page'] {
-    background: var(--usk-night-brand-deep, #073e32);
-    color: var(--usk-night-gold, #f0d593);
-    border-color: var(--usk-night-field-border, #073e32);
-}
 .admin-page-heading {
     display: flex;
     align-items: center;
@@ -333,13 +276,6 @@
         flex-direction: column;
         gap: 18px;
     }
-    .admin-apps-context {
-        margin-bottom: 24px;
-    }
-    .admin-apps-context nav a {
-        padding: 10px 13px;
-        font-size: 13px;
-    }
     .usk-admin-apps main > div {
         padding-inline: 16px;
     }
@@ -396,8 +332,7 @@
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    .usk-admin-apps main *,
-    .admin-apps-context * {
+    .usk-admin-apps main * {
         animation: none !important;
         transition: none !important;
     }

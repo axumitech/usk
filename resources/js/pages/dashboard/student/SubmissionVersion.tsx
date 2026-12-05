@@ -19,7 +19,7 @@ type Props = {
 
 export default function SubmissionVersion(props: Props) {
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title={props.administrative ? 'Dépôt pédagogique' : 'Mon dépôt pédagogique'} />
             <main className="student-portal">
                 <section className="portal-panel">

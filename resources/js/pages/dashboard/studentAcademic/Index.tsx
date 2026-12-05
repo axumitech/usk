@@ -709,7 +709,7 @@ export default function Index(props: Props) {
         { id: 'requests', label: 'Demandes', icon: MessageSquare, show: props.abilities.access },
     ];
     return (
-        <Dashboard hideAppsNavigation={tab === 'students'}>
+        <Dashboard>
             <Head title={tab === 'students' ? directoryTitle : tab === 'requests' ? 'Demandes de scolarité' : 'Nos étudiants'} />
             {feedback && (
                 <FeedbackToast key={feedback.id} feedback={feedback} onDismiss={() => {

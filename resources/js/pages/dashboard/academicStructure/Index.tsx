@@ -932,12 +932,11 @@ export default function AcademicStructure() {
                 {context.abilities.manage && (tab === 'programs' || tab === 'curriculum') && (
                     <details
                         className="as-panel as-disclosure"
-                        open={tab === 'programs' || Boolean(context.filters.student_q) || (context.unmapped?.current_page ?? 1) > 1}
+                        open={Boolean(context.filters.student_q) || (context.unmapped?.current_page ?? 1) > 1}
                     >
                         <summary>Inscriptions sans maquette ({context.unmapped?.total ?? 0})</summary>
                         <p className="as-note">
-                            Ces dossiers sont conservés en l’état. Aucune version récente ne leur est attribuée automatiquement. Sélectionnez une
-                            maquette compatible pour un rattachement motivé.
+                            Ces inscriptions n’ont pas encore de maquette. Ouvrez une maquette compatible pour les y rattacher.
                         </p>
                         <form
                             className="as-toolbar"

@@ -51,7 +51,7 @@ export default function Delivery({ cards, status, term, success }: Props) {
     const href = (next: Status) => route(prefix + 'delivery', { status: next, q: term || undefined });
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Délivrance des cartes" />
             <div className="cr-page">
                 <PageHeading

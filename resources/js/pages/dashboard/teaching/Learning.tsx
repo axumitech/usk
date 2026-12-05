@@ -409,7 +409,7 @@ export default function Learning({
     );
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title={teacher ? (selected?.title ?? 'Supports de cours') : 'Ressources pédagogiques'} />
             {modal && (
                 <AcademicForm

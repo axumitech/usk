@@ -154,7 +154,7 @@ export default function Index({ templates, selectedId }: Props) {
     const selected = creating ? undefined : (templates.find(({ id }) => id === selectedId) ?? templates[0]);
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Modèles de cartes" />
             <div className="ct-page">
                 <PageHeading
