@@ -1,0 +1,365 @@
+.student-result-encouragement {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    background: #0a1630;
+    color: #eef3ff;
+    font-family: 'DM Sans', sans-serif;
+    text-align: center;
+}
+
+.student-result-encouragement::backdrop {
+    background: #0a1630;
+}
+
+.result-encouragement-stage {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    min-height: 100%;
+    grid-template-rows: auto 1fr;
+    overflow: clip;
+    padding: max(0.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
+        max(1rem, env(safe-area-inset-left));
+    background:
+        radial-gradient(ellipse at 50% 110%, #f2a54a40, transparent 55%), radial-gradient(ellipse at 12% 18%, #3d5fb045, transparent 50%),
+        linear-gradient(170deg, #12244d, #0a1630 60%, #081022);
+}
+
+/* A sun that rises slowly behind the content. */
+.result-encouragement-sun {
+    position: absolute;
+    z-index: -2;
+    left: 50%;
+    bottom: -38vmin;
+    width: 76vmin;
+    height: 76vmin;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffd58a 0%, #f2a54a 38%, #f2a54a00 70%);
+    opacity: 0.55;
+    transform: translate(-50%, 18vmin);
+    animation: result-encouragement-rise 3.6s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+    pointer-events: none;
+}
+
+/* A climbing path drawn from the bottom left to the top right. */
+.result-encouragement-path {
+    position: absolute;
+    z-index: -1;
+    inset: auto 0 0;
+    width: 100%;
+    height: 38%;
+    pointer-events: none;
+}
+
+.result-encouragement-path path {
+    fill: none;
+    stroke: #ffd58a;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 900;
+    stroke-dashoffset: 900;
+    opacity: 0.55;
+    animation: result-encouragement-draw 2.8s 0.4s ease-out forwards;
+}
+
+.result-encouragement-sparks {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+}
+
+.result-encouragement-sparks i {
+    position: absolute;
+    bottom: -12px;
+    left: var(--spark-left);
+    width: var(--spark-size);
+    height: var(--spark-size);
+    border-radius: 50%;
+    background: #ffe0a3;
+    box-shadow: 0 0 10px #ffc86b;
+    opacity: 0;
+    animation: result-encouragement-spark var(--spark-duration) var(--spark-delay) ease-in infinite;
+}
+
+.result-encouragement-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+}
+
+.result-encouragement-brand {
+    display: flex;
+    gap: 0.7rem;
+    align-items: center;
+}
+
+.result-encouragement-brand img {
+    padding: 4px;
+    border-radius: 50%;
+    background: #f6f1e4;
+}
+
+.student-result-encouragement .result-encouragement-brand strong,
+.usk-dashboard .student-portal .student-result-encouragement .result-encouragement-brand strong {
+    display: block;
+    font-size: 0.98rem;
+}
+
+.student-result-encouragement .result-encouragement-brand span,
+.usk-dashboard .student-portal .student-result-encouragement .result-encouragement-brand span {
+    color: #b8c6e6;
+    font-size: 0.85rem;
+}
+
+.result-encouragement-sound {
+    display: inline-flex;
+    gap: 0.45rem;
+    align-items: center;
+    padding: 0.55rem 0.9rem;
+    border: 1px solid #ffffff38;
+    border-radius: 999px;
+    background: #ffffff12;
+    color: inherit;
+    font: inherit;
+    font-size: 0.88rem;
+    cursor: pointer;
+}
+
+.result-encouragement-sound:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.result-encouragement-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    align-self: center;
+    width: min(100%, 44rem);
+    margin: 0 auto;
+    padding: clamp(1.5rem, 5vh, 3rem) 0;
+}
+
+.result-encouragement-emblem {
+    display: grid;
+    width: 6.2rem;
+    height: 6.2rem;
+    place-items: center;
+    border: 2px solid #ffd58a;
+    border-radius: 50%;
+    background: #ffffff10;
+    color: #ffd58a;
+    box-shadow: 0 0 0 10px #ffd58a14;
+    animation:
+        result-encouragement-pop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both,
+        result-encouragement-breathe 3s 0.8s ease-in-out infinite;
+}
+
+.student-result-encouragement .result-encouragement-title,
+.usk-dashboard .student-portal .student-result-encouragement .result-encouragement-title {
+    margin: 1.4rem 0 0.6rem;
+    font-family: 'Libre Caslon Display', Georgia, serif;
+    font-size: clamp(2.1rem, 7vw, 3.6rem);
+    font-weight: 400;
+    line-height: 1.08;
+    color: #fff4dc;
+    animation: result-encouragement-up 0.8s 0.25s ease-out both;
+}
+
+.student-result-encouragement .result-encouragement-message,
+.usk-dashboard .student-portal .student-result-encouragement .result-encouragement-message {
+    max-width: 34rem;
+    margin: 0;
+    color: #dbe4f7;
+    font-size: clamp(1.02rem, 2.6vw, 1.2rem);
+    line-height: 1.5;
+    animation: result-encouragement-up 0.8s 0.45s ease-out both;
+}
+
+.student-result-encouragement .result-encouragement-year,
+.usk-dashboard .student-portal .student-result-encouragement .result-encouragement-year {
+    margin: 0.7rem 0 0;
+    color: #ffd58a;
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.student-result-encouragement .result-encouragement-steps,
+.usk-dashboard .student-portal .student-result-encouragement .result-encouragement-steps {
+    display: grid;
+    gap: 0.65rem;
+    width: 100%;
+    margin: 1.6rem 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+    text-align: left;
+}
+
+.student-result-encouragement .result-encouragement-steps li,
+.usk-dashboard .student-portal .student-result-encouragement .result-encouragement-steps li {
+    position: relative;
+    padding: 0.85rem 1rem 0.85rem 3.3rem;
+    border: 1px solid #ffffff1f;
+    border-radius: 14px;
+    background: #ffffff0d;
+    color: #dbe4f7;
+    line-height: 1.45;
+    counter-increment: step;
+    animation: result-encouragement-up 0.6s calc(0.9s + var(--step) * 0.25s) ease-out both;
+}
+
+.result-encouragement-steps li::before {
+    position: absolute;
+    top: 0.8rem;
+    left: 0.9rem;
+    display: grid;
+    width: 1.75rem;
+    height: 1.75rem;
+    place-items: center;
+    border-radius: 50%;
+    background: #ffd58a;
+    color: #12244d;
+    content: counter(step);
+    font-weight: 700;
+}
+
+.student-result-encouragement .result-encouragement-steps strong,
+.usk-dashboard .student-portal .student-result-encouragement .result-encouragement-steps strong {
+    color: #fff4dc;
+}
+
+.result-encouragement-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: center;
+    margin-top: 1.6rem;
+    animation: result-encouragement-up 0.6s 1.7s ease-out both;
+}
+
+.result-encouragement-primary,
+.result-encouragement-secondary {
+    display: inline-flex;
+    gap: 0.55rem;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.1rem;
+    padding: 0.75rem 1.4rem;
+    border-radius: 14px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.result-encouragement-primary {
+    border: 0;
+    background: linear-gradient(135deg, #ffd58a, #f2a54a);
+    color: #12244d;
+    box-shadow: 0 12px 30px #f2a54a40;
+}
+
+.result-encouragement-secondary {
+    border: 1px solid #ffffff45;
+    background: transparent;
+    color: #eef3ff;
+}
+
+.result-encouragement-primary:focus-visible,
+.result-encouragement-secondary:focus-visible,
+.result-encouragement-sound:focus-visible {
+    outline: 3px solid #ffd58a;
+    outline-offset: 3px;
+}
+
+@media (max-width: 550px) {
+    .result-encouragement-actions {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .result-encouragement-primary,
+    .result-encouragement-secondary {
+        width: 100%;
+    }
+}
+
+@keyframes result-encouragement-rise {
+    to {
+        transform: translate(-50%, 0);
+        opacity: 0.85;
+    }
+}
+
+@keyframes result-encouragement-draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes result-encouragement-spark {
+    0% {
+        opacity: 0;
+        transform: translateY(0) scale(0.6);
+    }
+    15% {
+        opacity: 0.9;
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-95vh) scale(1);
+    }
+}
+
+@keyframes result-encouragement-pop {
+    from {
+        opacity: 0;
+        transform: scale(0.4);
+    }
+}
+
+@keyframes result-encouragement-breathe {
+    50% {
+        box-shadow: 0 0 0 18px #ffd58a10;
+    }
+}
+
+@keyframes result-encouragement-up {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .result-encouragement-stage *,
+    .result-encouragement-sun {
+        animation: none !important;
+    }
+
+    .result-encouragement-path path {
+        stroke-dashoffset: 0;
+    }
+
+    .result-encouragement-sun {
+        transform: translate(-50%, 0);
+    }
+
+    .result-encouragement-sparks {
+        display: none;
+    }
+}

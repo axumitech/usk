@@ -22,10 +22,13 @@ vm.runInNewContext(ts.transpileModule(source, {
         if (name === '@inertiajs/react') return {
             Link: ({ children, ...props }) => React.createElement('a', props, children),
             usePage: () => ({ props: { flash } }),
+            useForm: (data) => ({ data, errors: {}, processing: false, setData() {}, post() {}, reset() {}, clearErrors() {}, setError() {} }),
         };
         if (name === 'lucide-react') return new Proxy({}, { get: () => () => null });
         if (name === '@/lib/studentEnrollment') return { formatDate: (date) => date };
-        if (name === '@/components/admin/Pagination' || name === './StudentResultCelebration') return { default: () => null };
+        if (name === '@/components/admin/Pagination') return { default: () => null };
+        if (name === './StudentResultCelebration') return { default: (props) => React.createElement('div', { 'data-scene': 'celebration' }, props.achievementLabel) };
+        if (name === './StudentResultEncouragement') return { default: (props) => React.createElement('div', { 'data-scene': 'encouragement', 'data-appeal': String(props.canAppeal) }) };
         if (name.endsWith('.css')) return {};
         return require(name);
     },
@@ -150,4 +153,40 @@ test('Une édition annuelle publiée s’affiche sans annoncer des résultats in
     });
     assert.match(html, /Algorithmique/);
     assert.doesNotMatch(html, /Résultats pas encore disponibles|aria-label="Semestres"/);
+});
+
+const annualEdition = (outcome, extra = {}) => ({
+    selected: {
+        ...firstResult, reference: 'ANNUEL', period_scope: null, unmapped_period_keys: ['AN'], outcome, can_appeal: true, deadline: '2026-07-15',
+        periods: { AN: { name: 'Année complète', grade: '15', units: [unit.id] } }, ...extra,
+    },
+    semesters: [
+        { number: 1, status: 'in_progress', period_key: null, reference: null, passed: false, outcome: null, courses: [] },
+        { number: 2, status: 'in_progress', period_key: null, reference: null, passed: false, outcome: null, courses: [] },
+    ],
+    selected_semester: null,
+});
+
+test('Une année validée par le jury lance la célébration de réussite', () => {
+    const html = renderResult(unit, annualEdition('passed'));
+    assert.match(html, /data-scene="celebration">Votre année est validée\./);
+    assert.doesNotMatch(html, /data-scene="encouragement"/);
+    assert.match(html, /Revoir la célébration/);
+});
+
+test('Un échec publié affiche l’encouragement et propose le recours', () => {
+    const html = renderResult(unit, annualEdition('failed'));
+    assert.match(html, /data-scene="encouragement" data-appeal="true"/);
+    assert.doesNotMatch(html, /data-scene="celebration"/);
+    assert.match(html, /Revoir le message d’encouragement/);
+});
+
+test('Un passage conditionnel ne déclenche ni célébration ni encouragement', () => {
+    const html = renderResult(unit, annualEdition('conditional'));
+    assert.doesNotMatch(html, /data-scene=/);
+});
+
+test('Un semestre publié non validé affiche aussi l’encouragement', () => {
+    const html = renderResult(unit, { semesters: [{ number: 1, status: 'published', period_key: 's1', reference: 'REF', passed: false, outcome: 'failed' }] });
+    assert.match(html, /data-scene="encouragement"/);
 });

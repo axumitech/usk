@@ -76,6 +76,7 @@ final class StudentResultsController
             'periods' => (object) $periods,
             'unmapped_period_keys' => $unmapped,
             'can_download_documents' => $completeDocuments,
+            'outcome' => StudentResultPeriods::outcome($selected),
             'units' => collect($selected->snapshot['units'])->filter(fn ($unit) => isset($periods[$unit['period_code']]))
                 ->values()->map(fn ($unit) => Arr::only($unit, ['id', 'name', 'code', 'period_code', 'credits', 'earned_credits', 'grade', 'status']) + [
                     'is_composite' => $unit['is_composite'] ?? (count($unit['items']) > 1 && ! CurriculumUnit::isCatalogGroup($unit['code'] ?? '', $unit['name'])),

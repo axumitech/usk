@@ -19,6 +19,27 @@ final class StudentResultPeriods
 
     public function __construct(private AcademicAccessService $access) {}
 
+    /**
+     * Outcome of a published edition (or of one of its periods) as the student reads it:
+     * every unit acquired or a progression to the next level is a success; a conditional progression is neither.
+     *
+     * @param  array<int, int|string>|null  $unitIds
+     * @return 'passed'|'conditional'|'failed'
+     */
+    public static function outcome(AcademicOfficialResult $edition, ?array $unitIds = null): string
+    {
+        $units = collect($edition->snapshot['units'] ?? []);
+        if ($unitIds !== null) {
+            $units = $units->whereIn('id', $unitIds);
+        }
+        $progression = $edition->run?->context['decisions'][$edition->decision]['progression'] ?? null;
+        if ($progression === 'next' || ($units->isNotEmpty() && $units->every(fn ($unit) => in_array($unit['status'], self::ACQUIRED, true)))) {
+            return 'passed';
+        }
+
+        return $progression === 'conditional' ? 'conditional' : 'failed';
+    }
+
     public function published(AcademicEnrollment $entry): Builder
     {
         return AcademicOfficialResult::published()->where('academic_enrollment_id', $entry->id)
@@ -153,7 +174,9 @@ final class StudentResultPeriods
             $status = 'in_progress';
             if ($edition) {
                 $units = collect($edition['edition']->snapshot['units'])->whereIn('id', $edition['period']['units']);
-                $passed = $units->every(fn ($unit) => in_array($unit['status'], self::ACQUIRED, true));
+                $decision = $edition['edition']->run->context['decisions'][$edition['edition']->decision] ?? null;
+                $passed = $units->every(fn ($unit) => in_array($unit['status'], self::ACQUIRED, true))
+                    || ($decision['progression'] ?? null) === 'next';
                 $status = 'published';
             } elseif ($courseStates !== [] && collect($courseStates)->every(fn ($course) => $course['state'] === 'evaluated')) {
                 $status = 'awaiting_publication';
@@ -164,6 +187,7 @@ final class StudentResultPeriods
                 'reference' => $edition ? $edition['edition']->reference : null,
                 'status' => $status,
                 'passed' => $passed,
+                'outcome' => $edition ? self::outcome($edition['edition'], $edition['period']['units']) : null,
                 'courses' => $courseStates,
             ];
         }

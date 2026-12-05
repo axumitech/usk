@@ -44,6 +44,12 @@ Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 've
     ->middleware(['auth', 'signed']);
 
 Route::prefix('app')->group(function () {
+    Route::get('/demo/resultats-reussite', function () {
+        abort_unless(app()->environment('local'), 404);
+
+        return \Inertia\Inertia::render('demo/ResultCelebrationDemo');
+    })->name('demo.resultats-reussite');
+
     Route::get('/sw.js', PwaWorkerController::class)
         ->withoutMiddleware([
             StartNavigationSession::class,
