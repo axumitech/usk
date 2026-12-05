@@ -41,6 +41,15 @@ type AttendanceRecord = {
     source: 'qr' | 'nfc' | 'manual' | null;
 };
 
+type OngoingCheckIn = {
+    id: number;
+    course: string;
+    ends_at: string;
+    status: AttendanceStatus;
+    checked_in_at: string | null;
+    source: 'qr' | 'nfc' | 'manual';
+};
+
 type Filters = { course: number | null; from: string | null; to: string | null; status: StatusFilter | null };
 
 type Props = {
@@ -52,6 +61,7 @@ type Props = {
     breakdown: (Course & Summary)[];
     trend: ({ month: string } & Summary)[];
     history: { data: AttendanceRecord[]; links: { url: string | null; label: string; active: boolean }[]; total: number };
+    ongoing?: OngoingCheckIn[];
     links: { attendance: string; schedule: string; absences: string };
 };
 
@@ -265,6 +275,42 @@ function CourseAttendance({ breakdown, filters, href }: { breakdown: Props['brea
     );
 }
 
+function OngoingCheckIns({ items }: { items: OngoingCheckIn[] }) {
+    if (!items.length) return null;
+    return (
+        <section className="attendance-ongoing" aria-labelledby="attendance-ongoing-title" role="status">
+            <span className="attendance-ongoing-icon" aria-hidden="true">
+                <ScanLine size={22} />
+            </span>
+            <div>
+                <h2 id="attendance-ongoing-title">{items.length === 1 ? 'Pointage enregistré' : 'Pointages enregistrés'}</h2>
+                <ul>
+                    {items.map((item) => (
+                        <li key={item.id}>
+                            <strong>{item.course}</strong>
+                            <span className="attendance-record-status" data-status={item.status}>
+                                {statuses[item.status].label}
+                            </span>
+                            <small>
+                                {sourceLabels[item.source]}
+                                {item.checked_in_at && (
+                                    <>
+                                        {' · à '}
+                                        <time dateTime={item.checked_in_at}>{time(item.checked_in_at)}</time>
+                                    </>
+                                )}
+                                {' · séance en cours jusqu’à '}
+                                <time dateTime={item.ends_at}>{time(item.ends_at)}</time>
+                            </small>
+                        </li>
+                    ))}
+                </ul>
+                <p>Cette présence sera ajoutée à vos compteurs à la fin de la séance.</p>
+            </div>
+        </section>
+    );
+}
+
 function RecordRow({ record }: { record: AttendanceRecord }) {
     const status = record.status ?? 'pending';
     const { label, icon: Icon } = statuses[status];
@@ -382,7 +428,7 @@ function AttendanceHistory({
     );
 }
 
-export default function Attendance({ studentChrome, academic, filters, summary, courses, breakdown, trend, history, links }: Props) {
+export default function Attendance({ studentChrome, academic, filters, summary, courses, breakdown, trend, history, ongoing = [], links }: Props) {
     const course = courses.find(({ id }) => id === filters.course);
     const filterKey = `${academic.id}:${filters.course}:${filters.from}:${filters.to}:${filters.status}`;
     return (
@@ -404,6 +450,7 @@ export default function Attendance({ studentChrome, academic, filters, summary, 
                         )}
                     </div>
                 </div>
+                <OngoingCheckIns items={ongoing} />
                 <AttendanceHero key={filterKey} summary={summary} course={course} />
                 <AttendanceFilters key={filterKey} courses={courses} filters={filters} href={links.attendance} />
                 <section className="attendance-metrics" aria-label="Bilan des présences">

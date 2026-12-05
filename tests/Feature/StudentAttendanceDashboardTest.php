@@ -59,7 +59,9 @@ final class StudentAttendanceDashboardTest extends TestCase
             ->where('trend.1.month', '2026-11')->where('trend.1.recorded', 3)
             ->where('history.total', 6)->where('history.data.0.id', $ongoing->id)->where('history.data.0.source', 'qr')
             ->where('history.data.1.id', $pending->id)->where('history.data.1.status', null)
-            ->where('history.data.4.checked_in_at', '2026-10-31T23:17:00.000000Z')->where('history.data.5.source', 'nfc'));
+            ->where('history.data.4.checked_in_at', '2026-10-31T23:17:00.000000Z')->where('history.data.5.source', 'nfc')
+            // The in-progress check-in is shown at once, before it enters the counters.
+            ->has('ongoing', 1)->where('ongoing.0.id', $ongoing->id)->where('ongoing.0.status', 'present')->where('ongoing.0.source', 'qr'));
 
         $this->get($url.'&status=excused')->assertInertia(fn (Assert $page) => $page
             ->where('summary.recorded', 4)->where('history.total', 1)->where('history.data.0.id', $excusedSession->id)
