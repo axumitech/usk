@@ -153,7 +153,9 @@ final class StudentResultPeriods
             $status = 'in_progress';
             if ($edition) {
                 $units = collect($edition['edition']->snapshot['units'])->whereIn('id', $edition['period']['units']);
-                $passed = $units->every(fn ($unit) => in_array($unit['status'], self::ACQUIRED, true));
+                $decision = $edition['edition']->run->context['decisions'][$edition['edition']->decision] ?? null;
+                $passed = $units->every(fn ($unit) => in_array($unit['status'], self::ACQUIRED, true))
+                    || ($decision['progression'] ?? null) === 'next';
                 $status = 'published';
             } elseif ($courseStates !== [] && collect($courseStates)->every(fn ($course) => $course['state'] === 'evaluated')) {
                 $status = 'awaiting_publication';

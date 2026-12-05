@@ -407,6 +407,7 @@ export default function StudentResultCelebration({
                 <audio
                     ref={fanfare}
                     src={fanfareUrl}
+                    autoPlay
                     hidden
                     preload="auto"
                     onPlaying={({ currentTarget }) => {
