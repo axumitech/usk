@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import '../../../css/student-results.css';
 import StudentResultCelebration from './StudentResultCelebration';
+import StudentResultEncouragement from './StudentResultEncouragement';
 import type { Academic } from './types';
 
 type Period = { name: string; grade: string | null; units: number[] };
@@ -44,6 +45,7 @@ type Selected = Summary & {
     credits: { earned: number; planned: number; registered: number; compensated: number; recognized: number; remaining: number };
     unmapped_period_keys: string[];
     can_download_documents: boolean;
+    outcome?: Outcome;
     deadline: string | null;
     can_appeal: boolean;
     appeals: { id: number; result_target: string; status: string; response: string | null }[];
@@ -63,8 +65,10 @@ type Semester = {
     reference: string | null;
     status: 'in_progress' | 'awaiting_publication' | 'published';
     passed: boolean;
+    outcome?: Outcome | null;
     courses: CourseProgress[];
 };
+type Outcome = 'passed' | 'conditional' | 'failed';
 type GradeSection = { result: Selected; periodKey: string; semester?: Semester };
 type AnnualDownload = { reference: string; kind: 'report'; first_reference: string };
 export type OfficialResultsProps = {
@@ -94,6 +98,8 @@ const appeals: Record<string, string> = {
 };
 const quantity = (value: number, divisor = 100) => new Intl.NumberFormat('fr', { maximumFractionDigits: 3 }).format(value / divisor);
 
+const appealFormId = 'student-result-appeal';
+
 function AppealForm({ result, academic, semester }: { result: Selected; academic: number; semester?: 1 | 2 }) {
     const form = useForm({ target: '', body: '', file: null as File | null });
     const limits = usePage<{ uploadLimits?: UploadLimits }>().props.uploadLimits ?? defaultUploadLimits;
@@ -104,7 +110,7 @@ function AppealForm({ result, academic, semester }: { result: Selected; academic
     ].filter((item) => !filed.has(item.code));
     if (!targets.length) return null;
     return (
-        <details className="student-results-disclosure">
+        <details className="student-results-disclosure" id={appealFormId}>
             <summary>Déposer un recours</summary>
             <form
                 className="portal-form"
@@ -474,14 +480,23 @@ function PublishedSheet({
 }) {
     const [revealed, setRevealed] = useState(false);
     const heading = useRef<HTMLHeadingElement>(null);
-    const celebrate = semester?.passed === true;
+    // A semester sheet follows its semester; a sheet not split by semester follows the published decision.
+    const celebrate = semester ? semester.passed === true : result.outcome === 'passed';
+    const encourage = !celebrate && (semester ? semester.outcome === 'failed' : result.outcome === 'failed');
+    const [appealRequested, setAppealRequested] = useState(false);
     const fullYear = semester?.number === 2 && gradeSections.length === 2;
     useEffect(() => {
-        if (revealed && celebrate && heading.current) {
+        if (!revealed) return;
+        const appeal = appealRequested ? document.getElementById(appealFormId) : null;
+        if (appeal instanceof HTMLDetailsElement) {
+            appeal.open = true;
+            appeal.scrollIntoView({ block: 'start' });
+            appeal.querySelector('summary')?.focus({ preventScroll: true });
+        } else if ((celebrate || encourage) && heading.current) {
             heading.current.focus({ preventScroll: true });
             heading.current.scrollIntoView({ block: 'start' });
         }
-    }, [revealed, celebrate]);
+    }, [revealed, celebrate, encourage, appealRequested]);
 
     const annualReport = fullYear ? annualDownload : null;
     const separateEditions = fullYear && gradeSections[0].result.reference !== result.reference;
@@ -502,14 +517,35 @@ function PublishedSheet({
             {celebrate && !revealed && (
                 <StudentResultCelebration
                     studentName={academic.name}
-                    semesterLabel={semesterNames[semester.number].toLowerCase()}
+                    semesterLabel={semester ? semesterNames[semester.number].toLowerCase() : 'année'}
                     achievementLabel={
-                        fullYear && gradeSections.every((section) => section.semester?.passed) ? 'Vos deux semestres sont validés.' : undefined
+                        !semester
+                            ? 'Votre année est validée.'
+                            : fullYear && gradeSections.every((section) => section.semester?.passed)
+                              ? 'Vos deux semestres sont validés.'
+                              : undefined
                     }
                     yearLabel={academic.year}
                     facultyName={academic.faculty}
                     photoUrl={academic.photo_url}
                     onViewResults={() => setRevealed(true)}
+                />
+            )}
+            {encourage && !revealed && (
+                <StudentResultEncouragement
+                    studentName={academic.name}
+                    yearLabel={academic.year}
+                    facultyName={academic.faculty}
+                    canAppeal={result.can_appeal}
+                    appealDeadline={result.deadline ? formatDate(result.deadline, true) : null}
+                    onAppeal={() => {
+                        setAppealRequested(true);
+                        setRevealed(true);
+                    }}
+                    onViewResults={() => {
+                        setAppealRequested(false);
+                        setRevealed(true);
+                    }}
                 />
             )}
             <header className="student-results-sheet-header">
@@ -542,9 +578,9 @@ function PublishedSheet({
                             </div>
                         </dl>
                     </div>
-                    {celebrate && (
+                    {(celebrate || encourage) && (
                         <button className="student-results-replay" type="button" onClick={replayCelebration}>
-                            <Sparkles size={17} aria-hidden="true" /> Revoir la célébration
+                            <Sparkles size={17} aria-hidden="true" /> {celebrate ? 'Revoir la célébration' : 'Revoir le message d’encouragement'}
                         </button>
                     )}
                 </div>
