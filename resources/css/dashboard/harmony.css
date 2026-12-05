@@ -1,0 +1,243 @@
+/*
+ * Harmonisation of the administration screens, loaded after every page style.
+ * One look for tabs, labelled fields, row actions and related-page links, so that
+ * what can be clicked always looks clickable. Student and teacher spaces keep their own design.
+ */
+
+/* ---------- Tabs: every section reads as a button, the open one is filled. ---------- */
+.usk-dashboard:not(.usk-student-app, .usk-teacher-app)
+    :is(.student-dossier-tabs, .portal-tabs, .ds-tabs, .as-tabs, .ci-tabs, .student-tabs, .ld-nav > [role='tablist']) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 0 22px;
+    padding: 5px;
+    overflow: visible;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius-lg);
+    background: var(--ds-raised);
+}
+.usk-dashboard:not(.usk-student-app, .usk-teacher-app)
+    :is(.student-dossier-tabs, .portal-tabs, .ds-tabs, .as-tabs, .ci-tabs, .student-tabs, .ld-nav > [role='tablist'])
+    > :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    margin: 0;
+    padding: 0 14px;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius);
+    background: var(--ds-surface);
+    box-shadow: var(--ds-shadow);
+    color: var(--ds-text);
+    font: 600 13.5px/1.2 var(--ds-font);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background-color var(--ds-duration) var(--ds-ease),
+        border-color var(--ds-duration),
+        color var(--ds-duration);
+}
+.usk-dashboard:not(.usk-student-app, .usk-teacher-app)
+    :is(.student-dossier-tabs, .portal-tabs, .ds-tabs, .as-tabs, .ci-tabs, .student-tabs, .ld-nav > [role='tablist'])
+    > :is(a, button):hover {
+    border-color: var(--ds-brand);
+    background: var(--ds-hover);
+    color: var(--ds-text);
+}
+.usk-dashboard:not(.usk-student-app, .usk-teacher-app)
+    :is(.student-dossier-tabs, .portal-tabs, .ds-tabs, .as-tabs, .ci-tabs, .student-tabs, .ld-nav > [role='tablist'])
+    > :is([aria-current='page'], [aria-current='true'], [aria-selected='true'], .is-active),
+.usk-dashboard:not(.usk-student-app, .usk-teacher-app)
+    :is(.student-dossier-tabs, .portal-tabs, .ds-tabs, .as-tabs, .ci-tabs, .student-tabs, .ld-nav > [role='tablist'])
+    > :is([aria-current='page'], [aria-current='true'], [aria-selected='true'], .is-active):hover {
+    border-color: var(--ds-brand);
+    background: var(--ds-brand);
+    color: var(--ds-on-brand);
+}
+.usk-dashboard:not(.usk-student-app, .usk-teacher-app)
+    :is(.student-dossier-tabs, .portal-tabs, .ds-tabs, .as-tabs, .ci-tabs, .student-tabs, .ld-nav > [role='tablist'])
+    > :is(a, button):focus-visible {
+    outline: none;
+    box-shadow: var(--ds-focus);
+}
+.usk-dashboard:not(.usk-student-app, .usk-teacher-app)
+    :is(.student-dossier-tabs, .portal-tabs, .ds-tabs, .as-tabs, .ci-tabs, .student-tabs, .ld-nav > [role='tablist'])
+    > :is(a, button)
+    svg {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+}
+
+/* The structure navigation is a list: same look, one level deeper. */
+.usk-dashboard .as-structure-nav {
+    border-bottom: 0;
+}
+.usk-dashboard .as-structure-nav > ul {
+    width: fit-content;
+    max-width: 100%;
+    gap: 6px;
+    padding: 5px;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius-lg);
+    background: var(--ds-raised);
+}
+.usk-dashboard .as-structure-nav > ul > li > :is(a, button) {
+    min-height: 38px;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius);
+    background: var(--ds-surface);
+    box-shadow: var(--ds-shadow);
+    color: var(--ds-text);
+    font: 600 13.5px/1.2 var(--ds-font);
+    cursor: pointer;
+}
+.usk-dashboard .as-structure-nav > ul > li > :is(a, button):hover {
+    border-color: var(--ds-brand);
+    background: var(--ds-hover);
+}
+.usk-dashboard .as-structure-nav > ul > li > [aria-current='page'],
+.usk-dashboard .as-structure-nav > ul > li > [aria-current='page']:hover {
+    border-color: var(--ds-brand);
+    background: var(--ds-brand);
+    color: var(--ds-on-brand);
+}
+
+/* ---------- A label always sits above its field, with room to breathe. ---------- */
+:where(.usk-dashboard:not(.usk-student-app, .usk-teacher-app))
+    :where(label):has(> select, > textarea, > input:not([type='checkbox'], [type='radio'], [type='hidden'])) {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+}
+/* A lone selector at the top of a page (year, status…) keeps a readable width. */
+:where(.usk-dashboard:not(.usk-student-app, .usk-teacher-app)) :where(main, .academic-years-page, .student-portal) > :where(label):has(> select) {
+    width: min(100%, 360px);
+    margin-bottom: 18px;
+    color: var(--ds-text);
+    font-weight: 600;
+}
+
+/* ---------- Row actions stay on one line. ---------- */
+.usk-dashboard:not(.usk-student-app, .usk-teacher-app) td[data-label='Actions'] > .as-actions,
+.usk-dashboard:not(.usk-student-app, .usk-teacher-app) .as-table .as-actions {
+    flex-wrap: nowrap;
+    gap: 6px;
+}
+
+/* ---------- Links to related pages look like small buttons. ---------- */
+.usk-dashboard:not(.usk-student-app, .usk-teacher-app) .student-dossier-links {
+    gap: 8px;
+}
+.usk-dashboard:not(.usk-student-app, .usk-teacher-app) .student-dossier-links > a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--ds-border-strong);
+    border-radius: var(--ds-radius);
+    background: var(--ds-surface);
+    color: var(--ds-link);
+    font: 600 13px/1.2 var(--ds-font);
+    text-decoration: none;
+}
+.usk-dashboard:not(.usk-student-app, .usk-teacher-app) .student-dossier-links > a:hover {
+    border-color: var(--ds-brand);
+    background: var(--ds-hover);
+}
+
+/* ---------- Admission campaign form: a clear card, wide fields where text is long. ---------- */
+.usk-dashboard .campaign-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    align-items: end;
+    gap: 16px;
+    margin: 0 0 28px;
+    padding: 22px;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius-lg);
+    background: var(--ds-surface);
+    box-shadow: var(--ds-shadow);
+}
+.usk-dashboard .campaign-form > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+.usk-dashboard .campaign-form label {
+    color: var(--ds-text);
+    font: 600 13px/1.3 var(--ds-font);
+}
+.usk-dashboard .campaign-form :is(input, select, textarea) {
+    width: 100%;
+    min-height: 44px;
+}
+.usk-dashboard .campaign-form textarea {
+    min-height: 96px;
+    resize: vertical;
+}
+.usk-dashboard .campaign-form__title {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--ds-text);
+    font: 600 17px/1.3 var(--ds-font);
+}
+.usk-dashboard .campaign-form > .campaign-form__wide {
+    grid-column: span 2;
+}
+.usk-dashboard .campaign-form > :is(.campaign-form__full, .campaign-form__actions, ul) {
+    grid-column: 1 / -1;
+}
+.usk-dashboard .campaign-form > .campaign-form__actions {
+    flex-direction: row;
+    justify-content: flex-end;
+}
+@media (max-width: 640px) {
+    .usk-dashboard .campaign-form > .campaign-form__wide {
+        grid-column: 1 / -1;
+    }
+}
+
+/* ---------- Text fields in filter bars and admin forms share the select's frame. ---------- */
+.usk-dashboard
+    :is(.ds-filters, .campaign-form, .portal-form, .as-toolbar)
+    :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], [type='hidden']), textarea) {
+    min-height: var(--ds-control);
+    padding: 8px 12px;
+    border: 1px solid var(--ds-field-border);
+    border-radius: var(--ds-radius);
+    background-color: var(--ds-surface);
+    color: var(--ds-text);
+    font: 400 15px/1.4 var(--ds-font);
+}
+.usk-dashboard :is(.ds-filters, .campaign-form, .portal-form, .as-toolbar) textarea {
+    min-height: 96px;
+}
+
+/* ---------- Tariff card: one main action, the rare ones folded away. ---------- */
+.usk-dashboard .tariff-more {
+    position: relative;
+}
+.usk-dashboard .tariff-more > summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 10px;
+    color: var(--ds-link);
+    font: 600 13px/1.2 var(--ds-font);
+    cursor: pointer;
+}
+.usk-dashboard .tariff-more[open] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+}

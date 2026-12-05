@@ -315,6 +315,7 @@ Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', 'verified', 
             Route::get('/tariffs', 'tariffs')->name('tariffs.index');
             Route::post('/tariffs', 'tariff')->name('tariffs');
             Route::put('/tariffs/{tariff}', 'updateTariff')->name('tariffs.update');
+            Route::post('/tariffs/{tariff}/amount', 'changeTariffAmount')->name('tariffs.amount');
             Route::post('/tariffs/{tariff}/activate', 'activate')->name('tariffs.activate');
             Route::post('/tariffs/{tariff}/apply', 'applyTariff')->name('tariffs.apply');
             Route::post('/{academic}/bill', 'bill')->name('bill');

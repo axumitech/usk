@@ -48,7 +48,7 @@ export default function ProfessorShow() {
     const invite = useForm({});
     const name = professorName(professor);
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title={professorName(professor)} />
             {linking && <AcademicForm spec={linking} onClose={() => setLinking(null)} onSuccess={() => setLinking(null)} />}
             <div className="teaching-page professor-detail">

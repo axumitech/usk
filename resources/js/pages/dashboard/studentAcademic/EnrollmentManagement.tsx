@@ -130,7 +130,7 @@ export default function EnrollmentManagement(props: Props) {
         { name: 'status', label: 'Statut', options: props.statuses.map((status) => [status, labels[status] || status]) },
     ];
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Inscriptions et situations administratives" />
             <main className="student-portal academic-administration enrollment-management">
                 <header className="em-hero">

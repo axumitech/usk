@@ -78,7 +78,7 @@ function FinanceDirectory(props: DirectoryProps) {
         category: 'all',
     });
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Gestion financière universitaire" />
             <div className="student-portal academic-administration finance-workspace">
                 <header className="finance-hero">

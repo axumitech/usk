@@ -110,7 +110,7 @@ export default function Administration({
         );
     }
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Documents officiels" />
             <article className="official-admin" aria-labelledby="official-documents-title">
                 <header className="official-heading">

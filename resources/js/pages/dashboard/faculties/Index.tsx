@@ -62,7 +62,7 @@ export default function FacultyDirectory({ faculties, institution, selectedFacul
     };
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Facultés et départements" />
             <div className="as-page as-establishment faculty-directory">
                 <PageHeading

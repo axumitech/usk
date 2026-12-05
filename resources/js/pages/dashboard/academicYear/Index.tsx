@@ -64,7 +64,7 @@ export default function AcademicYearManager({ academicYears }: { academicYears: 
     };
     const messages = Object.values(action.errors);
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Années académiques" />
             <div className="academic-years-page">
                 <PageHeading

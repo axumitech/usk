@@ -120,6 +120,9 @@ export default function Overview({ counts, priorities, decisions }: Props) {
                             <h2 id="admission-decisions">Dernières décisions</h2>
                             <p className="admission-overview-muted mt-1 text-sm">Les dernières admissions et les derniers refus enregistrés.</p>
                         </div>
+                        <Link className="ds-btn ds-btn--secondary ds-btn--sm" href={`${admissions}?queue=decisions`}>
+                            Toutes les décisions
+                        </Link>
                     </header>
                     {decisions.length ? (
                         <ul className="divide-y divide-[#e8ede3]">

@@ -46,7 +46,7 @@ use RuntimeException;
 /** Academic fixtures only; the enclosing recette seeder checks the isolated database. */
 final class AcademicCatalogFixtures
 {
-    private const REASON = 'Données exclusivement fictives de recette V2 ; aucun règlement officiel.';
+    private const REASON = 'Préparation de l’année académique.';
 
     /** All returned entities are models. Offerings/items/courses have two entries per level. */
     public function past(array $users): array
@@ -160,32 +160,32 @@ final class AcademicCatalogFixtures
             $teacher = $users['professeur.'.$key];
             $levelKey = $key === 'med' ? 'L2' : array_key_first($catalog['levels'][$key]);
             $offer = $catalog['offerings']['current'][$key][$levelKey][0];
-            $materialTitle = 'Support fictif de '.$offer->course->title;
+            $materialTitle = 'Notes de cours — '.$offer->course->title;
             $material = $offer->resources()->where('kind', 'material')->where('title', $materialTitle)->first();
             if (! $material) {
-                $pdf = app(DocumentPdf::class)->render('<h1>Support de recette fictif</h1><p>Document de démonstration sans valeur universitaire.</p>');
+                $pdf = app(DocumentPdf::class)->render('<h1>Notes de cours</h1><p>Chapitre 1 : objet, méthode et sources de la matière. Lire avant la deuxième séance.</p>');
                 $material = app(LearningContent::class)->create($offer, $teacher, [
                     'kind' => 'material', 'title' => $materialTitle, 'body' => 'Lecture et téléchargement privés pour les étudiants inscrits à cette offre.',
                     'publish' => true, 'notify' => false, 'operation_key' => (string) Str::uuid(), 'reason' => self::REASON,
-                ], UploadedFile::fake()->createWithContent('support-recette.pdf', $pdf));
+                ], UploadedFile::fake()->createWithContent('notes-de-cours.pdf', $pdf));
             }
-            $announcementTitle = 'Bienvenue dans le cours — Recette '.$key;
+            $announcementTitle = 'Bienvenue — '.$offer->course->title;
             $announcement = $offer->resources()->where('kind', 'announcement')->where('title', $announcementTitle)->first();
             if (! $announcement) {
                 $announcement = app(TeacherAnnouncementPublisher::class)->publish($teacher, [
                     'offering_id' => $offer->id, 'title' => $announcementTitle,
-                    'body' => 'Annonce fictive réservée aux étudiants inscrits dans ce cours et cette faculté.',
+                    'body' => 'Le plan du cours et les premières notes sont en ligne. Merci de les lire avant la prochaine séance.',
                     'operation_key' => (string) Str::uuid(),
                 ])['announcement'];
             }
-            $assessmentTitle = 'Devoir actuel fictif — '.$key;
+            $assessmentTitle = 'Travail pratique n° 1 — '.$offer->course->title;
             $work = $offer->resources()->where('title', $assessmentTitle)->whereHas('assessment')->first();
             $workflow = app(AssessmentWorkflow::class);
             if (! $work) {
                 $opens = CarbonImmutable::now('Africa/Kinshasa')->subDay()->max(CarbonImmutable::parse('2026-10-02', 'Africa/Kinshasa'));
                 $closes = $opens->addDays(21)->min(CarbonImmutable::parse('2027-09-29', 'Africa/Kinshasa'));
                 $work = $workflow->draft($offer, $teacher, [
-                    'title' => $assessmentTitle, 'body' => 'Expliquez les notions du support. Travail entièrement fictif.',
+                    'title' => $assessmentTitle, 'body' => 'À partir des notes de cours, expliquez en deux pages les notions vues au chapitre 1.',
                     'category' => 'practical', 'session_code' => 'ordinaire', 'modality' => 'submission',
                     'opens_at' => $opens->toIso8601String(), 'closes_at' => $closes->toIso8601String(),
                     'maximum_points' => '20', 'attempt_limit' => 2, 'late_minutes' => 30,
@@ -214,7 +214,7 @@ final class AcademicCatalogFixtures
             app(StructureService::class)->save('year-context', ['reason' => self::REASON], $admin, $year->id);
         }
         if ((int) $year->fresh()->university_id !== (int) $institution->id) {
-            throw new RuntimeException('Cette année ne relève pas de l’établissement fictif.');
+            throw new RuntimeException('Cette année ne relève pas de cet établissement.');
         }
         if ($year->status === 'draft') {
             app(OpenAcademicYear::class)->execute($year->id, $admin->id);
@@ -237,11 +237,11 @@ final class AcademicCatalogFixtures
             foreach (array_keys($catalog['levels'][$facultyKey]) as $levelKey) {
                 $level = $catalog['levels'][$facultyKey][$levelKey];
                 $promotion = AcademicPromotion::firstOrCreate(['academic_program_id' => $program->id, 'academic_year_id' => $year->id, 'level_id' => $level->id], [
-                    'code' => 'RV2-'.$year->id.'-'.$level->id, 'name' => 'Promotion fictive '.$year->title.' '.$level->title, 'is_active' => true,
+                    'code' => $level->code.'-'.$year->title, 'name' => $level->title.' '.$year->title, 'is_active' => true,
                 ]);
                 $group = Classes::where('academic_promotion_id', $promotion->id)->first();
                 if (! $group) {
-                    $intake = Intake::firstOrCreate(['name' => 'Recette '.$facultyKey.' '.$levelKey.' '.$year->title.' A']);
+                    $intake = Intake::firstOrCreate(['name' => 'Groupe A — '.$level->title.' '.$year->title]);
                     $group = Classes::create(['faculty_id' => $level->faculty_id, 'level_id' => $level->id, 'intake_id' => $intake->id, 'status' => 'OPEN', 'capacity' => 30]);
                     app(StructureService::class)->save('group-promotion', ['academic_promotion_id' => $promotion->id, 'reason' => self::REASON], $admin, $group->id);
                     $group->refresh();
@@ -270,7 +270,7 @@ final class AcademicCatalogFixtures
                         $hour = 9 + 4 * $levelPosition + $index * 2;
                         app(ScheduleService::class)->save([
                             'academic_offering_id' => $offer->id, 'starts_at' => sprintf('%sT%02d:00', $day, $hour),
-                            'ends_at' => sprintf('%sT%02d:00', $day, $hour + 1), 'room' => 'Auditoire fictif '.$facultyKey,
+                            'ends_at' => sprintf('%sT%02d:00', $day, $hour + 1), 'room' => $catalog['rooms'][$facultyKey]->name,
                             'academic_room_id' => $catalog['rooms'][$facultyKey]->id,
                             'repeat_count' => 1, 'is_published' => true,
                         ], $admin->id);
@@ -283,7 +283,7 @@ final class AcademicCatalogFixtures
                 }
             }
         }
-        AcademicCalendarEvent::firstOrCreate(['academic_year_id' => $year->id, 'title' => 'Examens fictifs de recette '.$year->title], [
+        AcademicCalendarEvent::firstOrCreate(['academic_year_id' => $year->id, 'title' => 'Session d’examens '.$year->title], [
             'category' => 'exam', 'start_date' => $scope === 'past' ? '2026-05-15' : '2027-05-15',
             'end_date' => $scope === 'past' ? '2026-06-15' : '2027-06-15', 'description' => self::REASON,
         ]);
@@ -298,7 +298,7 @@ final class AcademicCatalogFixtures
         $service = app(CurriculumService::class);
         $version = CurriculumVersion::where('academic_program_id', $program->id)->where('academic_year_id', $year->id)->first()
             ?? $service->draft(['academic_program_id' => $program->id, 'academic_year_id' => $year->id,
-                'code' => 'RV2-'.$year->id, 'name' => 'Maquette fictive '.$program->name.' '.$year->title, 'reason' => self::REASON], $admin);
+                'code' => $program->code.'-'.$year->title, 'name' => 'Programme '.$program->name.' '.$year->title, 'reason' => self::REASON], $admin);
         if ($version->status === 'published') {
             return $version;
         }
@@ -306,7 +306,7 @@ final class AcademicCatalogFixtures
             $units = [];
             foreach (array_keys($catalog['levels'][$facultyKey]) as $levelKey) {
                 $units[] = ['level_id' => $catalog['levels'][$facultyKey][$levelKey]->id, 'period_code' => 'AN',
-                    'code' => 'UE-'.$levelKey, 'name' => 'Enseignements annuels fictifs '.$levelKey, 'expected_credits' => '10.00',
+                    'code' => 'UE-'.$levelKey, 'name' => 'Enseignements fondamentaux '.$levelKey, 'expected_credits' => '10.00',
                     'items' => array_map(fn (Courses $course) => ['source_course_id' => $course->id, 'credits' => '5.00', 'coefficient' => '1.000',
                         'cmi_hours' => 20, 'td_hours' => 10, 'tp_hours' => 0], $catalog['courses'][$facultyKey][$levelKey])];
             }

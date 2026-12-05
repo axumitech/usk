@@ -31,7 +31,7 @@ function grade(row: Transmission) {
 
 export default function AssessmentHandoffs({ transmissions }: { transmissions: Page<Transmission> }) {
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Résultats pédagogiques transmis" />
             <article className="handoff-register" aria-labelledby="handoff-title">
                 <header className="directory-heading">

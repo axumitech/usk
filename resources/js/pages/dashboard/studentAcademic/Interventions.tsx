@@ -71,7 +71,7 @@ export default function Interventions({ years, year, categories, category, entri
     const error = page.props.errors && Object.values(page.props.errors)[0];
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Suivi pédagogique" />
             <main className="student-portal academic-administration results-workspace accounts-workspace">
                 <header className="ds-page-header">

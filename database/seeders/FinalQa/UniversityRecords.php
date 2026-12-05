@@ -4,8 +4,8 @@ namespace Database\Seeders\FinalQa;
 
 use App\Models\Student\AcademicAttendance;
 use App\Models\Student\AcademicEnrollment;
-use App\Models\Student\AcademicOfficialResult;
 use App\Models\Student\AcademicOffering;
+use App\Models\Student\AcademicOfficialResult;
 use App\Models\Student\OfficialDocumentType;
 use App\Models\User;
 use App\Modules\Assessment\Application\AssessmentCorrections;
@@ -44,7 +44,7 @@ final class UniversityRecords
         $work = Carbon::withTestNow('2026-07-03 10:00:00 Africa/Kinshasa', function () use ($workflow, $offer, $teacher) {
             $work = $workflow->draft($offer, $teacher, [
                 'title' => 'Épreuve de rattrapage — cas pratique de droit public',
-                'body' => 'Pour les étudiants convoqués par le jury ordinaire : rédiger un recours motivé contre une décision administrative fictive.',
+                'body' => 'Pour les étudiants convoqués par le jury ordinaire : rédiger un recours motivé contre un arrêté de révocation d’un agent public.',
                 'category' => 'exam', 'session_code' => 'rattrapage', 'modality' => 'submission',
                 'opens_at' => '2026-07-06T08:00', 'closes_at' => '2026-07-10T17:00', 'maximum_points' => '20',
                 'attempt_limit' => 1, 'late_minutes' => 0, 'group_work' => false, 'feedback_policy' => 'validated', 'reason' => UniversityCatalog::REASON,
@@ -57,7 +57,7 @@ final class UniversityRecords
         Carbon::withTestNow('2026-07-08 11:00:00 Africa/Kinshasa', function () use ($entries, $convoked, $work) {
             foreach ($entries as $entry) {
                 if (in_array($entry->id, $convoked, true)) {
-                    app(AssessmentSubmissions::class)->submit($entry, $work, ['body' => 'Recours fictif : contrôle de la compétence et motivation de la décision.',
+                    app(AssessmentSubmissions::class)->submit($entry, $work, ['body' => 'Recours : examen de la compétence de l’autorité et de la motivation de l’arrêté.',
                         'operation_key' => (string) Str::uuid(), 'expected_version' => 0], null, $entry->profile->user_id);
                 }
             }
@@ -86,12 +86,12 @@ final class UniversityRecords
     {
         $workflow = app(AssessmentWorkflow::class);
         $work = Carbon::withTestNow('2026-05-18 10:00:00 Africa/Kinshasa', function () use ($offer, $teacher, $workflow) {
-            $pdf = app(DocumentPdf::class)->render('<h1>Support pédagogique fictif</h1><p>Exercice et consignes du cours témoin.</p>');
+            $pdf = app(DocumentPdf::class)->render('<h1>Exercices dirigés</h1><p>Consignes et cas pratiques pour préparer l’examen.</p>');
             app(LearningContent::class)->create($offer, $teacher, ['kind' => 'material', 'title' => 'Consignes de l’exercice formatif',
                 'body' => 'Support réservé aux inscrits de ce cours.', 'publish' => true, 'notify' => false,
                 'operation_key' => (string) Str::uuid(), 'reason' => UniversityCatalog::REASON],
                 UploadedFile::fake()->createWithContent('consignes.pdf', $pdf));
-            $work = $workflow->draft($offer, $teacher, ['title' => 'Exercice formatif hors moyenne annuelle', 'body' => 'Exercice de préparation fictif.',
+            $work = $workflow->draft($offer, $teacher, ['title' => 'Exercice formatif hors moyenne annuelle', 'body' => 'Résolvez les deux cas pratiques des exercices dirigés.',
                 'category' => 'practical', 'session_code' => 'ordinaire', 'modality' => 'submission',
                 'opens_at' => '2026-05-19T08:00', 'closes_at' => '2026-05-22T18:00', 'maximum_points' => '20', 'attempt_limit' => 1,
                 'late_minutes' => 0, 'group_work' => false, 'feedback_policy' => 'validated', 'reason' => UniversityCatalog::REASON]);
@@ -102,7 +102,7 @@ final class UniversityRecords
         });
         Carbon::withTestNow('2026-05-20 10:00:00 Africa/Kinshasa', function () use ($work, $entries) {
             foreach (array_slice(array_values($entries), 1) as $entry) {
-                app(AssessmentSubmissions::class)->submit($entry, $work, ['body' => 'Réponse individuelle fictive à l’exercice.',
+                app(AssessmentSubmissions::class)->submit($entry, $work, ['body' => 'Réponse individuelle aux deux cas pratiques.',
                     'operation_key' => (string) Str::uuid(), 'expected_version' => 0], null, $entry->profile->user_id);
             }
         });
@@ -149,10 +149,10 @@ final class UniversityRecords
     {
         $catalog = app(DocumentCatalog::class);
         $type = $catalog->createType($manager, ['faculty_id' => $faculty, 'university_id' => $university,
-            'name' => $name.' de simulation', 'code' => $kind === 'card' ? 'CAR' : 'ATT', 'kind' => $kind, 'student_request' => true,
+            'name' => $name, 'code' => $kind === 'card' ? 'CAR' : 'ATT', 'kind' => $kind, 'student_request' => true,
             'download' => true, 'print' => true, 'copies' => true, 'financial_gate' => true, 'valid_days' => $kind === 'card' ? 365 : null, 'reason' => UniversityCatalog::REASON]);
-        $template = $catalog->template($manager, $type, ['title' => $name.' fictive USK', 'body' => 'SPÉCIMEN — {{ student }} — {{ year }}.',
-            'signer_id' => $signer->id, 'capacity' => 'Doyen fictif', 'reason' => UniversityCatalog::REASON]
+        $template = $catalog->template($manager, $type, ['title' => $name.' — modèle USK', 'body' => 'SPÉCIMEN — {{ student }} — {{ year }}.',
+            'signer_id' => $signer->id, 'capacity' => 'Doyen de la Faculté', 'reason' => UniversityCatalog::REASON]
             + ($kind === 'card' ? ['width_mm' => 85.6, 'height_mm' => 53.98, 'margin_mm' => 3, 'color' => '#203852'] : []));
         $catalog->templateState($signer, $template, 'approve', UniversityCatalog::REASON);
         $catalog->activate($signer, $type, true, UniversityCatalog::REASON);
@@ -176,11 +176,11 @@ final class UniversityRecords
 
     public function justify(AcademicAttendance $attendance, User $student, User $reviewer): void
     {
-        $case = $attendance->justification()->create(['status' => 'submitted', 'reason' => 'Empêchement déclaré dans la simulation.',
+        $case = $attendance->justification()->create(['status' => 'submitted', 'reason' => 'Hospitalisation, certificat médical joint.',
             'submission_history' => [], 'revision' => 1]);
         Audit::record($student->id, 'absence_justification_submitted', $case, UniversityCatalog::REASON);
         $case->update(['status' => 'accepted', 'reviewed_by' => $reviewer->id, 'decided_at' => now(),
-            'decision_reason' => 'Pièce fictive examinée pour cette séance.', 'revision' => 2]);
+            'decision_reason' => 'Certificat médical vérifié pour cette séance.', 'revision' => 2]);
         Audit::record($reviewer->id, 'absence_justification_reviewed', $case, UniversityCatalog::REASON,
             ['from' => 'submitted', 'to' => 'accepted', 'revision' => 2]);
     }
@@ -190,11 +190,11 @@ final class UniversityRecords
         $result = AcademicOfficialResult::published()->where('academic_enrollment_id', $entry->id)->sole();
         $service = app(ResultAppeals::class);
         $appeal = $service->submit($result, $entry, $entry->profile->user, ['target' => 'decision',
-            'body' => 'Je sollicite une vérification de la décision sur ce dossier fictif.'], null);
+            'body' => 'Je sollicite une vérification de ma note d’examen, qui me semble incomplète.'], null);
         foreach (['review', 'admit', 'investigate', 'reject'] as $action) {
             $appeal->refresh();
             $service->decide($appeal, $action === 'reject' ? $publisher : $manager, ['action' => $action,
-                'revision' => $appeal->result_revision, 'assigned_to' => $manager->id, 'reason' => 'Vérification documentée des copies et des notes fictives.']);
+                'revision' => $appeal->result_revision, 'assigned_to' => $manager->id, 'reason' => 'Vérification des copies et des notes encodées.']);
         }
     }
 }

@@ -190,7 +190,7 @@ function AvailabilityEditor({ availability, success }: { availability: Availabil
 
 export default function Availability({ availability, success }: { availability: AvailabilityData; success?: string | null }) {
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Disponibilités des services · Scolarité" />
             <AvailabilityEditor key={availability.service} availability={availability} success={success} />
         </Dashboard>

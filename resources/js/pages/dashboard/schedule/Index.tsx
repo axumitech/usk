@@ -574,7 +574,7 @@ export default function ScheduleIndex() {
             deletion.delete(route('dashboard.admin.schedule.destroy', deleting.id), { preserveScroll: true, onSuccess: () => setDeleting(null) });
     };
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Horaires des cours" />
             <div className="teaching-page schedule-page">
                 <header className="schedule-page-heading">

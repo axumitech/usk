@@ -346,7 +346,7 @@ function AddCourse({
 export default function Index({ courses, faculties, levels, filters, canCreate, professors, years, success }: Props) {
     const [adding, setAdding] = useState(false);
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Catalogue des cours" />
             <div className="course-catalog">
                 <PageHeading

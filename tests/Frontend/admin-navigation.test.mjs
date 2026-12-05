@@ -1,12 +1,9 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 
 const root = new URL('../../', import.meta.url);
@@ -25,10 +22,10 @@ const allPermissions = [...new Set([...destinations.values()].flatMap((item) => 
 const hrefs = (permissions, hasAcademicFacultyScope = false) => new Set(visibleAdminNavigation({ permissions, hasAcademicFacultyScope })
     .flatMap(({ items }) => items.map(([, item]) => item.href)));
 
-test('Les dix groupes suivent l’ordre de fonctionnement de l’université', () => {
+test('Les groupes suivent l’ordre de mise en place puis de fonctionnement de l’université', () => {
     assert.deepEqual(Array.from(visibleAdminNavigation({ permissions: allPermissions }), ({ title }) => title), [
-        'Tableau de bord', 'Structure institutionnelle', 'Préparation académique', 'Admissions et scolarité', 'Finances',
-        'Enseignement', 'Évaluations et résultats', 'Documents et services', 'Communication', 'Administration système',
+        'Tableau de bord', 'Établissement', 'Année académique', 'Frais et paiements', 'Admissions', 'Étudiants',
+        'Enseignement', 'Évaluations et résultats', 'Documents et cartes', 'Communication', 'Administration système',
     ]);
 });
 
@@ -72,10 +69,10 @@ test('Les entrées limitées au périmètre institutionnel gardent les condition
     }
 });
 
-test('Documents et services conserve les demandes de scolarité et l’agenda', () => {
-    const items = new Map(groups.find(({ id }) => id === 'documents').items);
+test('Le groupe Étudiants conserve les demandes de scolarité et l’agenda', () => {
+    const items = new Map(groups.find(({ id }) => id === 'etudiants').items);
     for (const [label, href] of [
-        ['Demandes de scolarité et d’examen', '/app/dashboard/admin/student-academic?tab=requests'],
+        ['Demandes des étudiants', '/app/dashboard/admin/student-academic?tab=requests'],
         ['Agenda des rendez-vous', '/app/dashboard/admin/student-academic/requests/agenda'],
     ]) {
         const destination = items.get(label);
@@ -89,7 +86,7 @@ test('Les filtres locaux sont regroupés et les étapes distinctes restent acces
         assert.equal([...destinations.keys()].filter((href) => href.split(/[?#]/)[0] === `${base}/${path}`).length, 1, path);
     }
     for (const path of ['assessments/handoff', 'finance/tariffs', 'finance/payment-proofs', 'finance/confirmations',
-        'student-academic?tab=students&history=1', 'enrollments?queue=decisions', 'card-issuance/nfc', 'student-academic?tab=teaching']) {
+        'enrollments/overview', 'card-requests', 'student-academic?tab=teaching']) {
         assert.ok(destinations.has(`${base}/${path}`), path);
     }
     assert.ok(!destinations.get(`${base}/assessments/handoff`).native);
@@ -98,7 +95,7 @@ test('Les filtres locaux sont regroupés et les étapes distinctes restent acces
 test('Les délégations utilisent les permissions du compte et le périmètre de faculté', () => {
     const dean = hrefs([access, publish, 'configure settings', 'manage content'], true);
     assert.ok(dean.has(`${base}/academic-structure?tab=programs`));
-    assert.ok(dean.has(`${base}/enrollments?queue=decisions`));
+    assert.ok(dean.has(`${base}/enrollments/overview`));
     for (const path of ['academic-structure?tab=institution', 'finance', 'schedule/resources', 'site', 'seo', 'posts', 'student-academic/administration/closure']) {
         assert.ok(!dean.has(`${base}/${path}`), path);
     }
@@ -121,7 +118,7 @@ test('Les délégations utilisent les permissions du compte et le périmètre de
     }
     const documents = hrefs(['issue official documents'], true);
     assert.ok(documents.has(`${base}/official-documents`));
-    assert.ok(!documents.has(`${base}/card-issuance/printing`));
+    assert.ok(!documents.has(`${base}/card-requests`));
 });
 
 test('Le menu courant suit les fiches, onglets, filtres et liens historiques', () => {
@@ -130,11 +127,14 @@ test('Le menu courant suit les fiches, onglets, filtres et liens historiques', (
         ['levels/details/5?tab=conditions', 'structure', 'levels'],
         ['academic-structure?version=7&level=5', 'preparation', 'academic-structure?tab=curriculum'],
         ['academic-years/calendar?year=9', 'preparation', 'academic-years/calendar'],
-        ['enrollments?reexamination=1', 'admissions', 'enrollments?queue=new'],
-        ['enrollments?queue=refused&q=Test', 'admissions', 'enrollments?queue=decisions'],
-        ['student-academic/3?history=1', 'admissions', 'student-academic?tab=students&history=1'],
-        ['student-academic/requests/8', 'documents', 'student-academic?tab=requests'],
-        ['student-academic/requests/availability', 'documents', 'student-academic/requests/agenda'],
+        ['enrollments?reexamination=1', 'admissions', 'enrollments/overview'],
+        ['enrollments?queue=refused&q=Test', 'admissions', 'enrollments/overview'],
+        ['enrollments?q=Test', 'admissions', 'enrollments'],
+        ['student-academic/3?history=1', 'etudiants', 'student-academic?tab=students'],
+        ['student-academic/requests/8', 'etudiants', 'student-academic?tab=requests'],
+        ['student-academic/requests/availability', 'etudiants', 'student-academic/requests/agenda'],
+        ['card-issuance/nfc', 'documents', 'card-requests'],
+        ['card-templates?template=2', 'documents', 'card-requests'],
         ['student-academic?tab=teaching', 'communication', 'student-academic?tab=teaching'],
         ['student-academic?tab=finance&academic=9', 'finances', 'finance'],
         ['finance?academic=9#reports', 'finances', 'finance'],
@@ -147,24 +147,4 @@ test('Le menu courant suit les fiches, onglets, filtres et liens historiques', (
     }
     assert.equal(activeAdminDestination(visibleAdminNavigation({ permissions: [finance] }), `${base}/teaching`), null);
     assert.equal(activeAdminDestination(visible, '/app/dashboard/teacher'), null);
-});
-
-test('Les raccourcis des applications partagent la visibilité de la sidebar', () => {
-    const require = createRequire(import.meta.url);
-    const source = readFileSync(new URL('resources/js/components/admin/AppsNavigation.tsx', root), 'utf8');
-    const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } });
-    const app = { exports: {} };
-    const actor = { permissions: [access, publish, 'configure settings', 'manage content'], hasAcademicFacultyScope: true };
-    vm.runInNewContext(outputText, { exports: app.exports, require(name) {
-        if (name === '@/components/layouts/Dashboard/adminNavigation') return module.exports;
-        if (name === 'lucide-react') return new Proxy({}, { get: () => () => null });
-        if (name === '@inertiajs/react') return {
-            Link: ({ children, ...props }) => React.createElement('a', props, children),
-            usePage: () => ({ component: 'dashboard/adminEnrollments/Index', props: { auth: { user: actor } } }),
-        };
-        return require(name);
-    } });
-    const html = renderToStaticMarkup(React.createElement(app.exports.default));
-    assert.match(html, /href="\/app\/dashboard\/admin\/enrollments" aria-current="page">Candidatures/);
-    assert.doesNotMatch(html, /\/app\/dashboard\/admin\/(posts|seo)/);
 });

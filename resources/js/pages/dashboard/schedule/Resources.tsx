@@ -87,7 +87,7 @@ export default function Resources({
             values: room ? { academic_room_id: room.id } : {},
         });
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Salles et disponibilités" />
             {modal && <AcademicForm spec={modal} onClose={() => setModal(null)} onSuccess={() => setModal(null)} />}
             <main className="student-portal academic-administration schedule-resources">

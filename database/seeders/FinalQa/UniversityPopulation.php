@@ -3,7 +3,6 @@
 namespace Database\Seeders\FinalQa;
 
 use App\Models\Student\AcademicAttendance;
-use App\Models\Student\AcademicEnrollment;
 use App\Models\Student\AcademicOfficialResult;
 use App\Models\Student\AcademicProgression;
 use App\Models\User;
@@ -67,7 +66,9 @@ final class UniversityPopulation
             foreach ($byLevel as $level => $entries) {
                 $decisions = $scores = $sources = [];
                 foreach (array_keys($entries) as $index => $local) {
-                    $decisions[$local] = $witnessDecisions[$local] ?? match ($index % 5) { 2 => 'repeat_demo', 3 => 'resit_demo', default => 'pass_demo' };
+                    $decisions[$local] = $witnessDecisions[$local] ?? match ($index % 5) {
+                        2 => 'repeat_demo', 3 => 'resit_demo', default => 'pass_demo'
+                    };
                     $scores[$local] = match ($decisions[$local]) {
                         'repeat_demo' => ['6.00', '8.00'], 'resit_demo' => ['11.00', '8.00'], default => ['16.00', '14.00'],
                     };
@@ -154,7 +155,9 @@ final class UniversityPopulation
                     $target = $service->start($decision, $entry->profile);
                     app(FeeTariffService::class)->applyToEnrollment($target, $admin->id);
                     $this->finance->assignGroup($target, $admin, $catalog, 'current', $key, $targetLevel);
-                    $amount = match ($index % 6) { 0 => '100.00', 1 => '29.00', 2 => '30.00', 4 => '0.00', default => '45.00' };
+                    $amount = match ($index % 6) {
+                        0 => '100.00', 1 => '29.00', 2 => '30.00', 4 => '0.00', default => '45.00'
+                    };
                     if ($amount !== '0.00') {
                         $this->finance->pay($target, $cashier, $admin, $amount, $this->finance->firstObligation($target), 'current-'.$target->id);
                     }
@@ -169,15 +172,15 @@ final class UniversityPopulation
                         ]);
                     }
                     if ($index === 2) {
-                        $ref = 'QA-JUST-'.$target->id;
-                        $pdf = app(DocumentPdf::class)->render('<h1>Justificatif entièrement fictif</h1><p>'.$ref.'</p>');
+                        $ref = 'RAW-'.str_pad((string) (40210 + $target->id), 8, '0', STR_PAD_LEFT);
+                        $pdf = app(DocumentPdf::class)->render('<h1>Bordereau de versement Rawbank</h1><p>Référence '.$ref.' — frais académiques.</p>');
                         app(StudentPaymentProofs::class)->submit($target, $entry->profile->user, ['amount' => '5.00', 'kind' => 'tuition',
-                            'method' => 'bank_transfer', 'reference' => $ref], UploadedFile::fake()->createWithContent('justificatif-fictif.pdf', $pdf));
+                            'method' => 'bank_transfer', 'reference' => $ref], UploadedFile::fake()->createWithContent('bordereau-rawbank.pdf', $pdf));
                     }
                     if ($index === 4) {
                         $finance = app(StudentFinanceService::class);
                         $payment = $finance->record($target, $cashier, ['kind' => 'unallocated', 'method' => 'bank_transfer', 'amount' => '12.00',
-                            'reference' => 'QA-ANNULE-'.$target->id, 'note' => UniversityCatalog::REASON]);
+                            'reference' => 'RAW-ERR-'.$target->id, 'note' => 'Saisie en double, annulée par la caisse.']);
                         $finance->transition($payment, $admin, 'cancelled', UniversityCatalog::REASON);
                     }
                 }

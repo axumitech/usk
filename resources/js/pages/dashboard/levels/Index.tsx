@@ -62,7 +62,7 @@ export default function LevelsIndex() {
         }));
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Niveaux et formations" />
             <div className="levels-catalog levels-index">
                 <PageHeading

@@ -127,7 +127,7 @@ function AllApplications({ enrollments, filters, faculties, years, levels, progr
     );
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Toutes les candidatures" />
             <div className="admin-enrollments">
                 <PageHeading title="Toutes les candidatures" description="Recherchez un dossier et repérez les pièces qui nécessitent une action." />

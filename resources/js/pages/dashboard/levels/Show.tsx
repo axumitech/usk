@@ -28,7 +28,7 @@ export default function LevelShow() {
         deleteForm.delete(route('dashboard.admin.levels.destroy', level.id), { preserveScroll: true });
     };
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title={`${levelDetail?.level_title || 'Détail du niveau'} · Formation`} />
             <div className="level-detail-page">
                 <div className="ld-level-actions">

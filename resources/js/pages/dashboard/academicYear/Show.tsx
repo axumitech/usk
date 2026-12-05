@@ -65,7 +65,7 @@ export default function AcademicYearShow({
         { label: 'Brouillons', value: enrollmentStats.draft, icon: Pencil },
     ];
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title={`${year.title} · Année académique`} />
             <div className="academic-years-page academic-year-detail">
                 <div className="ayd-topline">

@@ -81,7 +81,7 @@ export default function Show({
     };
     const previewable = document && ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(document.mime);
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             {toast && <FeedbackToast key={toast.id} feedback={toast} onDismiss={() => setToast(null)} />}
             <Head title={`Dossier de ${applicantName(enrollment.student)}`} />
             <div className="admin-enrollments">

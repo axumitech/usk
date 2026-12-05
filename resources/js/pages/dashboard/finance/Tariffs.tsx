@@ -112,8 +112,32 @@ export default function Tariffs(props: Props) {
         if (!name && (tariff.faculty_id || tariff.level_id)) return 'Périmètre à vérifier';
         return name || (tariff.automatic ? 'Toute l’université' : 'Périmètre institutionnel');
     };
-    const tariffRoute = (action: 'update' | 'activate' | 'apply', tariff: Tariff) =>
+    const tariffRoute = (action: 'update' | 'activate' | 'apply' | 'amount', tariff: Tariff) =>
         route(`dashboard.admin.finance.tariffs.${action}`, { tariff: tariff.id, ...filters });
+
+    /** The everyday change: new amounts, in force at once, for every student who has paid nothing yet. */
+    const changeAmount = (tariff: Tariff) => {
+        const several = tariff.schedule.length > 1;
+        setSpec({
+            title: 'Modifier le montant',
+            description: `${tariff.title} · ${scope(tariff)}. Le nouveau montant s’applique tout de suite. Les étudiants qui n’ont encore rien payé sur ce frais passent au nouveau montant ; ceux qui ont payé tout ou partie gardent leur montant.`,
+            action: tariffRoute('amount', tariff),
+            values: { revision: tariff.revision },
+            fields: [
+                ...tariff.schedule.map(({ amount_cents, due_at }, index) => ({
+                    name: `amount_${index}`,
+                    label: several
+                        ? `Montant ${index + 1}${due_at ? ` · à payer avant le ${formatDate(due_at)}` : ''} (${tariff.currency})`
+                        : `Nouveau montant (${tariff.currency})`,
+                    required: true,
+                    pattern: String.raw`\d{1,9}([.,]\d{1,2})?`,
+                    value: (amount_cents / 100).toFixed(2),
+                })),
+                { ...reason, label: 'Motif (par exemple : décision du conseil du 10 novembre)' },
+            ],
+            submitLabel: 'Appliquer le nouveau montant',
+        });
+    };
 
     const edit = (tariff: Tariff) => {
         const draft = tariff.status === 'draft';
@@ -274,7 +298,7 @@ export default function Tariffs(props: Props) {
         const automatic = automaticTariff(tariff);
         const impact = [scope(tariff), tariff.academic_year?.title, `${tariffTotal(tariff)} par inscription`].filter(Boolean).join(' · ');
         setSpec({
-            title: 'Activer le barème',
+            title: 'Mettre le barème en vigueur',
             description: [
                 automatic && `${impact}.`,
                 tariff.replace_id && 'Cette version remplace le barème actif pour ce périmètre.',
@@ -286,7 +310,7 @@ export default function Tariffs(props: Props) {
             action: tariffRoute('activate', tariff),
             values: { revision: tariff.revision, replace_id: tariff.replace_id },
             fields: [reason],
-            submitLabel: 'Activer cette version',
+            submitLabel: 'Mettre en vigueur',
         });
     };
 
@@ -303,7 +327,7 @@ export default function Tariffs(props: Props) {
     };
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Barèmes des frais" />
             {notice && <FeedbackToast feedback={{ id: 0, message: notice, tone: 'success' }} onDismiss={() => setNotice(null)} />}
             {spec && (
@@ -409,21 +433,35 @@ export default function Tariffs(props: Props) {
                                         {tariff.valid_until && ` jusqu’au ${formatDate(tariff.valid_until)}`}
                                     </p>
                                     <div className="tariff-card-actions">
-                                        {tariff.status !== 'archived' && (
-                                            <button className="admin-secondary" type="button" onClick={() => edit(tariff)}>
+                                        {tariff.status === 'active' && (
+                                            <button className="admin-primary" type="button" onClick={() => changeAmount(tariff)}>
                                                 <Pencil size={15} aria-hidden="true" />
-                                                {tariff.status === 'draft' ? 'Modifier' : 'Préparer une nouvelle version'}
+                                                Modifier le montant
                                             </button>
                                         )}
                                         {tariff.status === 'draft' && (
-                                            <button className="admin-primary" type="button" onClick={() => activate(tariff)}>
-                                                Activer le barème
-                                            </button>
+                                            <>
+                                                <button className="admin-secondary" type="button" onClick={() => edit(tariff)}>
+                                                    <Pencil size={15} aria-hidden="true" />
+                                                    Modifier
+                                                </button>
+                                                <button className="admin-primary" type="button" onClick={() => activate(tariff)}>
+                                                    Mettre en vigueur
+                                                </button>
+                                            </>
                                         )}
-                                        {tariff.can_apply && (
-                                            <button className="admin-primary" type="button" onClick={() => apply(tariff)}>
-                                                Affecter aux inscriptions
-                                            </button>
+                                        {tariff.status === 'active' && (
+                                            <details className="tariff-more">
+                                                <summary>Autres changements</summary>
+                                                <button className="admin-secondary" type="button" onClick={() => edit(tariff)}>
+                                                    Changer les dates ou le nombre d’échéances
+                                                </button>
+                                                {tariff.can_apply && (
+                                                    <button className="admin-secondary" type="button" onClick={() => apply(tariff)}>
+                                                        Facturer les inscriptions en attente
+                                                    </button>
+                                                )}
+                                            </details>
                                         )}
                                     </div>
                                 </footer>

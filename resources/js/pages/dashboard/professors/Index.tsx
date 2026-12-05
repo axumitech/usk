@@ -36,7 +36,7 @@ export default function ProfessorsIndex() {
         router.get(route('dashboard.admin.professors.index'), { q, status: status || undefined }, { preserveState: true, replace: true });
     };
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Enseignants" />
             <div className="teaching-page professor-directory">
                 <header className="professor-heading">

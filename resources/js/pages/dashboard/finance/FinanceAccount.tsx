@@ -342,7 +342,7 @@ export default function FinanceAccount(props: Props) {
     }
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title={`Compte financier · ${props.selected.name}`} />
             {feedback && (
                 <FeedbackToast

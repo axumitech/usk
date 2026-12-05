@@ -1243,7 +1243,7 @@ export default function Assessments(props: Props) {
 
     if (showDraft) {
         return (
-            <Dashboard hideAppsNavigation>
+            <Dashboard>
                 <Head title={draftItem ? 'Modifier le brouillon' : 'Nouvelle évaluation'} />
                 <div className="assessments-workspace assessment-editor-page" id="assessment-draft">
                     <DraftForm key={draftItem?.resource_id ?? offering} props={props} item={draftItem} onClose={closeDraft} />
@@ -1253,7 +1253,7 @@ export default function Assessments(props: Props) {
     }
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title={selected ? selected.title + ' · Évaluations' : 'Évaluations et corrections'} />
             {modal && <AcademicForm spec={modal} onClose={() => setModal(null)} onSuccess={() => setModal(null)} />}
             <div className="student-portal academic-administration assessments-workspace">

@@ -399,7 +399,7 @@ export default function Accounts(props: Props) {
     const index = route(prefix + 'index');
     const list = { q: filters.q || undefined, role: filters.role, state: filters.state || undefined };
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Comptes et fonctions" />
             {creating && <CreateModal props={props} onClose={() => setCreating(false)} />}
             <main className="student-portal academic-administration results-workspace accounts-workspace">

@@ -28,10 +28,13 @@ final class UniversityAccounts
 
     public function facultyStaff(string $key, Faculty $faculty): void
     {
-        $staffRoles = [
-            'dean' => ['Augustin', 'male'], 'vice-dean' => ['Béatrice', 'female'],
-            'registrar' => ['Clément', 'male'], 'admissions-officer' => ['Francine', 'female'],
-            'finance-officer' => ['Pascal', 'male'],
+        $staffRoles = ['dean' => 'male', 'vice-dean' => 'female', 'registrar' => 'male', 'admissions-officer' => 'female', 'finance-officer' => 'male'];
+        $firstNames = [
+            'dr' => ['Augustin', 'Béatrice', 'Clément', 'Francine', 'Pascal'],
+            'med' => ['Gaston', 'Henriette', 'Dieudonné', 'Odette', 'Fiston'],
+            'sp' => ['Hubert', 'Léonie', 'Placide', 'Joséphine', 'Serge'],
+            'sspa' => ['Norbert', 'Angélique', 'Valentin', 'Bernadette', 'Didier'],
+            'theo' => ['Emmanuel', 'Suzanne', 'Lambert', 'Rosalie', 'Trésor'],
         ];
         $surnames = [
             'dr' => ['Lukusa', 'Kabongo', 'Mulumba', 'Makiese', 'Mabiala'],
@@ -41,8 +44,7 @@ final class UniversityAccounts
             'theo' => ['Mbala', 'Kasongo', 'Nlandu', 'Mwanza', 'Tshibanda'],
         ];
         foreach (array_keys($staffRoles) as $index => $role) {
-            [$name, $gender] = $staffRoles[$role];
-            $staff = $this->create($role.'.'.$key, $name, $surnames[$key][$index], $role, $gender);
+            $staff = $this->create($role.'.'.$key, $firstNames[$key][$index], $surnames[$key][$index], $role, $staffRoles[$role]);
             $staff->academicFaculties()->attach($faculty->id);
         }
     }
@@ -67,7 +69,7 @@ final class UniversityAccounts
     {
         $names = ['Espoir', 'Grâce', 'Patrick', 'Esther', 'David', 'Sarah', 'Jonathan', 'Déborah', 'Christian', 'Ruth',
             'Nathan', 'Chantal', 'Moïse', 'Rachel', 'Junior', 'Noëlla', 'Michel', 'Marie', 'Josué', 'Hélène'];
-        $surnames = ['Mulela', 'Kabeya', 'Tshibangu', 'Ilunga', 'Mbala', 'Mukendi', 'Kanku', 'Mbuyi', 'Kalonji', 'Tshimanga',
+        $surnames = ['Mavungu', 'Kabeya', 'Tshibangu', 'Ilunga', 'Mbala', 'Mukendi', 'Kanku', 'Mbuyi', 'Kalonji', 'Tshimanga',
             'Lisanga', 'Lukusa', 'Malamba', 'Katende', 'Lubaki', 'Kasongo', 'Masengo', 'Lukoki', 'Banza', 'Ngoy'];
         $lastName = $surnames[($position + $departmentIndex) % count($surnames)];
 
