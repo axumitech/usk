@@ -1,4 +1,8 @@
+<<<<<<<< HEAD:public/build/assets/AttendanceCheckIn-D3DIzBvW.js
 import{c as g,r as c,j as e,H as z,L as N,h as p}from"./app-xNpWuuRd.js";import{C as _}from"./circle-check-CIS1pd4L.js";import{C as w}from"./circle-alert-kpsJtMIX.js";import{C as A}from"./calendar-days-RUQ0pKhR.js";import{A as f}from"./arrow-right-Djro4fiy.js";import{L as b}from"./loader-circle-BHcNqiIH.js";import"./app-D373Rfw6.js";/**
+========
+import{c as g,r as c,j as e,H as z,L as N,h as p}from"./app-Cd2V5ROG.js";import{C as _}from"./circle-check-Bvl2s2Cd.js";import{C as w}from"./circle-alert-IgS5Cixq.js";import{C as A}from"./calendar-days-CqfQcpCR.js";import{A as f}from"./arrow-right-B-XSmelm.js";import{L as b}from"./loader-circle-DXXsvqcb.js";/**
+>>>>>>>> 7324489e5ffa0d13dca578d0c0cb05771a2ead41:public/build/assets/AttendanceCheckIn-qfzFkSSl.js
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.

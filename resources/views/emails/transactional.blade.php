@@ -14,6 +14,9 @@
             .email-brand { padding: 26px 24px !important; }
             .email-button { display: block !important; padding: 16px !important; }
             .email-footer { padding: 24px !important; }
+            .email-detail-label, .email-detail-value { display: block !important; width: auto !important; }
+            .email-detail-label { padding: 12px 14px 2px !important; border-bottom: 0 !important; }
+            .email-detail-value { padding: 2px 14px 12px !important; }
         }
     </style>
 </head>
@@ -36,7 +39,7 @@
         @if(!empty($details))
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:26px 0;background-color:#f3f6eb;border:1px solid #e1e8d6;border-radius:6px;">
             @foreach($details as $label => $value)
-            <tr><td style="padding:13px 16px;border-bottom:1px solid #e5ebdc;font-size:11px;color:#637653;vertical-align:top;width:37%;">{{ $label }}</td><td style="padding:13px 16px;border-bottom:1px solid #e5ebdc;font-size:12px;line-height:1.7;color:#4a6a3d;word-break:break-word;">{{ $value }}</td></tr>
+            <tr><td class="email-detail-label" style="padding:13px 16px;border-bottom:1px solid #e5ebdc;font-size:11px;line-height:1.6;color:#637653;vertical-align:top;width:40%;overflow-wrap:anywhere;">{{ $label }}</td><td class="email-detail-value" style="padding:13px 16px;border-bottom:1px solid #e5ebdc;font-size:12px;line-height:1.7;color:#4a6a3d;vertical-align:top;overflow-wrap:anywhere;">{{ $value }}</td></tr>
             @endforeach
         </table>
         @endif

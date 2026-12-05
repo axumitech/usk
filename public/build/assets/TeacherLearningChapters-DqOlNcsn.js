@@ -1,4 +1,8 @@
+<<<<<<<< HEAD:public/build/assets/TeacherLearningChapters-DqOlNcsn.js
 import{c as m,j as e,L as l}from"./app-xNpWuuRd.js";import{L as g}from"./layers-dlssxsps.js";import{P as j}from"./plus-C0e1Gcev.js";import{F as p}from"./folder-open-DiC7KHmP.js";import{C as x}from"./chevron-right-B7yHhpvK.js";import{P as f}from"./pencil-NgjgMUSG.js";import"./app-D373Rfw6.js";/**
+========
+import{c as m,j as e,L as l}from"./app-Cd2V5ROG.js";import{L as g}from"./layers-Cxf0PZms.js";import{P as j}from"./plus-trk6pSrd.js";import{F as p}from"./folder-open-CM3y6y32.js";import{C as x}from"./chevron-right-Doee1Fkr.js";import{P as f}from"./pencil-G_2x7kmT.js";/**
+>>>>>>>> 7324489e5ffa0d13dca578d0c0cb05771a2ead41:public/build/assets/TeacherLearningChapters-BtCQD9RJ.js
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.

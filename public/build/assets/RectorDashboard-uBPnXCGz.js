@@ -1,4 +1,8 @@
+<<<<<<<< HEAD:public/build/assets/RectorDashboard-uBPnXCGz.js
 import{c as x,j as e,a as j}from"./app-xNpWuuRd.js";import{l as u,m as o}from"./types-BGk4Of1r.js";import{L as p}from"./landmark-D_BUVMsx.js";import{P as f}from"./printer-DWc9Eaju.js";import{U as b}from"./users-round-Do39SPJI.js";import{G as y}from"./graduation-cap-BDMAWmai.js";import{C as N}from"./check-check-BAZtpQa6.js";import{C as v}from"./clock-3-CYmKWO5I.js";import{B as g}from"./building-2-neqsTHRZ.js";import{C}from"./calendar-days-RUQ0pKhR.js";import{W as k}from"./wallet-C5rXi8yZ.js";import"./app-D373Rfw6.js";/**
+========
+import{c as x,j as e,a as j}from"./app-Cd2V5ROG.js";import{l as u,m as o}from"./types-BGk4Of1r.js";import{L as p}from"./landmark-vgC3FSZu.js";import{P as f}from"./printer-Cjt3AKkx.js";import{U as b}from"./users-round-CKUexchC.js";import{G as y}from"./graduation-cap-BPBKlC8r.js";import{C as N}from"./check-check-BUK3s9DX.js";import{C as v}from"./clock-3-weNAHUtj.js";import{B as g}from"./building-2-C3YbBi-o.js";import{C}from"./calendar-days-CqfQcpCR.js";import{W as k}from"./wallet-F3W0hPUe.js";/**
+>>>>>>>> 7324489e5ffa0d13dca578d0c0cb05771a2ead41:public/build/assets/RectorDashboard-BSbaM-K0.js
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.

@@ -75,6 +75,12 @@ final class StudentPaymentProofs
             'review_url' => $proof->status === 'pending' ? route('dashboard.admin.finance.proofs.review', $proof, false) : null,
             'payment_id' => $proof->student_payment_id,
             'decision_reason' => $proof->review_note,
+            'preview_url' => route('dashboard.admin.finance.proofs.download', ['proof' => $proof, 'apercu' => 1], false),
+            'preview_kind' => match (strtolower(pathinfo($proof->file_path, PATHINFO_EXTENSION))) {
+                'pdf' => 'pdf',
+                'jpg', 'jpeg', 'png', 'webp' => 'image',
+                default => null,
+            },
         ];
     }
 

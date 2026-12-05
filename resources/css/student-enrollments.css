@@ -554,6 +554,9 @@
     border: 1px solid var(--usk-night-border, #e1e7d8);
     border-radius: 8px;
     padding: 20px;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
 }
 .student-document header {
     display: flex;
@@ -625,6 +628,17 @@
 .student-enrollments .review-replacement-form input {
     max-width: 100%;
     font-size: 13px;
+}
+.student-enrollments .review-replacement-form,
+.student-enrollments .review-replacement-form small,
+.student-enrollments .review-replacement-form p {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+.student-enrollments .review-replacement-form input[type='file'] {
+    display: block;
+    width: 100%;
 }
 .student-enrollments .review-replacement-form small {
     display: block;
@@ -794,6 +808,24 @@
     }
 }
 @media (max-width: 550px) {
+    .student-document {
+        padding: 16px;
+    }
+    .student-document header {
+        flex-wrap: wrap;
+    }
+    .student-document header > .student-badge {
+        order: 3;
+        margin-left: 34px;
+    }
+    .student-document-actions > a {
+        flex: 1 1 100%;
+        justify-content: center;
+    }
+    .student-enrollments .review-replacement-form .admin-primary {
+        width: 100%;
+        justify-content: center;
+    }
     .student-page-heading {
         flex-direction: column;
         gap: 18px;

@@ -1,4 +1,8 @@
+<<<<<<<< HEAD:public/build/assets/StructureNav-CAX7KHe0.js
 import{c,j as e,L as s}from"./app-xNpWuuRd.js";import{C as u}from"./calendar-range-B4pFlBzi.js";import{C as h}from"./chevron-right-B7yHhpvK.js";import{B as m}from"./building-2-neqsTHRZ.js";import{L as l}from"./layers-dlssxsps.js";import{B as x}from"./book-open-BXlcFE0q.js";import"./app-D373Rfw6.js";/**
+========
+import{c as o,j as e,L as s}from"./app-Cd2V5ROG.js";import{C as u}from"./calendar-range-CM5_XhFC.js";import{C as h}from"./chevron-right-Doee1Fkr.js";import{B as m}from"./building-2-C3YbBi-o.js";import{L as l}from"./layers-Cxf0PZms.js";import{B as x}from"./book-open-DDT4ZPDN.js";/**
+>>>>>>>> 7324489e5ffa0d13dca578d0c0cb05771a2ead41:public/build/assets/StructureNav-C4RRsItl.js
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.

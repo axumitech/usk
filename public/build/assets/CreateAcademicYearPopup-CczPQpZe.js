@@ -1,4 +1,8 @@
+<<<<<<<< HEAD:public/build/assets/CreateAcademicYearPopup-CczPQpZe.js
 import{c as x,b as j,j as e}from"./app-xNpWuuRd.js";import{A as f}from"./AdminModal-oxsuEj5i.js";/* empty css                       *//* empty css                    */import{I as v}from"./info-DcwpRubo.js";import{C as b}from"./calendar-range-B4pFlBzi.js";import{C as N}from"./clock-3-CYmKWO5I.js";import{C as u}from"./calendar-days-RUQ0pKhR.js";import{A as _}from"./arrow-down-DbS0nUih.js";/**
+========
+import{c as x,b as j,j as e}from"./app-Cd2V5ROG.js";import{A as f}from"./AdminModal-D3GMOSaT.js";/* empty css                       *//* empty css                    */import{I as v}from"./info-DpI-H90t.js";import{C as b}from"./calendar-range-CM5_XhFC.js";import{C as N}from"./clock-3-weNAHUtj.js";import{C as u}from"./calendar-days-CqfQcpCR.js";import{A as _}from"./arrow-down-DnUyItDk.js";/**
+>>>>>>>> 7324489e5ffa0d13dca578d0c0cb05771a2ead41:public/build/assets/CreateAcademicYearPopup-DL27Ec0_.js
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.

@@ -1,4 +1,8 @@
+<<<<<<<< HEAD:public/build/assets/send-CrpNkjs-.js
 import{c as a}from"./app-xNpWuuRd.js";/**
+========
+import{c as a}from"./app-Cd2V5ROG.js";/**
+>>>>>>>> 7324489e5ffa0d13dca578d0c0cb05771a2ead41:public/build/assets/send-j5HBx2sg.js
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.

@@ -1,4 +1,8 @@
+<<<<<<<< HEAD:public/build/assets/award-Di1q7q1a.js
 import{c}from"./app-xNpWuuRd.js";/**
+========
+import{c}from"./app-Cd2V5ROG.js";/**
+>>>>>>>> 7324489e5ffa0d13dca578d0c0cb05771a2ead41:public/build/assets/award-CdlVQ46e.js
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.

@@ -1,4 +1,8 @@
+<<<<<<<< HEAD:public/build/assets/StatusBadge-CacWFEsy.js
 import{c as i,j as d}from"./app-xNpWuuRd.js";import{T as a}from"./triangle-alert-DHikRFPg.js";import{A as b}from"./archive-DheSgHaQ.js";import{S as u}from"./send-CrpNkjs-.js";import{X as o}from"./x-BqdQfwwL.js";import{C as n}from"./check-DQEMzmSx.js";/**
+========
+import{c as i,j as d}from"./app-Cd2V5ROG.js";import{T as a}from"./triangle-alert-IT8t7QFF.js";import{A as b}from"./archive-nGn6P_q-.js";import{S as u}from"./send-j5HBx2sg.js";import{X as o}from"./x-BB0Ko0_T.js";import{C as n}from"./check-DwFpZfYu.js";/**
+>>>>>>>> 7324489e5ffa0d13dca578d0c0cb05771a2ead41:public/build/assets/StatusBadge-DorROM6t.js
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
