@@ -37,7 +37,7 @@ export default function PaymentProofs({ rows, filters }: Props) {
     const index = route('dashboard.admin.finance.proofs.index');
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Justificatifs de paiement" />
             <div className="student-portal finance-workspace academic-administration">
                 <PageHeader

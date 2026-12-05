@@ -819,7 +819,7 @@ export default function Show({
     ];
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title={`Dossier étudiant 360° · ${student.name}`} />
             <div className="student-portal academic-administration">
                 <DossierBackLink className="student-dossier-back" href={directory}>

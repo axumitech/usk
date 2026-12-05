@@ -36,7 +36,7 @@ export default function History({
     events: { data: Event[] };
 }) {
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Historique de séance" />
             <main className="student-portal">
                 <header className="directory-heading">

@@ -71,7 +71,7 @@ export default function Teacher({ linked, photoUrl, offerings, selected, student
     const title = (sessionDetail && `Séance · ${sessionDetail.course}`) || courseDetail?.title || teacherTitles[view];
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title={title + ' · Espace enseignant'} />
             {modal && <AcademicForm spec={modal} onClose={() => setModal(null)} onSuccess={() => setModal(null)} />}
             {composer && announcementAction && (

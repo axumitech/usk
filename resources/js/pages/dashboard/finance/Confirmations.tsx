@@ -39,7 +39,7 @@ export default function Confirmations({
     const index = route('dashboard.admin.finance.confirmations');
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Confirmation des inscriptions" />
             <div className="student-portal my-enrollments">
                 <header className="my-enrollments-heading">

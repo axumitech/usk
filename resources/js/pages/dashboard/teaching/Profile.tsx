@@ -20,7 +20,7 @@ export default function TeacherProfile({ name, photoUrl }: { name: string; photo
     }, [form.data.photo]);
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Mon profil enseignant" />
             <div className="teacher-module-page teacher-profile-workspace">
                 <TeacherModuleHeading

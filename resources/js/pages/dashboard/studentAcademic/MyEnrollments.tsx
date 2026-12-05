@@ -30,7 +30,7 @@ const date = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: '
 
 export default function MyEnrollments({ entries, changes, studentChrome }: Props) {
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Mes inscriptions académiques" />
             <div className="student-portal my-enrollments">
                 <header className="my-enrollments-heading">

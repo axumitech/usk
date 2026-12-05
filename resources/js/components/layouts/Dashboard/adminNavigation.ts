@@ -3,6 +3,7 @@ import {
     CalendarDays,
     ClipboardCheck,
     FileText,
+    GraduationCap,
     Landmark,
     LayoutDashboard,
     Megaphone,
@@ -30,6 +31,11 @@ const institutionWide = (path: string, ...anyPermission: string[]): Destination 
 });
 const studentPermissions = [access, finance, publish];
 
+/**
+ * The menu follows the order in which the university is set up and then run:
+ * structure → academic year → fees → admissions → students → teaching → results → documents.
+ * Each person only sees the entries their permissions open (see visibleAdminNavigation).
+ */
 export const adminNavigation: AdminGroup[] = [
     {
         id: 'tableau-de-bord',
@@ -40,59 +46,67 @@ export const adminNavigation: AdminGroup[] = [
     },
     {
         id: 'structure',
-        title: 'Structure institutionnelle',
+        title: 'Établissement',
         shortLabel: 'Structure',
         icon: Landmark,
         items: [
             ['Université', institutionWide('academic-structure?tab=institution', access, publish)],
             ['Facultés et départements', destination('faculties', access, publish, 'faculties.create', 'faculties.update')],
-            ['Cycles, programmes et promotions', destination('academic-structure?tab=programs', access, publish)],
-            ['Niveaux', destination('levels', access, publish)],
+            ['Programmes et promotions', destination('academic-structure?tab=programs', access, publish)],
+            ['Niveaux et conditions d’admission', destination('levels', access, publish)],
         ],
     },
     {
         id: 'preparation',
-        title: 'Préparation académique',
+        title: 'Année académique',
         shortLabel: 'Année',
         icon: CalendarDays,
         items: [
             ['Années académiques', destination('academic-years', access, publish)],
-            ['Maquettes pédagogiques', destination('academic-structure?tab=curriculum', access, publish)],
-            ['Catalogue des cours', destination('course-catalog', access, publish)],
             ['Semestres et périodes', destination('academic-years/semesters', publish)],
             ['Calendrier académique', destination('academic-years/calendar', publish)],
+            ['Catalogue des cours', destination('course-catalog', access, publish)],
+            ['Maquettes pédagogiques', destination('academic-structure?tab=curriculum', access, publish)],
+            ['Salles', institutionWide('schedule/resources', publish)],
             ['Horaires et séances', destination('schedule', publish)],
-            ['Salles et disponibilités', institutionWide('schedule/resources', publish)],
-        ],
-    },
-    {
-        id: 'admissions',
-        title: 'Admissions et scolarité',
-        shortLabel: 'Scolarité',
-        icon: ClipboardCheck,
-        items: [
-            ['Campagnes d’admission', destination('enrollments/campaigns', access)],
-            ['Candidatures', destination('enrollments', access)],
-            ['Suivi des admissions', destination('enrollments/overview', access)],
-            ['Dossiers à traiter', destination('enrollments?queue=new', access)],
-            ['Décisions d’admission', destination('enrollments?queue=decisions', access)],
-            ['Inscriptions et situations', destination('student-academic/administration', ...studentPermissions)],
-            ['Suivi pédagogique', destination('student-academic/interventions', access)],
-            ['Dossiers étudiants', destination('student-academic?tab=students', ...studentPermissions)],
-            ['Historique des inscriptions', destination('student-academic?tab=students&history=1', ...studentPermissions)],
-            ['Clôture administrative', institutionWide('student-academic/administration/closure', access)],
         ],
     },
     {
         id: 'finances',
-        title: 'Finances',
+        title: 'Frais et paiements',
         shortLabel: 'Finances',
         icon: Wallet,
         items: [
             ['Barèmes des frais', destination('finance/tariffs', finance)],
-            ['Comptes, échéances et paiements', destination('finance', finance)],
+            ['Comptes et paiements', destination('finance', finance)],
             ['Justificatifs de paiement', destination('finance/payment-proofs', finance)],
-            ['Suivi des confirmations', destination('finance/confirmations', finance)],
+            ['Confirmations d’inscription', destination('finance/confirmations', finance)],
+        ],
+    },
+    {
+        id: 'admissions',
+        title: 'Admissions',
+        shortLabel: 'Admissions',
+        icon: ClipboardCheck,
+        items: [
+            ['Campagnes d’admission', destination('enrollments/campaigns', access)],
+            ['Suivi des admissions', destination('enrollments/overview', access)],
+            ['Toutes les candidatures', destination('enrollments', access)],
+        ],
+    },
+    {
+        id: 'etudiants',
+        title: 'Étudiants',
+        shortLabel: 'Étudiants',
+        icon: GraduationCap,
+        items: [
+            ['Dossiers étudiants', destination('student-academic?tab=students', ...studentPermissions)],
+            ['Inscriptions et situations', destination('student-academic/administration', ...studentPermissions)],
+            ['Suivi pédagogique', destination('student-academic/interventions', access)],
+            ['Demandes des étudiants', destination('student-academic?tab=requests', access)],
+            ['Agenda des rendez-vous', destination('student-academic/requests/agenda', access)],
+            ['Réinscriptions', destination('student-academic/renewals', ...studentPermissions)],
+            ['Clôture de l’année', institutionWide('student-academic/administration/closure', access)],
         ],
     },
     {
@@ -101,10 +115,10 @@ export const adminNavigation: AdminGroup[] = [
         shortLabel: 'Cours',
         icon: BookOpen,
         items: [
-            ['Enseignants et affectations', destination('professors', publish, 'manage users')],
-            ['Offres et inscriptions pédagogiques', destination('teaching', access, publish)],
+            ['Enseignants', destination('professors', publish, 'manage users')],
+            ['Offres de cours', destination('teaching', access, publish)],
             ['Supports pédagogiques', destination('teaching/resources', publish)],
-            ['Rapports de présence', destination('schedule/reports', access, publish)],
+            ['Présences', destination('schedule/reports', access, publish)],
             ['Justifications d’absence', destination('schedule/absences', access)],
         ],
     },
@@ -114,19 +128,18 @@ export const adminNavigation: AdminGroup[] = [
         shortLabel: 'Résultats',
         icon: NotebookPen,
         items: [
-            ['Évaluations, devoirs et corrections', destination('assessments', publish)],
-            ['Résultats pédagogiques transmis', destination('assessments/handoff', publish)],
+            ['Évaluations et corrections', destination('assessments', publish)],
+            ['Notes transmises', destination('assessments/handoff', publish)],
             [
-                'Délibérations et résultats officiels',
+                'Délibérations et résultats',
                 destination('academic-results', 'manage academic results', 'deliberate academic results', 'publish official results'),
             ],
             ['Progression académique', destination('progression', access, publish, 'manage academic progression', 'approve academic progression')],
-            ['Réinscriptions', destination('student-academic/renewals', ...studentPermissions)],
         ],
     },
     {
         id: 'documents',
-        title: 'Documents et services',
+        title: 'Documents et cartes',
         shortLabel: 'Documents',
         icon: FileText,
         items: [
@@ -134,13 +147,7 @@ export const adminNavigation: AdminGroup[] = [
                 'Documents officiels',
                 destination('official-documents', 'manage official documents', 'approve official documents', 'issue official documents'),
             ],
-            ['Modèles de cartes', destination('card-templates', access)],
-            ['Demandes de carte et éligibilité', destination('card-requests', access)],
-            ['Impression des cartes', destination('card-issuance/printing', access)],
-            ['Délivrance des cartes', destination('card-issuance/delivery', access)],
-            ['Cartes NFC', destination('card-issuance/nfc', access)],
-            ['Demandes de scolarité et d’examen', destination('student-academic?tab=requests', access)],
-            ['Agenda des rendez-vous', destination('student-academic/requests/agenda', access)],
+            ['Cartes étudiantes', destination('card-requests', access)],
         ],
     },
     {
@@ -149,8 +156,8 @@ export const adminNavigation: AdminGroup[] = [
         shortLabel: 'Annonces',
         icon: Megaphone,
         items: [
-            ['Annonces et publications', destination('student-academic?tab=teaching', publish)],
-            ['Actualités', institutionWide('posts', 'manage content')],
+            ['Annonces aux étudiants', destination('student-academic?tab=teaching', publish)],
+            ['Actualités du site', institutionWide('posts', 'manage content')],
         ],
     },
     {
@@ -160,8 +167,8 @@ export const adminNavigation: AdminGroup[] = [
         icon: Settings,
         items: [
             ['Comptes et fonctions', institutionWide('accounts', 'manage users')],
-            ['Règles d’accès académique', destination('student-academic?tab=rules', access)],
-            ['Paramètres du site public', institutionWide('site', settings, 'manage content')],
+            ['Règles d’accès', destination('student-academic?tab=rules', access)],
+            ['Paramètres du site', institutionWide('site', settings, 'manage content')],
             ['Référencement et pages légales', institutionWide('seo', settings, 'manage content')],
         ],
     },
@@ -209,6 +216,13 @@ function navigationContext(pageUrl: string): URL {
         } else if (detail === 'requests/availability') {
             url.pathname = `${admin}/student-academic/requests/agenda`;
         }
+    }
+    // The five card pages form one flow, reached from a single entry.
+    if (/^\/app\/dashboard\/admin\/card-(templates|issuance)(\/|$)/.test(url.pathname)) url.pathname = `${admin}/card-requests`;
+    // Work queues are opened from the admissions follow-up page.
+    if (url.pathname === `${admin}/enrollments` && (url.searchParams.get('queue') || url.searchParams.get('reexamination'))) {
+        url.pathname = `${admin}/enrollments/overview`;
+        url.search = '';
     }
     if (url.pathname === `${admin}/enrollments`) {
         const queue = url.searchParams.get('queue') ?? '';

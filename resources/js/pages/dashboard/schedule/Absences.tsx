@@ -53,7 +53,7 @@ export default function Absences({ staff, records, status }: { staff: boolean; r
             ],
         });
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Justifications d’absence" />
             {modal && <AcademicForm spec={modal} onClose={() => setModal(null)} onSuccess={() => setModal(null)} />}
             <main className="student-portal academic-administration">

@@ -94,7 +94,7 @@ export default function Agenda({ agenda }: { agenda: AgendaData }) {
     const currentWeek = agenda.today >= agenda.week && agenda.today <= agenda.end;
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Agenda des rendez-vous · Scolarité" />
             <div className="school-agenda">
                 <div className="school-agenda-top-actions">

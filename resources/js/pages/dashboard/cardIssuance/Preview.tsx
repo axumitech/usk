@@ -56,7 +56,7 @@ function PrintPreview({ enrollment, identity, template, templates, version }: Pr
     }
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Aperçu avant impression" />
             <div className="cr-page">
                 <PageHeading

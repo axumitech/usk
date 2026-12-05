@@ -3,7 +3,12 @@
 namespace App\Modules\Teaching\Infrastructure\Http\Controllers;
 
 use App\Models\AcademicYear;
+use App\Models\Classes;
+use App\Models\Professor;
 use App\Models\Student\AcademicAttendance;
+use App\Models\Student\AcademicEnrollment;
+use App\Models\Student\AcademicOffering;
+use App\Modules\Teaching\Application\Services\CourseAudience;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -16,7 +21,7 @@ final class AttendanceReportController
         abort_unless($actor->canAny(['publish academic content', 'manage academic access']), 403);
         $filters = $request->validate([
             'year' => 'nullable|integer|exists:academic_years,id', 'course' => 'nullable|integer', 'group' => 'nullable|integer',
-            'teacher' => 'nullable|integer', 'student' => 'nullable|integer', 'from' => 'nullable|date_format:Y-m-d',
+            'teacher' => 'nullable|integer', 'student' => 'nullable|integer', 'matricule' => 'nullable|string|max:40', 'from' => 'nullable|date_format:Y-m-d',
             'to' => 'nullable|date_format:Y-m-d|after_or_equal:from', 'format' => 'nullable|in:csv',
         ]);
         $query = AcademicAttendance::query()
@@ -42,6 +47,8 @@ final class AttendanceReportController
                 }
             }))
             ->when($filters['student'] ?? null, fn ($q, $id) => $q->where('academic_attendances.academic_enrollment_id', $id))
+            ->when($filters['matricule'] ?? null, fn ($q, $matricule) => $q->whereIn(
+                'academic_attendances.academic_enrollment_id', AcademicEnrollment::where('matricule', trim($matricule))->select('id')))
             ->when($filters['from'] ?? null, fn ($q, $date) => $q->where('s.starts_at', '>=', CarbonImmutable::parse($date, 'Africa/Kinshasa')->utc()))
             ->when($filters['to'] ?? null, fn ($q, $date) => $q->where('s.starts_at', '<', CarbonImmutable::parse($date, 'Africa/Kinshasa')->addDay()->utc()));
         $counts = "COUNT(*) AS recorded,
@@ -67,6 +74,24 @@ final class AttendanceReportController
         return Inertia::render('dashboard/schedule/Reports', [
             'filters' => $filters, 'total' => $total, 'rows' => $rows->paginate(25)->withQueryString(),
             'years' => AcademicYear::latest('start_date')->get(['id', 'title']),
+            ...$this->choices($actor),
         ]);
+    }
+
+    /** Lists offered in the filters, so that nobody has to type an internal identifier. */
+    private function choices($actor): array
+    {
+        $offerings = AcademicOffering::query()
+            ->when($actor->academicFaculties()->exists(), fn ($q) => $q->whereHas('level', fn ($l) => $l->whereIn('faculty_id', $actor->academicFaculties()->select('faculties.id'))));
+        $courses = (clone $offerings)->join('courses as c', 'c.id', '=', 'academic_offerings.course_id')
+            ->select('c.id', 'c.title')->distinct()->orderBy('c.title')->get()
+            ->map(fn ($row) => ['id' => $row->id, 'label' => $row->title]);
+        $groups = Classes::with('intake', 'level')->whereIn('id', (clone $offerings)->whereNotNull('class_id')->select('class_id'))->get()
+            ->map(fn (Classes $group) => ['id' => $group->id, 'label' => trim(($group->level?->title ?? '').' · '.CourseAudience::groupLabel($group), ' ·')])
+            ->sortBy('label')->values();
+        $teachers = Professor::orderBy('last_name')->orderBy('first_name')->get(['id', 'first_name', 'last_name'])
+            ->map(fn (Professor $professor) => ['id' => $professor->id, 'label' => $professor->full_name]);
+
+        return ['courses' => $courses, 'groups' => $groups, 'teachers' => $teachers];
     }
 }

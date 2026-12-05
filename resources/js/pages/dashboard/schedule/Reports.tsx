@@ -7,17 +7,24 @@ import '../../../../css/dashboard/student-academic.css';
 import '../../../../css/student-portal.css';
 
 type Totals = { recorded: number; present: number | null; late: number | null; excused: number | null; absent: number | null };
-type Filters = { year?: string; group?: string; course?: string; teacher?: string; student?: string; from?: string; to?: string };
+type Filters = { year?: string; group?: string; course?: string; teacher?: string; student?: string; matricule?: string; from?: string; to?: string };
+type Choice = { id: number; label: string };
 export default function Reports({
     total,
     filters,
     rows,
     years,
+    courses = [],
+    teachers = [],
+    groups = [],
 }: {
     total: Totals;
     filters: Filters;
     rows: { data: (Totals & { id: number; starts_at: string; course: string })[] };
     years: { id: number; title: string }[];
+    courses?: Choice[];
+    teachers?: Choice[];
+    groups?: Choice[];
 }) {
     const [form, setForm] = useState(filters);
     const rate = Number(total.recorded)
@@ -28,7 +35,7 @@ export default function Reports({
     const base = route('dashboard.admin.schedule.reports');
     const date = (value: string) => dateLabel(localDate(value.replace(' ', 'T') + (value.includes('Z') ? '' : 'Z')));
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Rapports de présence" />
             <main className="student-portal academic-administration">
                 <header className="directory-heading">
@@ -36,10 +43,12 @@ export default function Reports({
                         <h1>Rapports de présence</h1>
                         <p>Appels enregistrés des séances terminées.</p>
                     </div>
-                    <a href={route('dashboard.admin.schedule.reports', { ...filters, format: 'csv' })}>Exporter la sélection CSV</a>
+                    <a className="ds-btn ds-btn--secondary" href={route('dashboard.admin.schedule.reports', { ...filters, format: 'csv' })}>
+                        Exporter en CSV
+                    </a>
                 </header>
                 <form
-                    className="portal-form"
+                    className="ds-filters"
                     onSubmit={(e) => {
                         e.preventDefault();
                         router.get(base, form);
@@ -56,13 +65,33 @@ export default function Reports({
                             ))}
                         </select>
                     </label>
-                    {(['course', 'teacher', 'group', 'student'] as const).map((key) => (
+                    {(
+                        [
+                            ['course', 'Cours', 'Tous', courses],
+                            ['teacher', 'Enseignant', 'Tous', teachers],
+                            ['group', 'Groupe', 'Tous', groups],
+                        ] as const
+                    ).map(([key, label, all, choices]) => (
                         <label key={key}>
-                            Identifiant{' '}
-                            {{ course: 'du cours', teacher: 'de l’enseignant', group: 'du groupe', student: 'de l’inscription annuelle' }[key]}
-                            <input type="number" min={1} value={form[key] ?? ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+                            {label}
+                            <select value={form[key] ?? ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })}>
+                                <option value="">{all}</option>
+                                {choices.map((choice) => (
+                                    <option key={choice.id} value={choice.id}>
+                                        {choice.label}
+                                    </option>
+                                ))}
+                            </select>
                         </label>
                     ))}
+                    <label>
+                        Matricule
+                        <input
+                            value={form.matricule ?? ''}
+                            placeholder="Ex. DR0001"
+                            onChange={(e) => setForm({ ...form, matricule: e.target.value })}
+                        />
+                    </label>
                     <label>
                         Du
                         <input type="date" value={form.from ?? ''} onChange={(e) => setForm({ ...form, from: e.target.value })} />
@@ -71,8 +100,12 @@ export default function Reports({
                         Au
                         <input type="date" value={form.to ?? ''} onChange={(e) => setForm({ ...form, to: e.target.value })} />
                     </label>
-                    <button className="portal-primary">Filtrer</button>
-                    <Link href={base}>Réinitialiser</Link>
+                    <div className="ds-filters__actions">
+                        <button className="ds-btn ds-btn--primary">Filtrer</button>
+                        <Link className="ds-btn ds-btn--ghost" href={base}>
+                            Réinitialiser
+                        </Link>
+                    </div>
                 </form>
                 <section className="portal-panel">
                     <h2>Assiduité · {rate}</h2>

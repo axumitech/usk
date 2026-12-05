@@ -429,6 +429,41 @@ body:has(#app .usk-dashboard[data-dashboard-theme='dark']) > .usk-dashboard {
     flex: 0 1 220px;
 }
 
+/* Filter bar: fields side by side in a card, actions at the end of the row. */
+.ds-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    align-items: end;
+    gap: 14px 16px;
+    margin: 0 0 20px;
+    padding: 18px;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius-lg);
+    background: var(--ds-surface);
+    box-shadow: var(--ds-shadow);
+}
+.ds-filters > label,
+.ds-filters > .ds-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    color: var(--ds-text);
+    font: 600 13px/1.3 var(--ds-font);
+}
+.ds-filters :is(input:not([type='checkbox'], [type='radio']), select) {
+    width: 100%;
+    min-height: 42px;
+    margin: 0;
+}
+.ds-filters__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
 /* ---------- Form fields ---------- */
 .ds-field {
     display: flex;

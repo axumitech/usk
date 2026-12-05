@@ -2,6 +2,9 @@
 
 namespace App\Modules\Progression\Infrastructure\Http;
 
+use App\Models\AcademicStructure\CurriculumVersion;
+use App\Models\AcademicYear;
+use App\Models\Level;
 use App\Models\Student\AcademicEnrollment;
 use App\Models\Student\AcademicLifecycleCase;
 use App\Models\Student\AcademicOffering;
@@ -25,7 +28,11 @@ final class ProgressionController
             'kind' => ['nullable', Rule::in(AcademicLifecycleCase::KINDS)], 'status' => 'nullable|in:open,correction,approved,refused',
         ]);
         $entries = AcademicStaffScope::apply(AcademicEnrollment::query(), $actor);
-        $entry = isset($filters['academic']) ? (clone $entries)->with(['profile.user', 'level.faculty', 'academicYear', 'curriculumVersion', 'application'])->findOrFail($filters['academic']) : null;
+        $load = ['profile.user', 'level.faculty', 'academicYear', 'curriculumVersion', 'application'];
+        $entry = isset($filters['academic']) ? (clone $entries)->with($load)->findOrFail($filters['academic'])
+            // An exact matricule opens the student's latest enrollment, so nobody has to know its internal number.
+            : (isset($filters['q']) ? (clone $entries)->with($load)->where('matricule', trim($filters['q']))
+                ->when($filters['year'] ?? null, fn ($q, $year) => $q->where('academic_year_id', $year))->latest('id')->first() : null);
         $allowed = (clone $entries)->when($filters['year'] ?? null, fn ($q, $year) => $q->where('academic_year_id', $year))
             ->when($entry, fn ($q) => $q->whereKey($entry->id))
             ->when($filters['q'] ?? null, fn ($q, $term) => $q->where('matricule', 'like', '%'.$term.'%'))->select('academic_enrollments.id');
@@ -36,6 +43,14 @@ final class ProgressionController
 
         return Inertia::render('dashboard/studentAcademic/Progression', [
             'filters' => $filters, 'actor' => $actor->id,
+            // Lists shown in the filters and forms, so that nobody types an internal identifier.
+            'choices' => [
+                'years' => AcademicYear::latest('start_date')->get(['id', 'title'])->map(fn ($year) => ['value' => $year->id, 'label' => $year->title]),
+                'levels' => Level::with('faculty:id,name')->orderBy('title')->get(['id', 'title', 'faculty_id'])
+                    ->map(fn ($level) => ['value' => $level->id, 'label' => trim($level->title.' · '.$level->faculty?->name, ' ·')]),
+                'versions' => CurriculumVersion::with('academicYear:id,title')->where('status', 'published')->orderBy('code')->get(['id', 'code', 'name', 'academic_year_id'])
+                    ->map(fn ($version) => ['value' => $version->id, 'label' => trim($version->code.' · '.$version->name.' · '.$version->academicYear?->title, ' ·')]),
+            ],
             'abilities' => ['manage' => $actor->can(AcademicLifecycle::MANAGE), 'approve' => $actor->can(AcademicLifecycle::APPROVE),
                 'graduation' => $actor->can(AcademicLifecycle::GRADUATE), 'register' => $actor->can('manage academic access')],
             'entry' => $entry ? [

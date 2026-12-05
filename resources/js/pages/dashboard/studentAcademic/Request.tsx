@@ -480,7 +480,7 @@ export default function RequestDetail({ ticket, student, actions, back_url, back
     const [dismissed, setDismissed] = useState<string | null>(null);
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title={`Demande n° ${ticket.id} · Scolarité`} />
             {success && success !== dismissed && (
                 <FeedbackToast feedback={{ id: ticket.id, tone: 'success', message: success }} onDismiss={() => setDismissed(success)} />

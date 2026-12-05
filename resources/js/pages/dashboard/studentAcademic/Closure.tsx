@@ -45,7 +45,7 @@ export default function Closure({ years, year, report, canReopen }: Props) {
     const canSubmit = (closing && report?.can_close) || (reopening && canReopen);
 
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Clôture administrative annuelle" />
             <main className="closure-page">
                 <PageHeader

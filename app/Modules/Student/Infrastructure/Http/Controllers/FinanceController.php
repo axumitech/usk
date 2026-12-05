@@ -27,6 +27,7 @@ use App\Modules\Student\Application\Services\PaymentRefundService;
 use App\Modules\Student\Application\Services\StudentFinanceService;
 use App\Modules\Student\Application\Services\StudentPaymentProofs;
 use App\Modules\Student\Infrastructure\Exports\FinanceWorkbook;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -338,6 +339,24 @@ final class FinanceController extends Controller
         return redirect()->to($this->tariffWorkspaceUrl($request, $saved), 303)->with('success', $message);
     }
 
+    /** One step to change what a fee costs: new version in force at once, unpaid students follow it. */
+    public function changeTariffAmount(Request $request, FinanceTariff $tariff, FeeTariffService $service)
+    {
+        $this->staff($request);
+        $service->authorize($request->user(), $tariff->level_id, $tariff->academic_program_id, $tariff->faculty_id);
+        // One field per instalment (amount_0, amount_1…), in the order of the tariff's schedule.
+        $keys = array_map(fn ($index) => 'amount_'.$index, array_keys($tariff->schedule ?? []));
+        $data = $request->validate(array_fill_keys($keys, ['required', 'string', 'regex:/^\d{1,9}([.,]\d{1,2})?$/']) + [
+            'reason' => 'required|string|min:10|max:2000', 'revision' => 'required|string|size:64',
+        ], ['regex' => 'Indiquez un montant comme 200 ou 200.50.']);
+        $data['amounts'] = array_map(fn ($key) => str_replace(',', '.', $data[$key]), $keys);
+        $result = $service->changeAmount($tariff, $request->user(), $data);
+        $message = "Nouveau montant en vigueur. Étudiants recalculés (rien payé) : {$result['recalculated']}. "
+            ."Étudiants qui gardent leur montant (paiement ou aide déjà enregistré) : {$result['kept']}. Nouveaux étudiants facturés : {$result['applied']}.";
+
+        return redirect()->to($this->tariffWorkspaceUrl($request, $result['tariff']), 303)->with('success', $message);
+    }
+
     private function tariffFields(bool $allowUndated = false): array
     {
         return [
@@ -463,7 +482,7 @@ final class FinanceController extends Controller
         });
     }
 
-    private function updateAccount(Request $request, int $academic, \Closure $operation): \Illuminate\Http\RedirectResponse
+    private function updateAccount(Request $request, int $academic, \Closure $operation): RedirectResponse
     {
         return FinanceScreenReturn::update(FinanceScreenReturn::account($request, $academic), $academic, $operation);
     }
@@ -567,7 +586,7 @@ final class FinanceController extends Controller
             : null;
     }
 
-    private function reconciliationFeedback(string $url, string $message): \Illuminate\Http\RedirectResponse
+    private function reconciliationFeedback(string $url, string $message): RedirectResponse
     {
         Inertia::flash('financeReconciliation', $message);
 

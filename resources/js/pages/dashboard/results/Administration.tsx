@@ -489,7 +489,7 @@ export default function Administration(props: Props) {
         if (typeof window !== 'undefined') window.history.replaceState(window.history.state, '', `#${next}`);
     };
     return (
-        <Dashboard hideAppsNavigation>
+        <Dashboard>
             <Head title="Résultats et délibérations" />
             {modal && (
                 <AcademicForm
