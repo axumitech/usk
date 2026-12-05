@@ -64,6 +64,22 @@ final class StudentAttendanceController
         }
         ksort($byMonth);
 
+        // A check-in made during a session in progress is saved at once but only counted once the session ends.
+        $ongoing = $this->records($entry, $sessions)
+            ->where('s.starts_at', '<=', $now)->where('s.ends_at', '>', $now)->whereNotNull('a.id')
+            ->orderBy('s.starts_at')
+            ->select('s.id', 's.ends_at', 'a.checked_in_at', 'a.source')
+            ->selectRaw('COALESCE(i.name, c.title) AS course')->selectRaw(self::STATUS.' AS status')
+            ->limit(5)->get()
+            ->map(fn ($row) => [
+                'id' => (int) $row->id,
+                'course' => $row->course,
+                'ends_at' => CarbonImmutable::parse($row->ends_at, 'UTC')->toISOString(),
+                'status' => $row->status,
+                'checked_in_at' => $row->checked_in_at ? CarbonImmutable::parse($row->checked_in_at, 'UTC')->toISOString() : null,
+                'source' => $row->source ?? 'manual',
+            ]);
+
         $academic = ['academic' => $entry->id];
         $history = $rows
             ->when($filters['status'] === 'pending', fn ($query) => $query->whereNull('a.id'))
@@ -95,6 +111,7 @@ final class StudentAttendanceController
                 ->map(fn (array $course) => $course + $this->summary($byCourse[$course['id']] ?? self::COUNTS))->values(),
             'trend' => collect($byMonth)->map(fn (array $counts, string $month) => ['month' => $month] + $this->summary($counts))->values(),
             'history' => $history,
+            'ongoing' => $ongoing,
             'links' => [
                 'attendance' => route('dashboard.student.attendance', $academic, false),
                 'schedule' => route('dashboard.student.index', ['section' => 'schedule'] + $academic, false),
