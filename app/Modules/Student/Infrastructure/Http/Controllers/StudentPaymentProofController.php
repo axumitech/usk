@@ -61,7 +61,7 @@ final class StudentPaymentProofController
     {
         $finance->authorize($proof->enrollment, $request->user());
 
-        return $this->download($proof);
+        return $this->download($proof, $request->boolean('apercu'));
     }
 
     public function review(Request $request, StudentPaymentProof $proof, StudentFinanceService $finance): RedirectResponse
@@ -107,10 +107,20 @@ final class StudentPaymentProofController
         return FinanceScreenReturn::completed($url, $proof->academic_enrollment_id, $message);
     }
 
-    private function download(StudentPaymentProof $proof): StreamedResponse
+    private function download(StudentPaymentProof $proof, bool $inline = false): StreamedResponse
     {
         $disk = Storage::disk('local');
         abort_unless($disk->exists($proof->file_path), 404);
+        // Aperçu dans la page de vérification : seulement PDF et images, jamais un autre type.
+        $mime = $inline ? $disk->mimeType($proof->file_path) : null;
+        if (in_array($mime, ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], true)) {
+            return $disk->response($proof->file_path, 'justificatif-'.$proof->id.'.'.pathinfo($proof->file_path, PATHINFO_EXTENSION), [
+                'Cache-Control' => 'private, no-store',
+                'Content-Type' => $mime,
+                'Content-Security-Policy' => "frame-ancestors 'self'",
+                'X-Content-Type-Options' => 'nosniff',
+            ], 'inline');
+        }
 
         return $disk->download($proof->file_path, 'justificatif-'.$proof->id.'.'.pathinfo($proof->file_path, PATHINFO_EXTENSION), [
             'Cache-Control' => 'private, no-store',

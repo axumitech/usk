@@ -478,7 +478,17 @@ function AnnualFees({ props, feesUrl }: { props: PortalProps; feesUrl: string })
     );
 }
 
-function ProofForm({ proofs, currency, submitUrl, academicId }: { proofs: StudentPaymentProofs; currency: string; submitUrl: string; academicId: number }) {
+function ProofForm({
+    proofs,
+    currency,
+    submitUrl,
+    academicId,
+}: {
+    proofs: StudentPaymentProofs;
+    currency: string;
+    submitUrl: string;
+    academicId: number;
+}) {
     const defaultKind = proofs.kinds.find((kind) => kind.id === proofs.selected_kind)?.id ?? (proofs.kinds.length === 1 ? proofs.kinds[0].id : '');
     const form = useForm({ kind: defaultKind, amount: '', method: '', reference: '', proof: null as File | null });
     const file = useRef<HTMLInputElement>(null);
@@ -502,21 +512,23 @@ function ProofForm({ proofs, currency, submitUrl, academicId }: { proofs: Studen
                 const feedback = page.flash?.studentPaymentProof as { accountId: number; message: string } | undefined;
                 const destination = new URL(page.url, window.location.href);
                 const portal = new URL(route('dashboard.student.index', {}, false), window.location.href);
+                // Sans retour sur la page des frais (session expirée, autre page), le dépôt reste incertain.
                 if (
-                    page.component !== 'dashboard/student/Portal'
-                    || destination.origin !== portal.origin
-                    || destination.pathname !== portal.pathname
-                    || destination.searchParams.get('section') !== 'fees'
-                    || destination.searchParams.get('academic') !== String(academicId)
-                    || feedback?.accountId !== academicId
-                    || !feedback.message?.trim()
+                    page.component !== 'dashboard/student/Portal' ||
+                    destination.origin !== portal.origin ||
+                    destination.pathname !== portal.pathname ||
+                    destination.searchParams.get('section') !== 'fees'
                 ) {
                     setResponseError('Le dépôt n’a pas été confirmé. Vérifiez l’historique des justificatifs avant de réessayer.');
                     return;
                 }
                 form.reset();
                 if (file.current) file.current.value = '';
-                setSent(feedback.message);
+                const message = feedback?.accountId === academicId ? feedback.message?.trim() : '';
+                setSent(
+                    message ||
+                        'Justificatif envoyé. Il apparaît dans « Derniers justificatifs envoyés » en attendant la vérification de la comptabilité.',
+                );
             },
         });
     }
@@ -610,7 +622,11 @@ function ProofForm({ proofs, currency, submitUrl, academicId }: { proofs: Studen
                         ))}
                     </ul>
                 )}
-                {responseError && <p className="sf-proof-errors" role="alert">{responseError}</p>}
+                {responseError && (
+                    <p className="sf-proof-errors" role="alert">
+                        {responseError}
+                    </p>
+                )}
                 <button className="sf-proof-submit" type="submit">
                     {form.processing ? 'Envoi du justificatif…' : 'Envoyer le justificatif'}
                     <ArrowRight size={17} aria-hidden="true" />

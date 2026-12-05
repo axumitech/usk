@@ -28,7 +28,7 @@ import StudentWelcome from '@/components/student/StudentWelcome';
 import { labels, type AssessmentActivity, type PortalProps, type Resource } from '@/components/student/types';
 import { formatDate } from '@/lib/studentEnrollment';
 import { Head, Link, useForm, usePage, usePoll } from '@inertiajs/react';
-import { BookOpen, Download, LockKeyhole, Send } from 'lucide-react';
+import { BookOpen, Compass, Download, LockKeyhole, Send } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import '../../../../css/student-overview-desktop.css';
 import '../../../../css/student-portal.css';
@@ -55,9 +55,13 @@ function DepartmentChoice({
     if (!options.length) return notice ? <p className="portal-muted">{notice}</p> : null;
 
     return (
-        <section className="portal-panel" aria-labelledby="student-department-title">
+        <section className="portal-panel portal-department-banner" aria-labelledby="student-department-title">
             <header>
-                <h2 id="student-department-title">Choisir mon département</h2>
+                <Compass size={22} aria-hidden="true" />
+                <div>
+                    <p className="portal-department-eyebrow">Action requise</p>
+                    <h2 id="student-department-title">Choisir mon département</h2>
+                </div>
             </header>
             <p className="portal-muted">Ce choix est définitif pour cette inscription. Il détermine vos cours et séances de spécialité.</p>
             <form
@@ -649,6 +653,17 @@ export default function Portal(props: PortalProps) {
                     </>
                 )}
                 {props.progression && <Renewal key={props.progression.id} decision={props.progression} academic={academic.id} />}
+                {!props.department &&
+                    props.department_options.length > 0 &&
+                    !(section === 'overview' || section === 'academics' || section === 'courses') && (
+                        <p className="portal-department-banner portal-department-reminder" role="status">
+                            <Compass size={18} aria-hidden="true" />
+                            <span>
+                                <strong>Action requise :</strong> choisissez votre département pour accéder à vos cours de spécialité.
+                            </span>
+                            <Link href={studentHref('overview', academic.id)}>Choisir maintenant</Link>
+                        </p>
+                    )}
                 {(section === 'overview' || section === 'academics' || section === 'courses') && (
                     <DepartmentChoice
                         key={academic.id}

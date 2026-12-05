@@ -47,6 +47,8 @@ type Refund = {
 };
 type PaymentProof = StudentPaymentProof & {
     review_url: string | null;
+    preview_url?: string | null;
+    preview_kind?: 'pdf' | 'image' | null;
     payment_id: number | null;
     decision_reason?: string | null;
     requires_distinct_receipt_verification?: boolean;
@@ -159,8 +161,11 @@ export default function FinanceAccount(props: Props) {
         const expected = new URL(route('dashboard.admin.finance.index', {}, false), window.location.href);
         const actual = new URL(page.url, window.location.href);
 
-        return actual.origin === expected.origin && actual.pathname === expected.pathname
-            && actual.searchParams.get('academic') === String(props.selected.id);
+        return (
+            actual.origin === expected.origin &&
+            actual.pathname === expected.pathname &&
+            actual.searchParams.get('academic') === String(props.selected.id)
+        );
     };
     const paymentsLabel = props.pendingPaymentCount > 0 ? `À vérifier (${props.pendingPaymentCount})` : 'Voir les versements';
     const paymentsPageUrl = props.payments && props.payments.current_page > 1 ? props.payments.first_page_url + '#paiements' : null;
@@ -170,16 +175,17 @@ export default function FinanceAccount(props: Props) {
         fields: Field[],
         values: FormSpec['values'] = {},
         description = 'Les valeurs officielles sont contrôlées côté serveur et l’opération est auditée.',
-    ) => setSpec({
-        title,
-        action,
-        fields,
-        values: { ...financeReturn, ...values },
-        description,
-        submitLabel: 'Enregistrer après contrôle',
-        requireSuccessFlash: true,
-        acceptsResponse: acceptsAccountResponse,
-    });
+    ) =>
+        setSpec({
+            title,
+            action,
+            fields,
+            values: { ...financeReturn, ...values },
+            description,
+            submitLabel: 'Enregistrer après contrôle',
+            requireSuccessFlash: true,
+            acceptsResponse: acceptsAccountResponse,
+        });
     const feeKinds = [...new Set(props.obligations.map(({ kind }) => kind))].filter((kind) => kind !== 'unallocated');
     const paymentFeeOptions = feeKinds.map((kind) => {
         const balance = props.statement.kinds[kind];
@@ -767,7 +773,10 @@ export default function FinanceAccount(props: Props) {
                     <Pagination value={props.refunds} preserveScroll preserveState />
                 </details>
                 {(!delegatedAreas || delegatedAreas.includes('student-academic')) && (
-                    <Link className="finance-account-link" href={route('dashboard.admin.student-academic.show', { academic: props.selected.id, section: 'Finances' })}>
+                    <Link
+                        className="finance-account-link"
+                        href={route('dashboard.admin.student-academic.show', { academic: props.selected.id, section: 'Finances' })}
+                    >
                         Dossier étudiant 360° <ArrowRight size={15} aria-hidden="true" />
                     </Link>
                 )}
@@ -865,6 +874,16 @@ function AccountPaymentProofs({
                                         ))}
                                 </div>
                             </div>
+                            {proof.preview_url && proof.preview_kind && (
+                                <details className="finance-proof-preview" open={Boolean(proof.review_url)}>
+                                    <summary>Aperçu de la pièce</summary>
+                                    {proof.preview_kind === 'image' ? (
+                                        <img src={proof.preview_url} alt={`Justificatif ${proof.reference}`} loading="lazy" />
+                                    ) : (
+                                        <iframe src={proof.preview_url} title={`Justificatif ${proof.reference}`} loading="lazy" />
+                                    )}
+                                </details>
+                            )}
                         </li>
                     );
                 })}
