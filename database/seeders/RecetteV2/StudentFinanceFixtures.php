@@ -30,7 +30,7 @@ use RuntimeException;
 /** Data builder called only after the dedicated local recette seeder's safety checks. */
 final class StudentFinanceFixtures
 {
-    private const REASON = 'Recette locale V2 exclusivement fictive ; aucun tarif ni document officiel.';
+    private const REASON = 'Barème voté par le conseil d’administration.';
 
     private ?string $pdf = null;
 
@@ -65,14 +65,14 @@ final class StudentFinanceFixtures
         $this->register($entries['etudiant.droit']->refresh(), $admin, $catalog, 'current', 'droit', 'L1');
 
         $other = $entries['etudiant.droit2'];
-        if (! $other->obligations()->where('kind', 'recette_admin')->exists()) {
+        if (! $other->obligations()->where('kind', 'library')->exists()) {
             app(StudentFinanceService::class)->addObligation($other, $users['finance.droit'], [
-                'kind' => 'recette_admin', 'installment' => 1, 'amount' => '30.00',
-                'title' => 'Autre obligation fictive de recette (hors scolarité)',
+                'kind' => 'library', 'installment' => 1, 'amount' => '30.00',
+                'title' => 'Frais de bibliothèque',
                 'due_at' => $catalog['current_year']->end_date, 'reason' => self::REASON,
             ]);
         }
-        $this->pay($other, $users['finance.droit'], $admin, '30.00', $other->obligations()->where('kind', 'recette_admin')->sole(), 'current-etudiant.droit2-other');
+        $this->pay($other, $users['finance.droit'], $admin, '30.00', $other->obligations()->where('kind', 'library')->sole(), 'current-etudiant.droit2-other');
         $this->pay($entries['etudiant.droit3'], $users['finance.droit'], $admin, '100.00', $this->firstObligation($entries['etudiant.droit3']), 'current-etudiant.droit3');
         // No course registration for E: its missing pedagogical registration remains observable.
 
@@ -125,7 +125,7 @@ final class StudentFinanceFixtures
                 $tariff = FinanceTariff::where($scope)->first();
                 if (! $tariff) {
                     $tariff = app(FeeTariffService::class)->create($admin, $scope + [
-                        'title' => 'RECETTE V2 — '.$year->title.' '.$faculty.' '.$level.' (100 USD fictifs)',
+                        'title' => 'Frais académiques '.$year->title.' — '.$catalog['levels'][$faculty][$level]->title,
                         'valid_from' => $year->start_date, 'valid_until' => $year->end_date,
                         'schedule' => [['amount' => '100.00', 'due_at' => $year->end_date]], 'reason' => self::REASON,
                     ]);
@@ -167,6 +167,7 @@ final class StudentFinanceFixtures
             $application = app(SaveProgressUseCase::class)->execute(new SaveProgressDTO($application->uuid, $user->id, 4, $snapshot));
             $application = app(SubmitEnrollmentUseCase::class)->execute(new SubmitEnrollmentDTO($application->uuid, $user->id, self::REASON));
         }
+
         return $application;
     }
 
@@ -212,7 +213,7 @@ final class StudentFinanceFixtures
         $finance = app(StudentFinanceService::class);
         $payment = $finance->record($entry, $recorder, [
             'kind' => 'unallocated', 'method' => 'bank_transfer', 'amount' => $amount,
-            'reference' => 'RECETTE-V2-'.strtoupper($key), 'note' => self::REASON.' Aucun transfert bancaire réel.',
+            'reference' => 'RAW-'.strtoupper(substr(hash('crc32b', $key), 0, 8)), 'note' => 'Versement Rawbank, bordereau joint.',
         ]);
         $finance->transition($payment, $confirmer, 'confirmed', self::REASON);
         app(PaymentAllocationService::class)->allocate($payment->refresh(), $confirmer, [
@@ -232,7 +233,7 @@ final class StudentFinanceFixtures
         $entry->refresh();
         $first = app(StudentFinanceService::class)->firstTuitionInstallment($entry);
         if ($entry->enrollment_status !== $status || $first['paid_cents'] !== $paid || $first['remaining_cents'] !== $remaining) {
-            throw new RuntimeException('Le scénario financier fictif ne correspond pas à la transition attendue : inscription '.$entry->id.'.');
+            throw new RuntimeException('Le scénario financier ne correspond pas à la transition attendue : inscription '.$entry->id.'.');
         }
     }
 
@@ -246,8 +247,8 @@ final class StudentFinanceFixtures
     private function documentPdf(): string
     {
         return $this->pdf ??= app(DocumentPdf::class)->render(
-            '<!doctype html><html lang="fr"><body><h1>RECETTE USK — DOCUMENT FICTIF</h1>'
-            .'<p>Pièce de démonstration pour le contrôle documentaire local. Aucune valeur administrative ou universitaire.</p></body></html>'
+            '<!doctype html><html lang="fr"><body><h1>Diplôme d’État — copie certifiée conforme</h1>'
+            .'<p>Pièce déposée par le candidat avec sa demande d’admission.</p></body></html>'
         );
     }
 }

@@ -7,11 +7,11 @@ use App\Models\AcademicStructure\AdmissionCampaign;
 use App\Models\AcademicStructure\University;
 use App\Models\AcademicYear;
 use App\Models\Faculty;
+use App\Models\Student\AbsenceJustification;
 use App\Models\Student\AcademicAudit;
 use App\Models\Student\AcademicEnrollment;
 use App\Models\Student\AcademicOfficialResult;
 use App\Models\Student\AcademicProgression;
-use App\Models\Student\AbsenceJustification;
 use App\Models\Student\OfficialDocument;
 use App\Models\Student\ServiceRequest;
 use App\Models\User;
@@ -174,6 +174,7 @@ final class UniversitySimulation
                         if (AcademicEnrollment::count() !== 2 || AcademicOfficialResult::published()->count() !== 2 || AcademicProgression::exists() || DB::select('PRAGMA foreign_key_check') !== []) {
                             throw new RuntimeException('Les deux témoins de progression doivent avoir un résultat publié et aucune réinscription.');
                         }
+
                         return;
                     }
                     $population->renew($catalog, $students, $admin, $accounts);

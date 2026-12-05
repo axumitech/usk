@@ -97,6 +97,7 @@ final class UniversityFixtureStorage
                     $published[$path] = true;
                 }
                 self::publishDirectory($entry->getPathname(), $path, $published);
+
                 continue;
             }
 

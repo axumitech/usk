@@ -23,7 +23,7 @@ use LogicException;
 /** Called only by the guarded local recette seeder, never by DatabaseSeeder. */
 final class HistoricalAcademicFixtures
 {
-    private const REASON = 'RECETTE V2 : opération et règlement exclusivement fictifs, sans valeur universitaire officielle.';
+    private const REASON = 'Décision du jury conforme au règlement des études.';
 
     private const SCORES = [
         'etudiant.med' => ['16.00', '14.00'],
@@ -61,7 +61,7 @@ final class HistoricalAcademicFixtures
 
         $unpublished = Carbon::withTestNow(Carbon::parse('2026-06-01 09:00', 'Africa/Kinshasa'), function () use ($catalog, $users) {
             $offer = $catalog['offerings']['past']['droit']['L1'][0];
-            $title = '[RECETTE V2] Évaluation historique non publiée';
+            $title = 'Interrogation non publiée';
 
             return $offer->resources()->where('title', $title)->first()
                 ?? app(AssessmentWorkflow::class)->draft($offer, $users['professeur.droit'], $this->details($title, 'exam') + [
@@ -119,7 +119,7 @@ final class HistoricalAcademicFixtures
         $corrections = app(AssessmentCorrections::class);
         $resources = [];
         foreach (['practical' => 'Devoir', 'exam' => 'Évaluation'] as $category => $label) {
-            $title = '[RECETTE V2] '.$label.' historique — EC '.($index + 1);
+            $title = $label.' — '.$offer->course->title;
             $resource = Carbon::withTestNow(Carbon::parse('2026-05-04 08:00', 'Africa/Kinshasa'), function () use ($offer, $teacher, $workflow, $title, $category) {
                 $resource = $offer->resources()->where('title', $title)->first()
                     ?? $workflow->draft($offer, $teacher, $this->details($title, $category) + [
@@ -138,7 +138,7 @@ final class HistoricalAcademicFixtures
                     foreach ($entries as $entry) {
                         if (! AcademicSubmission::where('academic_resource_id', $resource->id)->where('academic_enrollment_id', $entry->id)->exists()) {
                             app(AssessmentSubmissions::class)->submit($entry, $resource, [
-                                'body' => 'Copie fictive de recette : analyse, démarche et réponse de démonstration.',
+                                'body' => 'Copie : analyse du sujet, démarche et réponse argumentée.',
                                 'operation_key' => (string) Str::uuid(), 'expected_version' => 0,
                             ], null, $entry->profile->user_id);
                         }
@@ -159,7 +159,7 @@ final class HistoricalAcademicFixtures
                         }
                         $corrections->save($resource, $teacher, $record, [
                             'revision' => $record->revision, 'participation' => 'submitted', 'points' => $scores[$key][$index],
-                            'feedback' => 'Correction fictive : résultat expliqué et pistes de travail pour la démonstration.', 'reason' => self::REASON,
+                            'feedback' => 'Bonne démarche ; approfondir les sources et soigner la conclusion.', 'reason' => self::REASON,
                         ], null);
                         $corrections->record($resource, $teacher, $record->fresh(), ['action' => 'finalize',
                             'revision' => $record->fresh()->revision, 'reason' => self::REASON]);
@@ -184,7 +184,7 @@ final class HistoricalAcademicFixtures
     {
         return ['title' => $title, 'category' => $category, 'session_code' => 'ordinaire', 'modality' => 'submission',
             'maximum_points' => '20.00', 'weight' => '50.00', 'attempt_limit' => 2, 'late_minutes' => 0,
-            'group_work' => false, 'feedback_policy' => 'validated', 'body' => 'Sujet exclusivement fictif de recette.', 'reason' => self::REASON];
+            'group_work' => false, 'feedback_policy' => 'validated', 'body' => 'Répondez aux questions en justifiant chaque réponse.', 'reason' => self::REASON];
     }
 
     public function deliberation(User $admin, User $publisher, array $catalog, string $faculty, array $sources, string $levelKey = 'L1', array $decisions = [], ?bool $publish = null, ?User $secretary = null): array
@@ -199,14 +199,14 @@ final class HistoricalAcademicFixtures
                 'effective_on' => '2025-10-01', 'reference' => self::REASON,
                 'configuration' => [
                     'scale' => 2000, 'precision' => 2, 'rounding' => 'half_up', 'weighting' => 'uniform',
-                    'ec_pass' => 1000, 'ue_pass' => 1000, 'compensation' => 'none', 'credit_label' => 'crédits fictifs',
+                    'ec_pass' => 1000, 'ue_pass' => 1000, 'compensation' => 'none', 'credit_label' => 'crédits',
                     'allow_equivalence' => false, 'appeal_days' => 7, 'quorum' => 2, 'items' => $sources,
                     'decisions' => [
-                        'pass_demo' => ['label' => 'Réussite '.$levelKey.' — décision fictive', 'permits_incomplete' => false,
+                        'pass_demo' => ['label' => 'Admis en classe supérieure ('.$levelKey.')', 'permits_incomplete' => false,
                             'permits_eliminatory' => false, 'progression' => 'next', 'minimum_credits' => 1000],
-                        'repeat_demo' => ['label' => 'Échec '.$levelKey.' / redoublement — décision fictive', 'permits_incomplete' => false,
+                        'repeat_demo' => ['label' => 'Ajourné — redouble le '.$levelKey, 'permits_incomplete' => false,
                             'permits_eliminatory' => false, 'progression' => 'same', 'retake' => 'whole_year'],
-                        'resit_demo' => ['label' => 'Rattrapage requis — décision fictive', 'permits_incomplete' => false,
+                        'resit_demo' => ['label' => 'Admis à la session de rattrapage', 'permits_incomplete' => false,
                             'permits_eliminatory' => false, 'progression' => 'none'],
                     ],
                 ],
