@@ -777,6 +777,76 @@
     }
 }
 
+/* iOS Safari gives date fields an intrinsic width that overflows the grid and collapses them when empty. */
+.attendance-filters input[type='date'] {
+    display: block;
+    box-sizing: border-box;
+    max-width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    line-height: 1.4;
+}
+
+.attendance-filters input[type='date']::-webkit-date-and-time-value {
+    min-height: 1.4em;
+    text-align: left;
+}
+
+.attendance-ongoing {
+    display: flex;
+    gap: 0.85rem;
+    align-items: flex-start;
+    padding: 0.95rem 1.05rem;
+    border: 1px solid color-mix(in srgb, var(--attendance-accent) 45%, transparent);
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--attendance-accent) 10%, var(--attendance-surface));
+    color: var(--attendance-ink);
+}
+
+.attendance-ongoing-icon {
+    display: grid;
+    flex: none;
+    width: 2.6rem;
+    height: 2.6rem;
+    place-items: center;
+    border-radius: 0.8rem;
+    background: var(--attendance-accent);
+    color: #fff;
+}
+
+.attendance-ongoing h2 {
+    margin: 0 0 0.35rem;
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.attendance-ongoing ul {
+    display: grid;
+    gap: 0.45rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.attendance-ongoing li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.6rem;
+    align-items: center;
+}
+
+.attendance-ongoing li small {
+    flex-basis: 100%;
+    color: var(--attendance-muted);
+    font-size: 0.8rem;
+}
+
+.attendance-ongoing p {
+    margin: 0.5rem 0 0;
+    color: var(--attendance-muted);
+    font-size: 0.8rem;
+}
+
 @media (max-width: 51rem) {
     .attendance-filters {
         grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
