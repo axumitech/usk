@@ -7,6 +7,7 @@ use App\Models\AcademicYear;
 use App\Models\Level;
 use App\Models\Student\AcademicEnrollment;
 use App\Models\Student\FinanceTariff;
+use App\Models\Student\StudentObligation;
 use App\Models\User;
 use App\Modules\AcademicStructure\Application\Services\CurriculumService;
 use App\Modules\Identity\Domain\Nationality;
@@ -106,6 +107,92 @@ final class FeeTariffService
 
             return $this->createVersion($scope, $latestVersion + 1, $fields, $actor, $tariff->id);
         }, 3);
+    }
+
+    /**
+     * Changes the amounts of an active tariff in one step: a new version replaces it at once,
+     * the old one is archived, students who have paid nothing on this fee follow the new amounts,
+     * students who have paid all or part keep theirs, and students not yet billed receive the new version.
+     *
+     * @param  array{amounts: array<int, string|int|float>, reason: string, revision: string}  $data
+     * @return array{tariff: FinanceTariff, recalculated: int, kept: int, applied: int}
+     */
+    public function changeAmount(FinanceTariff $tariff, User $actor, array $data): array
+    {
+        $this->authorize($actor, $tariff->level_id, $tariff->academic_program_id, $tariff->faculty_id);
+
+        $result = DB::transaction(function () use ($tariff, $actor, $data) {
+            $year = AcademicYear::lockForUpdate()->findOrFail($tariff->academic_year_id);
+            $old = FinanceTariff::lockForUpdate()->findOrFail($tariff->id);
+            if ($old->status !== 'active') {
+                throw ValidationException::withMessages(['tariff' => 'Seul un barème en vigueur peut changer de montant. Modifiez directement un brouillon.']);
+            }
+            if (! hash_equals($this->revision($old, $this->latestVersion($old->scope_key)), $data['revision'])) {
+                throw ValidationException::withMessages(['revision' => 'Ce barème a changé depuis son ouverture. Actualisez la page avant de réessayer.']);
+            }
+            $amounts = array_values($data['amounts']);
+            if (count($amounts) !== count($old->schedule)) {
+                throw ValidationException::withMessages(['amounts' => 'Indiquez un montant pour chaque échéance.']);
+            }
+            $schedule = array_map(fn (array $row, $amount) => ['amount' => $amount, 'due_at' => $row['due_at'] ?? null], $old->schedule, $amounts);
+            $fields = $this->tariffFields($year, [
+                'title' => $old->title, 'valid_from' => $old->valid_from->toDateString(),
+                'valid_until' => $old->valid_until?->toDateString(), 'schedule' => $schedule, 'reason' => $data['reason'],
+            ], allowUndated: true);
+            if (array_column($fields['schedule'], 'amount_cents') === array_map('intval', array_column($old->schedule, 'amount_cents'))) {
+                throw ValidationException::withMessages(['amounts' => 'Les montants saisis sont identiques au barème en vigueur.']);
+            }
+
+            $scope = $old->only(['academic_year_id', 'academic_program_id', 'academic_cycle_id', 'level_id', 'faculty_id', 'automatic', 'category', 'kind', 'currency', 'scope_key']);
+            $new = $this->createVersion($scope, $this->latestVersion($old->scope_key) + 1, $fields, $actor, $old->id);
+            $old->update(['status' => 'archived']);
+            Audit::record($actor->id, 'finance_tariff_archived', $old, $data['reason'], ['replacement_id' => $new->id]);
+            $new->update(['status' => 'active']);
+            Audit::record($actor->id, 'finance_tariff_activated', $new, $data['reason'], ['source_tariff_id' => $old->id]);
+
+            [$recalculated, $kept] = $this->repriceUnpaid($old, $new, $actor, $data['reason']);
+
+            return ['tariff' => $new, 'recalculated' => $recalculated, 'kept' => $kept];
+        }, 3);
+
+        $new = $result['tariff']->refresh();
+        $applied = $this->canApply($new) ? $this->applyTariffToEnrollments($new, $actor, $data['reason'])['applied'] : 0;
+
+        return $result + ['applied' => $applied];
+    }
+
+    /** @return array{0: int, 1: int} students repriced, students who keep their amount */
+    private function repriceUnpaid(FinanceTariff $old, FinanceTariff $new, User $actor, string $reason): array
+    {
+        $versions = FinanceTariff::where('scope_key', $old->scope_key)->pluck('id');
+        $billed = AcademicEnrollment::whereHas('obligations', fn ($fees) => $fees->where('kind', $old->kind)->whereIn('finance_tariff_id', $versions));
+        AcademicStaffScope::apply($billed, $actor);
+        $recalculated = 0;
+        $kept = 0;
+        foreach ($billed->lockForUpdate()->get() as $entry) {
+            $lines = $entry->obligations()->where('kind', $old->kind)->orderBy('installment')->get();
+            $untouched = $lines->count() === count($new->schedule)
+                && $lines->every(fn ($line) => $versions->contains($line->finance_tariff_id))
+                && ! $entry->payments()->where('kind', $old->kind)->exists()
+                && ! $entry->adjustments()->where('fee_kind', $old->kind)->exists()
+                && ! DB::table('student_payment_allocations')->whereIn('student_obligation_id', $lines->pluck('id'))->exists();
+            if (! $untouched) {
+                $kept++;
+
+                continue;
+            }
+            $before = $lines->pluck('amount_cents', 'installment')->all();
+            foreach ($lines->values() as $index => $line) {
+                StudentObligation::reprice($line, $new, (int) $new->schedule[$index]['amount_cents']);
+            }
+            Audit::record($actor->id, 'finance_tariff_repriced', $entry, $reason, [
+                'tariff_id' => $new->id, 'version' => $new->version, 'before' => $before,
+                'after' => array_combine(array_keys($before), array_column($new->schedule, 'amount_cents')),
+            ]);
+            $recalculated++;
+        }
+
+        return [$recalculated, $kept];
     }
 
     public function revision(FinanceTariff $tariff, int $latestVersion): string

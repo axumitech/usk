@@ -221,3 +221,23 @@
 .usk-dashboard :is(.ds-filters, .campaign-form, .portal-form, .as-toolbar) textarea {
     min-height: 96px;
 }
+
+/* ---------- Tariff card: one main action, the rare ones folded away. ---------- */
+.usk-dashboard .tariff-more {
+    position: relative;
+}
+.usk-dashboard .tariff-more > summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 10px;
+    color: var(--ds-link);
+    font: 600 13px/1.2 var(--ds-font);
+    cursor: pointer;
+}
+.usk-dashboard .tariff-more[open] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+}
