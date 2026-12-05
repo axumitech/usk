@@ -674,6 +674,8 @@ export default function OfficialResults({ data, academic }: { data: OfficialResu
         semester?.reference === selected?.reference && semester?.period_key && selected?.periods[semester.period_key] ? semester.period_key : null;
     const legacyPeriodKeys = selected?.unmapped_period_keys ?? [];
     const published = currentPeriod !== null && semester?.status === 'published';
+    // A published sheet that is not split by semester (annual edition): the semester tracker would wrongly say "not available".
+    const annualSheet = Boolean(selected && !published && legacyPeriodKeys.length > 0);
     const gradeSections: GradeSection[] = [];
     if (selected && currentPeriod && published) {
         const firstSemester = semester.number === 2 ? semesters.find((item) => item.number === 1 && item.status === 'published') : undefined;
@@ -707,7 +709,7 @@ export default function OfficialResults({ data, academic }: { data: OfficialResu
                     {success}
                 </p>
             )}
-            {semesters.length > 0 && (
+            {semesters.length > 0 && !annualSheet && (
                 <nav className="student-results-semesters" aria-label="Semestres">
                     {semesters.map((item) => (
                         <Link key={item.number} href={url(null, item.number)} aria-current={semester?.number === item.number ? 'page' : undefined}>
@@ -734,8 +736,8 @@ export default function OfficialResults({ data, academic }: { data: OfficialResu
                     url={url}
                 />
             )}
-            {semester && !published && <SemesterProgress semester={semester} />}
-            {selected && !published && legacyPeriodKeys.length > 0 && (
+            {semester && !published && !annualSheet && <SemesterProgress semester={semester} />}
+            {selected && annualSheet && (
                 <PublishedSheet
                     key={selected.reference}
                     result={selected}
