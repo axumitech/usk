@@ -139,7 +139,7 @@ test('L’activation d’un frais complémentaire annonce son périmètre', () =
         currencies: ['USD'],
         canScopeUniversity: true,
     });
-    findButton(page, 'Activer le barème').props.onClick();
+    findButton(page, 'Mettre en vigueur').props.onClick();
     assert.match(capturedTariffForm.description, /^Faculté de Médecine · 1000 USD par inscription\./);
     assert.match(renderToStaticMarkup(page), /Montant 1<\/span><span class="finance-tariff-no-deadline">Sans date limite/);
     findButton(page, 'Modifier').props.onClick();
