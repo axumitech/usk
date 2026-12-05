@@ -1,8 +1,9 @@
+import CardStepsNav from '@/components/admin/CardStepsNav';
 import PageHeading from '@/components/admin/PageHeading';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import CardPagination from '@/components/studentCards/CardPagination';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { PackageCheck, Printer, Search } from 'lucide-react';
+import { Printer, Search } from 'lucide-react';
 import { useState } from 'react';
 import '../../../../css/dashboard/card-issuance.css';
 import '../../../../css/dashboard/card-requests.css';
@@ -17,15 +18,8 @@ export default function Printing({ rows, term, after, next }: { rows: Row[]; ter
         <Dashboard>
             <Head title="Génération et impression" />
             <div className="cr-page">
-                <PageHeading
-                    title="Génération et impression"
-                    description="Prévisualisez et imprimez les badges NFC des étudiants éligibles."
-                    action={
-                        <Link className="admin-secondary" href={route(prefix + 'delivery')}>
-                            <PackageCheck size={17} /> Délivrance
-                        </Link>
-                    }
-                />
+                <PageHeading title="Génération et impression" description="Prévisualisez et imprimez les badges NFC des étudiants éligibles." />
+                <CardStepsNav />
                 {errors.card && (
                     <p className="ci-error" role="alert">
                         {errors.card}

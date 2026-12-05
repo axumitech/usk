@@ -1,3 +1,4 @@
+import CardStepsNav from '@/components/admin/CardStepsNav';
 import PageHeading from '@/components/admin/PageHeading';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import { CardFace, cardInk, defaultCardDesign, specimenIdentity, type CardDesign } from '@/components/studentCards/CardArtwork';
@@ -166,6 +167,7 @@ export default function Index({ templates, selectedId }: Props) {
                         </button>
                     }
                 />
+                <CardStepsNav />
                 <div className="ct-workspace">
                     <nav className="ct-library" aria-label="Modèles enregistrés">
                         <h2>

@@ -1,9 +1,10 @@
 import AdminModal from '@/components/admin/AdminModal';
+import CardStepsNav from '@/components/admin/CardStepsNav';
 import PageHeading from '@/components/admin/PageHeading';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import CardPagination from '@/components/studentCards/CardPagination';
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ClipboardCheck, IdCard, Search, ShieldCheck } from 'lucide-react';
+import { Head, router, useForm } from '@inertiajs/react';
+import { ClipboardCheck, Search, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import '../../../../css/dashboard/card-requests.css';
 
@@ -100,12 +101,8 @@ export default function Index({ years, year, term, rows }: Props) {
                 <PageHeading
                     title="Demandes et éligibilité"
                     description="Retrouvez les inscriptions étudiantes et vérifiez les conditions avant la gravure du badge NFC."
-                    action={
-                        <Link className="admin-secondary" href={route('dashboard.admin.card-templates.index')}>
-                            <IdCard size={17} /> Modèles de cartes
-                        </Link>
-                    }
                 />
+                <CardStepsNav />
                 <section className="cr-rule">
                     <ShieldCheck size={25} aria-hidden="true" />
                     <div>

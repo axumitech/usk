@@ -1,9 +1,10 @@
 import AdminModal from '@/components/admin/AdminModal';
+import CardStepsNav from '@/components/admin/CardStepsNav';
 import PageHeading from '@/components/admin/PageHeading';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import CardPagination from '@/components/studentCards/CardPagination';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { PackageCheck, Printer, Search } from 'lucide-react';
+import { PackageCheck, Search } from 'lucide-react';
 import { useState } from 'react';
 import '../../../../css/dashboard/card-issuance.css';
 import '../../../../css/dashboard/card-requests.css';
@@ -57,12 +58,8 @@ export default function Delivery({ cards, status, term, success }: Props) {
                 <PageHeading
                     title="Délivrance des cartes"
                     description="Remettez les badges imprimés aux étudiants et retrouvez l’historique des retraits."
-                    action={
-                        <Link className="admin-secondary" href={route(prefix + 'printing')}>
-                            <Printer size={17} /> Génération et impression
-                        </Link>
-                    }
                 />
+                <CardStepsNav />
                 {success && (
                     <p className="ci-success" role="status">
                         {success}

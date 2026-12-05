@@ -18,6 +18,7 @@ import {
     CreditCard,
     FileText,
     GraduationCap,
+    History,
     IdCard,
     Inbox,
     LayoutGrid,
@@ -430,21 +431,15 @@ export default function Index(props: Props) {
     const [toast, setToast] = useState<ToastFeedback | null>(null);
     const [dismissedFinanceFlash, setDismissedFinanceFlash] = useState<typeof flash>();
     const financeFlash = flash?.financePayment as { accountId: number; message: string } | undefined;
-    const feedback: ToastFeedback | null = financeFlash && financeFlash.accountId === selected?.id && flash !== dismissedFinanceFlash
-        ? { id: 0, message: financeFlash.message, tone: 'success' }
-        : toast;
+    const feedback: ToastFeedback | null =
+        financeFlash && financeFlash.accountId === selected?.id && flash !== dismissedFinanceFlash
+            ? { id: 0, message: financeFlash.message, tone: 'success' }
+            : toast;
     const sequence = useRef(0);
     const base = '/app/dashboard/admin/student-academic';
     const show = (title: string, description: string, action: string, fields: Field[], submitLabel?: string) =>
         setSpec({ title, description, action, fields, submitLabel });
-    const openFinanceForm = (
-        title: string,
-        description: string,
-        action: string,
-        fields: Field[],
-        submitLabel?: string,
-        recording = false,
-    ) => {
+    const openFinanceForm = (title: string, description: string, action: string, fields: Field[], submitLabel?: string, recording = false) => {
         const { q, year, faculty, department, program, level, view, history, enrollment_status } = props.filters;
         setSpec({
             title,
@@ -456,11 +451,13 @@ export default function Index(props: Props) {
             acceptsResponse: (page) => {
                 const destination = new URL(page.url, window.location.href);
 
-                return page.component === 'dashboard/studentAcademic/Index'
-                    && destination.origin === window.location.origin
-                    && destination.pathname === base
-                    && destination.searchParams.get('tab') === 'finance'
-                    && destination.searchParams.get('academic') === String(selected?.id);
+                return (
+                    page.component === 'dashboard/studentAcademic/Index' &&
+                    destination.origin === window.location.origin &&
+                    destination.pathname === base &&
+                    destination.searchParams.get('tab') === 'finance' &&
+                    destination.searchParams.get('academic') === String(selected?.id)
+                );
             },
             values: {
                 academic_return: true,
@@ -712,10 +709,14 @@ export default function Index(props: Props) {
         <Dashboard>
             <Head title={tab === 'students' ? directoryTitle : tab === 'requests' ? 'Demandes de scolarité' : 'Nos étudiants'} />
             {feedback && (
-                <FeedbackToast key={feedback.id} feedback={feedback} onDismiss={() => {
-                    setDismissedFinanceFlash(flash);
-                    setToast(null);
-                }} />
+                <FeedbackToast
+                    key={feedback.id}
+                    feedback={feedback}
+                    onDismiss={() => {
+                        setDismissedFinanceFlash(flash);
+                        setToast(null);
+                    }}
+                />
             )}
             <div className="student-portal academic-administration">
                 {tab === 'students' ? (
@@ -737,16 +738,16 @@ export default function Index(props: Props) {
                             <strong>{props.students.total.toLocaleString('fr-FR')}</strong>
                             <span>{props.students.total === 1 ? 'Inscription affichée' : 'Inscriptions affichées'}</span>
                         </div>
-                        {props.abilities.access && (
-                            <nav className="directory-heading-actions" aria-label="Demandes et rendez-vous étudiants">
-                                <Link href={choose('requests')}>
-                                    <MessageSquare size={16} aria-hidden="true" /> Demandes de scolarité
-                                </Link>
-                                <Link href={route('dashboard.admin.student-academic.requests.agenda')}>
-                                    <CalendarCheck size={16} aria-hidden="true" /> Agenda des rendez-vous
-                                </Link>
-                            </nav>
-                        )}
+                        <nav className="directory-heading-actions" aria-label="Autres vues des inscriptions">
+                            <Link
+                                href={route(
+                                    'dashboard.admin.student-academic.index',
+                                    history ? { tab: 'students' } : { tab: 'students', history: 1 },
+                                )}
+                            >
+                                <History size={16} aria-hidden="true" /> {history ? 'Inscriptions en cours' : 'Historique des inscriptions'}
+                            </Link>
+                        </nav>
                     </header>
                 ) : (
                     <>
@@ -1319,7 +1320,8 @@ export default function Index(props: Props) {
                                                                                     label: 'J’ai vérifié qu’il s’agit d’un reçu distinct',
                                                                                     type: 'checkbox',
                                                                                     required: true,
-                                                                                    visibleFor: (_values, errors) => Boolean(errors.distinct_receipt_verified),
+                                                                                    visibleFor: (_values, errors) =>
+                                                                                        Boolean(errors.distinct_receipt_verified),
                                                                                 },
                                                                             ],
                                                                             'Confirmer après vérification',
@@ -1635,7 +1637,9 @@ export default function Index(props: Props) {
                                                 { name: 'body', label: 'Contenu / consignes', type: 'textarea' },
                                                 { name: 'url', label: 'Lien (obligatoire pour un cours en ligne ou une vidéo)', type: 'url' },
                                                 {
-                                                    name: 'file', label: 'Fichier privé', type: 'file',
+                                                    name: 'file',
+                                                    label: 'Fichier privé',
+                                                    type: 'file',
                                                     accept: `${documentAccept},.doc,.docx,.ppt,.pptx,.xls,.xlsx`,
                                                     help: `PDF, JPG, PNG, WebP, Word, PowerPoint ou Excel : ${uploadSize(limits.document_kb)} maximum. Images en annonce, document ou résultat : ${uploadSize(limits.image_kb)} maximum.`,
                                                 },
