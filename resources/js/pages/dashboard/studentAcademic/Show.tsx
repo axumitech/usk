@@ -5,7 +5,7 @@ import { labels, money, type Balance } from '@/components/student/types';
 import DossierBackLink from '@/components/system/DossierBackLink';
 import { dateLabel, localDate } from '@/lib/scheduleDates';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, ArrowUpRight, GraduationCap } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ChevronRight, GraduationCap } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import '../../../../css/dashboard/student-academic.css';
 import '../../../../css/student-portal.css';
@@ -120,6 +120,20 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
             </header>
             {children}
         </section>
+    );
+}
+
+/** A summary that opens its detail: the whole card is the link. */
+function LinkPanel({ title, href, children }: { title: string; href: string; children: ReactNode }) {
+    return (
+        <Link href={href} className="portal-panel student-dossier-panel link-panel" preserveScroll>
+            <header>
+                <h2>{title}</h2>
+                <ChevronRight size={20} aria-hidden="true" />
+            </header>
+            {children}
+            <span className="link-panel__more">Voir le détail →</span>
+        </Link>
     );
 }
 
@@ -813,7 +827,7 @@ export default function Show({
         ['Promotion annuelle', enrollment.promotion ?? 'Non affectée'],
         ['Maquette applicable', enrollment.curriculum ? `${enrollment.curriculum.code} · ${enrollment.curriculum.name}` : 'Non rattachée'],
         ['Niveau', enrollment.level],
-        ['Département', enrollment.department],
+        ['Département', enrollment.department ?? 'Tronc commun (pas encore de département)'],
         ['Groupe', enrollment.group],
         ['Statut de l’inscription', labels[enrollment.status] || enrollment.status],
     ];
@@ -872,16 +886,27 @@ export default function Show({
                             <Fields rows={(details as [string, ReactNode][]) || []} />
                         </Panel>
                         {financialSummary && (
-                            <Panel title="Résumé financier">
-                                <p>
-                                    {financialSummary.assessed
-                                        ? money(financialSummary.balance_cents, financialSummary.currency)
-                                        : 'Frais à établir par le service financier'}
-                                </p>
-                                <Link href={route('dashboard.admin.student-academic.show', { academic: academicId, section: 'Finances' })}>
-                                    Consulter la situation financière
-                                </Link>
-                            </Panel>
+                            <LinkPanel
+                                title="Résumé financier"
+                                href={route('dashboard.admin.student-academic.show', { academic: academicId, section: 'Finances' })}
+                            >
+                                {financialSummary.assessed ? (
+                                    <div className="link-panel__figures">
+                                        <div>
+                                            <small>Reste à payer</small>
+                                            <strong className={financialSummary.balance_cents > 0 ? 'is-due' : 'is-clear'}>
+                                                {money(financialSummary.balance_cents, financialSummary.currency)}
+                                            </strong>
+                                        </div>
+                                        <div>
+                                            <small>Payé</small>
+                                            <strong>{money(financialSummary.paid_cents, financialSummary.currency)}</strong>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <p>Frais à établir par le service financier.</p>
+                                )}
+                            </LinkPanel>
                         )}
                         {account && (
                             <Panel title="Compte lié">
@@ -894,7 +919,10 @@ export default function Show({
                             </Panel>
                         )}
                         {card && (
-                            <Panel title="Carte étudiante">
+                            <LinkPanel
+                                title="Carte étudiante"
+                                href={route('dashboard.admin.student-academic.show', { academic: academicId, section: 'Documents' })}
+                            >
                                 <Fields
                                     rows={[
                                         ['Identité', card.identity ? 'Renseignée' : 'À compléter'],
@@ -911,8 +939,7 @@ export default function Show({
                                         ],
                                     ]}
                                 />
-                                <p>L’éligibilité complète est vérifiée par le module Cartes.</p>
-                            </Panel>
+                            </LinkPanel>
                         )}
                     </>
                 )}

@@ -535,3 +535,30 @@
         display: none;
     }
 }
+
+/* Clickable summary cards: the whole card opens the detail. */
+.link-panel { display: block; color: inherit; text-decoration: none; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.link-panel > header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.link-panel > header svg { color: var(--ds-brand, #0b6b52); transition: transform .15s; }
+.link-panel:hover, .link-panel:focus-visible { border-color: var(--ds-brand, #0b6b52); box-shadow: 0 6px 18px rgb(11 74 58 / .12); transform: translateY(-1px); }
+.link-panel:hover > header svg { transform: translateX(3px); }
+.link-panel__more { display: inline-block; margin-top: .75rem; font-weight: 600; color: var(--ds-brand, #0b6b52); }
+.link-panel__figures { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+.link-panel__figures small { display: block; color: #5a6b66; font-size: .78rem; }
+.link-panel__figures strong { font-size: 1.35rem; }
+.link-panel__figures .is-due { color: #b45309; }
+.link-panel__figures .is-clear { color: #15803d; }
+
+/* Step cards: one delimited card per step, number and accent colour. */
+.step-cards { margin: 0 0 1.25rem; }
+.step-cards > h2 { margin: 0 0 .75rem; font-size: 1.05rem; font-weight: 700; color: #1c2b27; }
+.step-cards > ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .9rem; margin: 0; padding: 0; list-style: none; counter-reset: none; }
+.step-card { --accent: #0b6b52; --tint: #e8f4ef; position: relative; display: grid; gap: .35rem; align-content: start; padding: 1rem 1rem 1.05rem 1.1rem;
+  border: 1px solid #dce7e2; border-top: 4px solid var(--accent); border-radius: .85rem; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .04); }
+.step-card--2 { --accent: #b7791f; --tint: #fdf3e1; }
+.step-card--3 { --accent: #2563eb; --tint: #e8effd; }
+.step-card--4 { --accent: #7c3aed; --tint: #f1eafd; }
+.step-card__number { display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700; font-size: .95rem; }
+.step-card__icon { position: absolute; top: 1rem; right: 1rem; padding: .35rem; width: 2.1rem; height: 2.1rem; border-radius: .6rem; background: var(--tint); color: var(--accent); }
+.step-card strong { margin-top: .25rem; font-size: 1rem; color: #1c2b27; }
+.step-card p { margin: 0; color: #4b5b56; font-size: .9rem; line-height: 1.45; }

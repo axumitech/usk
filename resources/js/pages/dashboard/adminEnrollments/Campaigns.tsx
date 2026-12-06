@@ -152,7 +152,7 @@ export default function Campaigns({ level, programs, years, campaigns, success }
                                         {display(campaign.opens_on) ?? 'dès maintenant'} → {display(campaign.closes_on) ?? 'sans date de fin'}
                                     </p>
                                 </div>
-                                <span className={`ds-badge ds-badge--${state.tone === 'neutral' ? 'neutral' : state.tone}`}>{state.label}</span>
+                                <span className={`ds-badge${state.tone === 'neutral' ? '' : ` ds-badge--${state.tone}`}`}>{state.label}</span>
                                 <div className="campaign-card__actions">
                                     <button type="button" className="ds-btn ds-btn--secondary ds-btn--sm" onClick={() => open(campaign)}>
                                         <Pencil size={15} aria-hidden="true" /> Modifier
