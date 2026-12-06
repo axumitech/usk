@@ -1,0 +1,1 @@
+import{j as e}from"./app-C66ZociV.js";function i({title:a,description:d,action:s}){return e.jsxs("header",{className:"admin-page-heading ds-page-header",children:[e.jsxs("div",{children:[e.jsx("h1",{children:a}),e.jsx("p",{children:d})]}),s&&e.jsx("div",{className:"ds-page-header__actions",children:s})]})}export{i as P};

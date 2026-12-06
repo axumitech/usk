@@ -218,7 +218,7 @@ export default function StudentSchedule({
     const semesters = [...new Set(sessions.map((session) => session.semester).filter(Boolean))];
     const semester = semesters.length === 1 ? semesters[0] : null;
     const semesterLabel = semester === '1' ? '1er semestre' : semester === '2' ? '2e semestre' : semester;
-    const subtitle = [promotion.level, semesterLabel, promotion.group, promotion.year].filter(Boolean).join(' · ');
+    const subtitle = [promotion.level, semesterLabel, promotion.year].filter(Boolean).join(' · ');
 
     function hrefFor(weekDate: string, selected: string, nextView: ScheduleView) {
         if (courseId) {

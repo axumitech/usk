@@ -6,6 +6,7 @@ use App\Models\AcademicStructure\AcademicProgram;
 use App\Models\AcademicStructure\AdmissionCampaign;
 use App\Models\AcademicStructure\University;
 use App\Models\AcademicYear;
+use App\Models\Enrollment;
 use App\Models\Level;
 use App\Modules\AcademicStructure\Application\Services\AnnualProgramPreparation;
 use App\Modules\AcademicStructure\Application\Services\StructureService;
@@ -81,5 +82,38 @@ final class AdmissionCampaignController
         }, 3);
 
         return back()->with('success', 'Campagne enregistrée.');
+    }
+
+    /** Opens or closes a campaign in one click; the dates stay as they were. */
+    public function toggle(Request $request, AdmissionCampaign $campaign, StructureService $structure, AnnualProgramPreparation $preparation)
+    {
+        $program = $structure->program($campaign->academic_program_id);
+        TeachingScope::authorize($request->user(), (int) $program->faculty_id, 'manage academic access');
+        DB::transaction(function () use ($request, $campaign, $program, $structure, $preparation) {
+            $campaign->update(['is_open' => ! $campaign->is_open]);
+            if ($campaign->is_open) {
+                $preparation->ensureAdmissionCohort($program, $structure->year($campaign->academic_year_id), $request->user()->id);
+            }
+            Audit::record($request->user()->id, 'admission_campaign_updated', $campaign, $campaign->is_open ? 'Campagne ouverte.' : 'Campagne fermée.');
+        });
+
+        return back()->with('success', $campaign->is_open ? 'Campagne ouverte.' : 'Campagne fermée.');
+    }
+
+    /** A campaign that already received applications is closed, never deleted, so no file loses its context. */
+    public function destroy(Request $request, AdmissionCampaign $campaign, StructureService $structure)
+    {
+        $program = $structure->program($campaign->academic_program_id);
+        TeachingScope::authorize($request->user(), (int) $program->faculty_id, 'manage academic access');
+        $applications = Enrollment::where('level_id', $campaign->level_id)->where('academic_year_id', $campaign->academic_year_id)->count();
+        if ($applications > 0) {
+            throw ValidationException::withMessages(['campaign' => "Cette campagne a déjà reçu {$applications} candidature(s) : fermez-la au lieu de la supprimer."]);
+        }
+        DB::transaction(function () use ($request, $campaign) {
+            Audit::record($request->user()->id, 'admission_campaign_deleted', $campaign, 'Campagne supprimée sans candidature.');
+            $campaign->delete();
+        });
+
+        return back()->with('success', 'Campagne supprimée.');
     }
 }

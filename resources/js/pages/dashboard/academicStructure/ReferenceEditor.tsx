@@ -98,7 +98,7 @@ export default function ReferenceEditor({
                 {!contextual && (
                     <>
                         <div className="grid gap-4 sm:grid-cols-2">
-                            {field('code', 'Code stable', true)}
+                            {field('code', 'Code (créé automatiquement si vide)')}
                             {field('name', 'Nom officiel', true)}
                         </div>
                         {kind === 'university' && (

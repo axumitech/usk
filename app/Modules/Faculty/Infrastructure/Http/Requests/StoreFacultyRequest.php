@@ -12,6 +12,13 @@ class StoreFacultyRequest extends FormRequest
         return $this->user()->delegatedAreas() === null && $this->user()->can('manage', AcademicProgram::class) && ! $this->user()->academicFaculties()->exists();
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (trim((string) $this->input('code')) === '') {
+            $this->merge(['code' => \App\Support\CodeGenerator::from($this->input('name'), 'faculties', 10)]);
+        }
+    }
+
     public function rules(): array
     {
         return [

@@ -19,6 +19,7 @@ vm.runInNewContext(outputText, {
     exports: module.exports,
     route: (name, params) => `${name}/${params.offering ?? params.level_id}`,
     require(name) {
+        if (name === '@/components/admin/toast') return { FlashToast: () => null, showToast: () => {} };
         if (name === '@inertiajs/react') {
             return {
                 usePage: () => ({ props }),

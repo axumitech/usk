@@ -155,11 +155,11 @@ final class StudentFinanceFixtures
                 }
                 $path = 'recette-v2/enrollments/'.$application->uuid.'/'.$key.'.pdf';
                 if (! Storage::disk('local')->put($path, $pdf)) {
-                    throw new RuntimeException('Impossible de préparer la pièce fictive de recette.');
+                    throw new RuntimeException('Impossible de préparer la pièce du dossier.');
                 }
                 $application->documents()->create([
                     'key' => $key, 'type' => 'document', 'disk' => 'local', 'path' => $path,
-                    'filename' => 'RECETTE-FICTIVE-'.$key.'.pdf', 'mime' => 'application/pdf', 'size_bytes' => strlen($pdf),
+                    'filename' => str_replace('_', '-', $key).'.pdf', 'mime' => 'application/pdf', 'size_bytes' => strlen($pdf),
                     'sha256' => hash('sha256', $pdf), 'is_temp' => true, 'verified' => false, 'review_status' => 'pending', 'version' => 1,
                 ]);
             }
@@ -171,7 +171,7 @@ final class StudentFinanceFixtures
         return $application;
     }
 
-    public function admit(User $user, User $admin, array $catalog, string $phase, string $faculty, string $levelKey = 'L1'): AcademicEnrollment
+    public function admit(User $user, User $admin, array $catalog, string $phase, string $faculty, string $levelKey = 'L1', ?int $departmentId = null): AcademicEnrollment
     {
         $application = $this->submit($user, $catalog, $phase, $faculty, $levelKey);
         if ($application->status !== EnrollmentStatus::VALIDATED) {
@@ -183,20 +183,23 @@ final class StudentFinanceFixtures
         }
         $entry = AcademicEnrollment::where('application_id', $application->id)->where('academic_year_id', $application->academic_year_id)->sole();
         app(StudentFinanceService::class)->assess($entry, $admin, 'national', reason: self::REASON);
-        $this->assignGroup($entry->refresh(), $admin, $catalog, $phase, $faculty, $levelKey);
+        $this->assignGroup($entry->refresh(), $admin, $catalog, $phase, $faculty, $levelKey, $departmentId);
 
         return $entry->refresh();
     }
 
-    public function assignGroup(AcademicEnrollment $entry, User $admin, array $catalog, string $phase, string $faculty, string $level): void
+    public function assignGroup(AcademicEnrollment $entry, User $admin, array $catalog, string $phase, string $faculty, string $level, ?int $departmentId = null): void
     {
         $group = $catalog['groups'][$phase][$faculty][$level];
-        $department = $catalog['departments'][$faculty];
-        if ((int) $entry->class_id !== (int) $group->id || (int) $entry->academic_department_id !== (int) $department->id) {
+        // No department before the choice year: L1 and L2 students belong to the faculty's common core.
+        $options = $catalog['levels'][$faculty][$level]->departmentOptions()->pluck('academic_departments.id')->all();
+        $department = $options === [] ? null : (in_array($departmentId ?? $entry->academic_department_id, $options, true)
+            ? ($departmentId ?? $entry->academic_department_id) : $catalog['departments'][$faculty]->id);
+        if ((int) $entry->class_id !== (int) $group->id || (int) $entry->academic_department_id !== (int) $department) {
             app(AcademicEnrollmentService::class)->transition($entry, $admin, [
                 'enrollment_status' => $entry->enrollment_status, 'expected_status' => $entry->enrollment_status,
                 'expected_context' => AcademicEnrollmentService::contextToken($entry), 'class_id' => $group->id,
-                'academic_department_id' => $department->id,
+                'academic_department_id' => $department,
                 'operation_key' => $this->operation('group-'.$entry->id.'-'.$group->id), 'reason' => self::REASON,
             ]);
             $entry->refresh();

@@ -1,3 +1,4 @@
+import { showToast } from '@/components/admin/toast';
 import Swal, { SweetAlertOptions, SweetAlertResult } from 'sweetalert2';
 
 // Configuration par défaut pour les options communes
@@ -11,18 +12,6 @@ const defaultOptions: SweetAlertOptions = {
     focusCancel: true,
 };
 
-// Configuration Toast
-const Toast = Swal.mixin({
-    toast: true,
-    position: 'top-end',
-    showConfirmButton: false,
-    timer: 3000,
-    timerProgressBar: true,
-    didOpen: (toast) => {
-        toast.addEventListener('mouseenter', Swal.stopTimer);
-        toast.addEventListener('mouseleave', Swal.resumeTimer);
-    },
-});
 
 // Interface pour les méthodes Alert
 interface AlertMethods {
@@ -44,38 +33,11 @@ interface AlertMethods {
 
 // Fonctions utilitaires
 export const Alert: AlertMethods = {
-    // Notifications toast
-    success: (message: string, title = 'Succès!') => {
-        Toast.fire({
-            icon: 'success',
-            title: title,
-            text: message,
-        });
-    },
-
-    error: (message: string, title = 'Erreur!') => {
-        Toast.fire({
-            icon: 'error',
-            title: title,
-            text: message,
-        });
-    },
-
-    warning: (message: string, title = 'Attention!') => {
-        Toast.fire({
-            icon: 'warning',
-            title: title,
-            text: message,
-        });
-    },
-
-    info: (message: string, title = 'Information') => {
-        Toast.fire({
-            icon: 'info',
-            title: title,
-            text: message,
-        });
-    },
+    // Notifications : le toast unique de l'application (succès, info, attention, erreur).
+    success: (message: string, title?: string) => showToast(message, 'success', title),
+    error: (message: string, title?: string) => showToast(message, 'error', title),
+    warning: (message: string, title?: string) => showToast(message, 'warning', title),
+    info: (message: string, title?: string) => showToast(message, 'info', title),
 
     // Alertes modales
     modal: {

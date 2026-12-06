@@ -198,6 +198,7 @@ final class StudentPaymentProofs
                 $entry->profile->user->notify(new \App\Notifications\FinancialOperationNotice([
                     'academic_enrollment_id' => $entry->id, 'reference' => $proof->reference, 'status' => 'proof_rejected', 'comment' => $reason,
                 ]));
+                \App\Mail\StudentUpdate::dispatch($entry, 'proof_rejected', ['Référence du versement' => $proof->reference, 'Motif' => $reason]);
             } elseif ($payment?->status === 'pending') {
                 $notice = new \App\Notifications\StaffActionNotice('Un versement attend un second contrôle', $proof->reference,
                     route('dashboard.admin.finance.index', ['academic' => $entry->id], false));

@@ -19,6 +19,7 @@ vm.runInNewContext(outputText, {
     exports: module.exports,
     route: (name) => '/' + name,
     require(name) {
+        if (name === '@/components/admin/toast') return { FlashToast: () => React.createElement('output', { 'data-flash-toast': 'true' }), showToast: () => {} };
         if (name === '@inertiajs/react') return {
             Head: () => null,
             Link: ({ href, children }) => React.createElement('a', { href }, children),

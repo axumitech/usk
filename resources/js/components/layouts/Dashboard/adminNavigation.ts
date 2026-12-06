@@ -66,7 +66,7 @@ export const adminNavigation: AdminGroup[] = [
             ['Semestres et périodes', destination('academic-years/semesters', publish)],
             ['Calendrier académique', destination('academic-years/calendar', publish)],
             ['Catalogue des cours', destination('course-catalog', access, publish)],
-            ['Maquettes pédagogiques', destination('academic-structure?tab=curriculum', access, publish)],
+            ['Cours par niveau (maquettes)', destination('academic-structure?tab=curriculum', access, publish)],
             ['Salles', institutionWide('schedule/resources', publish)],
             ['Horaires et séances', destination('schedule', publish)],
         ],
@@ -101,8 +101,8 @@ export const adminNavigation: AdminGroup[] = [
         icon: GraduationCap,
         items: [
             ['Dossiers étudiants', destination('student-academic?tab=students', ...studentPermissions)],
-            ['Inscriptions et situations', destination('student-academic/administration', ...studentPermissions)],
-            ['Suivi pédagogique', destination('student-academic/interventions', access)],
+            ['Inscriptions de l’année', destination('student-academic/administration', ...studentPermissions)],
+            ['Dossiers à compléter', destination('student-academic/interventions', access)],
             ['Demandes des étudiants', destination('student-academic?tab=requests', access)],
             ['Agenda des rendez-vous', destination('student-academic/requests/agenda', access)],
             ['Réinscriptions', destination('student-academic/renewals', ...studentPermissions)],
@@ -116,7 +116,7 @@ export const adminNavigation: AdminGroup[] = [
         icon: BookOpen,
         items: [
             ['Enseignants', destination('professors', publish, 'manage users')],
-            ['Offres de cours', destination('teaching', access, publish)],
+            ['Cours de l’année', destination('teaching', access, publish)],
             ['Supports pédagogiques', destination('teaching/resources', publish)],
             ['Présences', destination('schedule/reports', access, publish)],
             ['Justifications d’absence', destination('schedule/absences', access)],
@@ -129,12 +129,12 @@ export const adminNavigation: AdminGroup[] = [
         icon: NotebookPen,
         items: [
             ['Évaluations et corrections', destination('assessments', publish)],
-            ['Notes transmises', destination('assessments/handoff', publish)],
+            ['Notes envoyées au jury', destination('assessments/handoff', publish)],
             [
                 'Délibérations et résultats',
                 destination('academic-results', 'manage academic results', 'deliberate academic results', 'publish official results'),
             ],
-            ['Progression académique', destination('progression', access, publish, 'manage academic progression', 'approve academic progression')],
+            ['Passage en année supérieure', destination('progression', access, publish, 'manage academic progression', 'approve academic progression')],
         ],
     },
     {
@@ -167,7 +167,7 @@ export const adminNavigation: AdminGroup[] = [
         icon: Settings,
         items: [
             ['Comptes et fonctions', institutionWide('accounts', 'manage users')],
-            ['Règles d’accès', destination('student-academic?tab=rules', access)],
+            ['Accès aux services étudiants', destination('student-academic?tab=rules', access)],
             ['Paramètres du site', institutionWide('site', settings, 'manage content')],
             ['Référencement et pages légales', institutionWide('seo', settings, 'manage content')],
         ],

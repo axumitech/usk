@@ -134,6 +134,7 @@ final class DocumentQueries
     public function request(ServiceRequest $request): array
     {
         return $request->only(['id', 'subject', 'status', 'response', 'document_revision', 'document_action', 'academic_enrollment_id', 'created_at']) + [
+            'student' => $request->enrollment?->profile?->user?->full_name,
             'kind' => $request->documentType->kind, 'resubmit_allowed' => $request->documentType->policy['student_request'], 'type_id' => $request->official_document_type_id,
             'template_id' => $request->official_document_template_id,
             'signer_id' => $request->documentTemplate?->signer_id,

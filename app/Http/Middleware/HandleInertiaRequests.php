@@ -7,7 +7,9 @@ use App\Modules\Student\Application\Services\StudentNotifications;
 use App\Modules\Teaching\Application\Services\LearningAccess;
 use App\Notifications\AcademicScheduleNotice;
 use App\Notifications\StaffActionNotice;
+use App\Support\AccountIdentity;
 use App\Support\DocumentUploadLimit;
+use App\Support\Workspaces;
 use Closure;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
@@ -86,10 +88,11 @@ class HandleInertiaRequests extends Middleware
                     'administration' => $request->user()->hasRole('admin'),
                     'delegatedAreas' => $request->user()->delegatedAreas(),
                     'permissions' => $request->user()->getAllPermissions()->pluck('name'),
+                    'identity' => AccountIdentity::for($request->user()),
                     'hasAcademicFacultyScope' => $request->user()->hasRole('admin') && $request->user()->academicFaculties()->exists(),
                 ] : null,
             ],
-            'workspaces' => fn () => $request->user() && $request->is('app/dashboard', 'app/dashboard/*') ? \App\Support\Workspaces::for($request->user()) : [],
+            'workspaces' => fn () => $request->user() && $request->is('app/dashboard', 'app/dashboard/*') ? Workspaces::for($request->user()) : [],
             'site' => $this->getSiteInfo->execute(),
             'studentPortalActive' => fn () => $request->user()?->hasRole('student') && $request->user()->studentProfile()->exists(),
             'teachingProfileActive' => fn () => $teacher() !== null,

@@ -27,6 +27,14 @@ use Inertia\Inertia;
 
 final class OfficialDocumentController
 {
+    /** Readable history: what happened, in French. */
+    private const AUDIT_LABELS = [
+        'requested' => 'Demande déposée', 'review' => 'Demande prise en charge', 'approve' => 'Demande approuvée',
+        'refuse' => 'Demande refusée', 'resubmit' => 'Demande soumise à nouveau', 'recheck' => 'Nouvelle vérification demandée',
+        'issued' => 'Document émis', 'replaced' => 'Document remplacé', 'print' => 'Carte imprimée', 'deliver' => 'Document remis',
+        'revoke' => 'Document annulé', 'duplicate' => 'Duplicata demandé', 'replace' => 'Remplacement demandé',
+    ];
+
     public function __construct(private DocumentAccess $access, private DocumentCatalog $catalog, private DocumentWorkflow $workflow, private DocumentQueries $queries) {}
 
     public function index(Request $request)
@@ -99,7 +107,11 @@ final class OfficialDocumentController
             'audit' => $entry ? AcademicAudit::where(function ($q) use ($base, $documents) {
                 $q->where(fn ($e) => $e->where('entity_type', 'student_service_requests')->whereIn('entity_id', (clone $base)->select('id')))
                     ->orWhere(fn ($e) => $e->where('entity_type', 'official_documents')->whereIn('entity_id', (clone $documents)->select('id')));
-            })->latest('id')->limit(30)->get(['id', 'actor_id', 'action', 'reason', 'created_at']) : [],
+            })->latest('id')->limit(30)->get(['id', 'actor_id', 'action', 'reason', 'created_at'])
+                ->map(fn ($event) => $event->only(['id', 'actor_id', 'action', 'reason', 'created_at']) + [
+                    'actor' => \App\Models\User::find($event->actor_id)?->full_name,
+                    'label' => self::AUDIT_LABELS[preg_replace('/^official_document_(request_)?/', '', $event->action)] ?? null,
+                ]) : [],
             'result_archives' => ! $type && ! isset($filters['kind']) ? $results->latest('id')->paginate(15, ['*'], 'archives_page')->withQueryString()
                 ->through(fn ($row) => ['id' => $row->id, 'reference' => $row->reference, 'kind' => explode(':', $row->document_key)[0], 'revoked_at' => $row->document_revoked_at, 'year' => $row->run->context['year']]) : null,
         ]);

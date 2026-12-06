@@ -1,4 +1,5 @@
 import Pagination from '@/components/admin/Pagination';
+import { FlashToast } from '@/components/admin/toast';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import { Head, usePage } from '@inertiajs/react';
 import { CalendarDays, GraduationCap, UsersRound } from 'lucide-react';
@@ -39,7 +40,7 @@ type Props = TeacherCourseData & {
 export default function Teacher({ linked, photoUrl, offerings, selected, students, canPublish, overview, view, ...courseData }: Props) {
     const [modal, setModal] = useState<FormSpec | null>(null);
     const [composer, setComposer] = useState<{ offering?: number } | null>(null);
-    const { flash, auth, teachingIdentity } = usePage<{
+    const { auth, teachingIdentity } = usePage<{
         flash?: { success?: string };
         auth?: { user?: { name?: string; first_name?: string; last_name?: string } | null };
         teachingIdentity?: { name?: string | null; photo_url?: string | null } | null;
@@ -91,11 +92,7 @@ export default function Teacher({ linked, photoUrl, offerings, selected, student
                     detail={sessionDetail?.course ?? courseDetail?.title}
                     detailBack={sessionDetail ? { href: sessionDetail.back_url, label: 'Emploi du temps' } : undefined}
                 />
-                {flash?.success && (
-                    <p role="status" className="portal-alert">
-                        {flash.success}
-                    </p>
-                )}
+                <FlashToast />
                 {!linked ? (
                     <TeacherPanel id="teacher-link-account" title="Rattachement de votre compte" icon={GraduationCap}>
                         <p className="teacher-empty">Votre compte doit être rattaché à une fiche enseignant active par l’administration.</p>

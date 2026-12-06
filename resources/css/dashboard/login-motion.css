@@ -143,3 +143,17 @@
         display: none;
     }
 }
+
+/* Demonstration accounts: collapsed by default, one click fills the form. */
+.usk-demo-accounts { margin-top: 1.25rem; border: 1px solid #cfe3da; border-radius: 0.75rem; background: #f6faf8; font-size: 0.875rem; }
+.usk-demo-accounts > summary { cursor: pointer; padding: 0.7rem 1rem; font-weight: 600; color: #0b4a3a; list-style-position: inside; }
+.usk-demo-accounts > summary:hover { background: #ecf5f0; border-radius: 0.75rem; }
+.usk-demo-accounts > p { margin: 0 1rem 0.5rem; color: #44544f; }
+.usk-demo-accounts code { padding: 0.05rem 0.35rem; border-radius: 0.3rem; background: #fff; border: 1px solid #cfe3da; font-weight: 600; }
+.usk-demo-accounts h2 { margin: 0.75rem 1rem 0.3rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6b7c76; }
+.usk-demo-accounts ul { margin: 0 0.5rem 0.5rem; padding: 0; list-style: none; max-height: none; }
+.usk-demo-accounts li button { display: grid; grid-template-columns: 1fr auto; gap: 0 0.75rem; width: 100%; padding: 0.45rem 0.5rem; border-radius: 0.5rem; text-align: left; cursor: pointer; }
+.usk-demo-accounts li button:hover, .usk-demo-accounts li button:focus-visible { background: #fff; box-shadow: 0 0 0 1px #b9d8ca; }
+.usk-demo-accounts li strong { color: #1c2b27; }
+.usk-demo-accounts li span { color: #0b6b52; font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem; }
+.usk-demo-accounts li small { grid-column: 1 / -1; color: #5a6b66; }

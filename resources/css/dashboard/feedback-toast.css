@@ -66,6 +66,27 @@
     background: var(--usk-night-raised, #faeee7);
     color: var(--usk-night-danger, #ac6a52);
 }
+.dashboard-feedback-toast.is-success {
+    border-left-color: #1f8a5b;
+}
+.dashboard-feedback-toast.is-success .feedback-toast-icon {
+    background: #e3f4ea;
+    color: #146c43;
+}
+.dashboard-feedback-toast.is-info {
+    border-left-color: #2f6fae;
+}
+.dashboard-feedback-toast.is-info .feedback-toast-icon {
+    background: #e6eff8;
+    color: #2f6fae;
+}
+.dashboard-feedback-toast.is-warning {
+    border-left-color: #c47a12;
+}
+.dashboard-feedback-toast.is-warning .feedback-toast-icon {
+    background: #fcf1dd;
+    color: #a2620a;
+}
 @keyframes feedback-toast-enter {
     from {
         opacity: 0;

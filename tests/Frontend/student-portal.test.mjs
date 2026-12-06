@@ -45,7 +45,7 @@ test('Le programme de formation différencie le niveau, le programme, la promoti
     assert.match(html, /Programme<\/span><strong>Informatique de gestion/);
     assert.match(html, /Niveau<\/span><strong>Licence 2/);
     assert.match(html, /Promotion<\/span><strong>Promotion 2025/);
-    assert.match(html, /Groupe<\/span><strong>Groupe B/);
+    assert.match(html, /Groupe \(classe\)<\/span><strong>Groupe B/);
 });
 
 test('Un cours obligatoire en attente de vérification reste visible sans lien vers une ressource', () => {

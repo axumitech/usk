@@ -1,3 +1,4 @@
+import StepCards from '@/components/design/StepCards';
 import Pagination from '@/components/admin/Pagination';
 import Combobox from '@/components/design/Combobox';
 import { normalizeSearch } from '@/components/design/comboboxFilter';
@@ -96,6 +97,7 @@ type Appeal = {
     url: string | null;
     result_revision: number;
     assigned_to: number | null;
+    assigned_name?: string | null;
 };
 type Props = {
     filters: Record<string, string | number | undefined>;
@@ -527,34 +529,15 @@ export default function Administration(props: Props) {
                     </p>
                 )}
                 {landing && (
-                    <section className="portal-panel jury-panel jury-workflow" aria-labelledby="publication-heading">
-                        <h2 id="publication-heading">Comment publier les résultats d’une session ?</h2>
-                        <ol>
-                            <li>
-                                <Files aria-hidden="true" />
-                                <div>
-                                    <strong>Préparer les dossiers</strong>
-                                    <p>Le service des résultats prépare le jury à partir d’un règlement approuvé.</p>
-                                </div>
-                            </li>
-                            <li>
-                                <Gavel aria-hidden="true" />
-                                <div>
-                                    <strong>Décider et approuver</strong>
-                                    <p>Les membres présents décident pour chaque étudiant. La présidence du jury approuve l’ensemble.</p>
-                                </div>
-                            </li>
-                            <li>
-                                <Send aria-hidden="true" />
-                                <div>
-                                    <strong>Publier la session</strong>
-                                    <p>
-                                        Le doyen ou l’autorité habilitée ouvre un jury approuvé et publie ses résultats pour les étudiants concernés.
-                                    </p>
-                                </div>
-                            </li>
-                        </ol>
-                    </section>
+                    <StepCards
+                        id="publication-heading"
+                        title="Comment publier les résultats d’une session ?"
+                        steps={[
+                            { icon: Files, title: 'Préparer le jury', text: 'Le service des résultats prépare le jury à partir du règlement approuvé.' },
+                            { icon: Gavel, title: 'Décider et approuver', text: 'Le jury décide pour chaque étudiant ; le président approuve.' },
+                            { icon: Send, title: 'Publier', text: 'Le doyen publie : les étudiants voient leurs résultats.' },
+                        ]}
+                    />
                 )}
                 {landing && (
                     <div className="ds-tabs" role="tablist" aria-label="Rubriques des résultats">
@@ -944,7 +927,7 @@ export default function Administration(props: Props) {
                                     <Link href={route(prefix + 'index', { run: appeal.run_id })}>Publication de référence</Link>
                                 </p>
                                 <p style={{ whiteSpace: 'pre-wrap' }}>{appeal.body}</p>
-                                {appeal.assigned_to && <p>Instruit par le compte n°{appeal.assigned_to}.</p>}
+                                {appeal.assigned_to && <p>Instruit par {appeal.assigned_name ?? "un compte supprimé"}.</p>}
                                 {appeal.response && <p>{appeal.response}</p>}
                                 {appeal.url && <a href={appeal.url}>Télécharger la pièce</a>}
                                 <div className="student-dossier-links">

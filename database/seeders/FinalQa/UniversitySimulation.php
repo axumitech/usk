@@ -144,25 +144,25 @@ final class UniversitySimulation
                 $admin = User::where('email', 'admin@usk.test')->sole();
                 $accounts = new UniversityAccounts($password);
                 $accounts->create('plateforme', 'Élise', 'Tshiani', 'super-admin', 'female');
-                $accounts->create('rectorat', 'Jean', 'Mukwege', 'rector');
+                $accounts->create('rectorat', 'Albert', 'Nzuzi', 'rector');
                 $accounts->create('academique', 'Nadine', 'Mayele', 'academic-secretary', 'female');
                 $candidate = $accounts->create('candidat', 'Joël', 'Mbemba', 'user');
                 $candidate->assignRole('candidate');
                 [$catalog, $students] = Carbon::withTestNow('2025-10-05 10:00:00 Africa/Kinshasa', function () use ($admin, $accounts, $catalogue, $population, $fees, $progressionWitnesses) {
                     $faculties = UniversityCatalog::FACULTIES;
                     if ($progressionWitnesses) {
-                        [$name, $departments] = $faculties['dr'];
-                        $faculties = ['dr' => [$name, ['dpr' => $departments['dpr']]]];
+                        [$name, $departments, $programs] = $faculties['dr'];
+                        $faculties = ['dr' => [$name, $departments, ['drl' => $programs['drl']]]];
                     }
                     $catalog = $catalogue->startYear($catalogue->create($admin, $accounts, $faculties), $admin, 'past');
                     $fees->tariffs($admin, $catalog, 'past');
 
-                    return [$catalog, $population->historical($catalog, $admin, $accounts, $progressionWitnesses ? [1, 2] : null)];
+                    return [$catalog, $population->historical($catalog, $admin, $accounts, $progressionWitnesses ? [0, 1] : null)];
                 });
                 if (! $progressionWitnesses) {
                     Carbon::withTestNow('2025-11-15 10:00:00 Africa/Kinshasa', fn () => app(UniversityRecords::class)->documents($catalog, $students, $admin));
                 }
-                $population->results($catalog, $students, $admin, $progressionWitnesses ? ['etudiant.dpr.03' => 'repeat_demo'] : []);
+                $population->results($catalog, $students, $admin, $progressionWitnesses ? ['etudiant.partiel' => 'repeat_demo'] : []);
                 Carbon::withTestNow('2026-09-30 16:00:00 Africa/Kinshasa', function () use ($admin, $catalog) {
                     app(CloseAcademicYear::class)->execute($catalog['past_year']->id, $admin->id, UniversityCatalog::REASON);
                     AdmissionCampaign::where('academic_year_id', $catalog['past_year']->id)->update(['is_open' => false]);
@@ -200,24 +200,26 @@ final class UniversitySimulation
         return $this->summary();
     }
 
+    /** Invariants of the reduced demonstration: 2 faculties, Licence then Master, one class of each scenario. */
     private function summary(): array
     {
         $past = AcademicYear::where('title', '2025-2026')->sole();
         $current = AcademicYear::where('title', '2026-2027')->sole();
         $departments = AcademicDepartment::orderBy('code')->get();
-        $byDepartment = [];
-        foreach ($departments as $department) {
-            $entries = AcademicEnrollment::where('academic_year_id', $past->id)->where('academic_department_id', $department->id);
-            $byDepartment[$department->code] = $entries->count();
-            if ($entries->count() !== 20 || (clone $entries)->distinct()->count('level_id') < 2
-                || (clone $entries)->whereNull('class_id')->exists() || (clone $entries)->whereNull('curriculum_version_id')->exists()
-                || (clone $entries)->where('enrollment_status', '!=', 'completed')->exists()) {
-                throw new RuntimeException('Effectifs, niveaux ou dossiers historiques incohérents dans '.$department->code);
-            }
+        $history = AcademicEnrollment::where('academic_year_id', $past->id);
+        $total = (clone $history)->count();
+        if ($total !== 26 || (clone $history)->whereNull('class_id')->exists() || (clone $history)->whereNull('curriculum_version_id')->exists()
+            || (clone $history)->where('enrollment_status', '!=', 'completed')->exists()) {
+            throw new RuntimeException('Effectifs ou dossiers historiques incohérents.');
         }
+        // A department appears only from the choice level: never in L1 or L2.
+        $early = AcademicEnrollment::whereNotNull('academic_department_id')
+            ->whereHas('level', fn ($query) => $query->where('code', 'like', '%-L1')->orWhere('code', 'like', '%-L2'))->count();
         $published = AcademicOfficialResult::published()->whereHas('enrollment', fn ($q) => $q->where('academic_year_id', $past->id))->count();
         $progressions = AcademicProgression::where('academic_year_id', $current->id)->whereNotNull('target_enrollment_id')
             ->groupBy('kind')->selectRaw('kind, COUNT(*) AS total')->pluck('total', 'kind');
+        $master = AcademicEnrollment::where('academic_year_id', $current->id)->whereHas('level', fn ($query) => $query->where('code', 'like', '%-M1'))
+            ->whereIn('id', AcademicProgression::whereNotNull('target_enrollment_id')->select('target_enrollment_id'))->count();
         $mandates = DB::table('promotion_representatives as mandates')
             ->join('student_profiles as profiles', 'profiles.user_id', '=', 'mandates.user_id')
             ->join('academic_enrollments as entries', 'entries.student_profile_id', '=', 'profiles.id')
@@ -231,16 +233,18 @@ final class UniversitySimulation
             'recours_instruits' => ServiceRequest::whereNotNull('academic_official_result_id')->where('status', 'rejected')->count(),
         ];
         $foreignKeyViolations = DB::connection()->getDriverName() === 'sqlite' ? count(DB::select('PRAGMA foreign_key_check')) : null;
-        if (Faculty::count() !== 5 || count($byDepartment) !== 10 || array_sum($byDepartment) !== 200 || $past->status !== 'closed'
-            || $current->status !== 'open' || $published !== 200 || ! $progressions->get('repeat') || ! $progressions->get('advance')
-            || $departments->groupBy('faculty_id')->contains(fn ($group) => $group->count() !== 2)
-            || min($historicalRecords) < 10 || $mandates !== 10
+        if (Faculty::count() !== 2 || $departments->count() !== 4 || $past->status !== 'closed' || $early !== 0
+            || $current->status !== 'open' || $published !== $total || ! $progressions->get('repeat') || ! $progressions->get('advance')
+            || $master < 2 || $departments->groupBy('faculty_id')->contains(fn ($group) => $group->count() !== 2)
+            || min($historicalRecords) < 4 || $mandates !== 4
             || $foreignKeyViolations > 0 || User::where('email', 'not like', '%@usk.test')->exists()) {
-            throw new RuntimeException('Contrôles finaux de la simulation universitaire incomplets.');
+            throw new RuntimeException('Contrôles finaux de la simulation universitaire incomplets : '.json_encode(['total' => $total,
+                'department_too_early' => $early, 'published' => $published, 'renewals' => $progressions, 'licence_to_master' => $master,
+                'archives' => $historicalRecords, 'mandates' => $mandates, 'foreign_keys' => $foreignKeyViolations], JSON_UNESCAPED_UNICODE));
         }
 
-        return ['faculties' => Faculty::count(), 'historical_students_by_department' => $byDepartment, 'published_results' => $published, 'archives' => $historicalRecords,
+        return ['faculties' => Faculty::count(), 'historical_students' => $total, 'published_results' => $published, 'archives' => $historicalRecords,
             'enrollments_current' => AcademicEnrollment::where('academic_year_id', $current->id)->count(), 'renewals' => $progressions,
-            'active_promotion_mandates' => $mandates, 'foreign_key_violations' => $foreignKeyViolations];
+            'licence_to_master' => $master, 'active_promotion_mandates' => $mandates, 'foreign_key_violations' => $foreignKeyViolations];
     }
 }

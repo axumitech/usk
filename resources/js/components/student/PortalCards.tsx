@@ -111,7 +111,7 @@ export function AcademicSummary({ academic }: { academic: Academic }) {
                 ['Programme', academic.program || 'Non renseigné'],
                 ['Niveau', academic.level],
                 ['Promotion', academic.promotion || 'Non affectée'],
-                ['Groupe', academic.group || 'Non affecté'],
+                ['Groupe (classe)', academic.group || 'Non affecté'],
                 ['Inscription académique', labels[academic.enrollment_status] || academic.enrollment_status],
                 ['Situation étudiante', labels[academic.student_status] || academic.student_status],
             ].map(([label, value]) => (

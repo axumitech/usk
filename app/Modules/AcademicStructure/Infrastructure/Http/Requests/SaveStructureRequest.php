@@ -13,6 +13,17 @@ class SaveStructureRequest extends FormRequest
         return $this->user()?->can('manage', AcademicProgram::class) ?? false;
     }
 
+    /** A code left empty is generated from the name: nobody has to invent one. */
+    protected function prepareForValidation(): void
+    {
+        $tables = ['university' => 'universities', 'department' => 'academic_departments', 'cycle' => 'academic_cycles',
+            'program' => 'academic_programs', 'cohort' => 'admission_cohorts', 'promotion' => 'academic_promotions'];
+        $table = $tables[$this->route('kind')] ?? null;
+        if ($table && trim((string) $this->input('code')) === '' && trim((string) $this->input('name')) !== '') {
+            $this->merge(['code' => \App\Support\CodeGenerator::from($this->input('name'), $table)]);
+        }
+    }
+
     public function rules(): array
     {
         $kind = $this->route('kind');

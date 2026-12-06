@@ -143,17 +143,16 @@ export default function LevelPopup({ onClose, faculties, level = null, levelCode
                         <div className="lf-create-two-fields">
                             <div>
                                 <label className="lf-label" htmlFor="level-create-code">
-                                    Code académique <span>*</span>
+                                    Code académique
                                 </label>
                                 <input
                                     id="level-create-code"
                                     list="academic-level-codes"
                                     value={data.code}
                                     onChange={(event) => setData('code', event.target.value)}
-                                    required
                                     maxLength={10}
                                     aria-invalid={!!errors.code}
-                                    placeholder="Code défini par l’établissement"
+                                    placeholder="Automatique si vide"
                                 />
                                 <datalist id="academic-level-codes">
                                     {codes.map((code) => (

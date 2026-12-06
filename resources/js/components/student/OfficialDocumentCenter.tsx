@@ -23,6 +23,7 @@ export type DocumentRow = {
 export type DocumentRequest = {
     id: number;
     academic_enrollment_id: number;
+    student?: string | null;
     subject: string;
     kind: string;
     status: string;

@@ -37,10 +37,30 @@ final class AcademicProgressionService
         if ($program) {
             $ordered = collect($source->curriculumVersion->program_snapshot['level_order'] ?? $program->levels()->pluck('levels.id')->all());
             $position = $ordered->search($source->level_id);
-            $query->whereIn('id', array_filter([$source->level_id, $position === false ? null : $ordered->get($position + 1)]));
+            $next = $position === false ? null : $ordered->get($position + 1);
+            // After the last year of a Licence, the student continues in the first year of the faculty's Master.
+            if ($position !== false && $next === null) {
+                $next = $this->nextProgram($program)?->levels()->orderBy('academic_program_levels.position')->value('levels.id');
+            }
+            $query->whereIn('id', array_filter([$source->level_id, $next]));
         }
 
         return $query->orderBy('title');
+    }
+
+    /** Licence → Master → Doctorat in the same faculty (and the same department when the program has one). */
+    public function nextProgram(?AcademicProgram $program): ?AcademicProgram
+    {
+        $order = ['LIC' => 1, 'MAS' => 2, 'DOC' => 3];
+        $rank = $order[$program?->cycle?->code] ?? null;
+        if (! $program || $rank === null) {
+            return null;
+        }
+
+        return AcademicProgram::where('faculty_id', $program->faculty_id)->where('is_active', true)->whereKeyNot($program->id)
+            ->whereHas('cycle', fn ($q) => $q->where('code', array_search($rank + 1, $order, true)))
+            ->where(fn ($q) => $q->whereNull('academic_department_id')->orWhere('academic_department_id', $program->academic_department_id))
+            ->orderBy('id')->first();
     }
 
     public function years(AcademicEnrollment $source)
@@ -153,6 +173,9 @@ final class AcademicProgressionService
                 throw ValidationException::withMessages(['progression' => 'La réinscription est indisponible pour cette année ou ce niveau.']);
             }
             $program = $source->curriculumVersion?->program;
+            if ($program && ! $program->levels()->whereKey($level->id)->exists()) {
+                $program = $this->nextProgram($program) ?? $program;
+            }
             if ($program && ! AcademicProgram::openForAdmission()->whereKey($program->id)->exists()) {
                 throw ValidationException::withMessages(['progression' => 'Le programme n’est pas ouvert à la réinscription.']);
             }
@@ -201,9 +224,13 @@ final class AcademicProgressionService
 
     public function targetVersions(AcademicEnrollment $source, int $yearId, int $levelId)
     {
-        return CurriculumVersion::where('academic_program_id', $source->curriculumVersion?->academic_program_id)
+        $program = $source->curriculumVersion?->program;
+        $programs = array_filter([$program?->id, $this->nextProgram($program)?->id]);
+
+        return CurriculumVersion::whereIn('academic_program_id', $programs ?: [0])
             ->where('status', 'published')->whereNotNull('published_at')->where('academic_year_id', $yearId)
-            ->where(fn ($q) => $q->whereNull('admission_cohort_id')->orWhere('admission_cohort_id', $source->admission_cohort_id))
+            ->where(fn ($q) => $q->whereNull('admission_cohort_id')->orWhere('admission_cohort_id', $source->admission_cohort_id)
+                ->orWhere('academic_program_id', '!=', $program?->id ?? 0))
             ->whereHas('units', fn ($q) => $q->where('level_id', $levelId));
     }
 }

@@ -122,7 +122,7 @@ final class UniversityRecords
             $entries = array_values(reset($levels));
             foreach (['enrollment' => 'Attestation', 'card' => 'Carte'] as $kind => $label) {
                 $type = $types[$code][$kind] ??= $this->type($kind, $label, $faculty->id, $catalog['university']->id, $manager, $signer);
-                foreach ([4, 5] as $position) {
+                foreach ([0, 1] as $position) {
                     $entry = $entries[$position];
                     if ($kind === 'card') {
                         $this->photo($entry, $issuer);
@@ -130,7 +130,7 @@ final class UniversityRecords
                     $request = $workflow->submit($entry->fresh(), $type, $entry->profile->user, [
                         'action' => 'initial', 'operation_key' => (string) Str::uuid(), 'reason' => UniversityCatalog::REASON,
                     ], true);
-                    if ($position === 5) {
+                    if ($position === 1) {
                         continue;
                     }
                     $workflow->transition($request->refresh(), $manager, ['action' => 'review', 'revision' => $request->document_revision, 'reason' => UniversityCatalog::REASON]);

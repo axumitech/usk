@@ -1,4 +1,5 @@
 import AdminModal from '@/components/admin/AdminModal';
+import { FlashToast } from '@/components/admin/toast';
 import AssignmentForm from '@/components/teaching/AssignmentForm';
 import { professorName, type Assignment, type Department, type Professor, type Year } from '@/components/teaching/types';
 import { Link, useForm, usePage } from '@inertiajs/react';
@@ -21,7 +22,7 @@ type Course = {
 };
 
 export default function CoursesTab() {
-    const { courses, level, canManageCourses, flash, levelDetail, teachingAssignments, professors, academicYears, departmentOptions } = usePage<{
+    const { courses, level, canManageCourses, levelDetail, teachingAssignments, professors, academicYears, departmentOptions } = usePage<{
         levelDetail: { credit_required: number | null };
         courses: Course[];
         teachingAssignments: Assignment[];
@@ -92,11 +93,7 @@ export default function CoursesTab() {
                     </button>
                 )}
             </div>
-            {flash?.success && (
-                <p role="status" className="mt-4 text-sm text-emerald-700">
-                    {flash.success}
-                </p>
-            )}
+            <FlashToast />
             {courses.length ? (
                 <div className="ld-semester-groups">
                     {[1, 2, null].map((semester) => {

@@ -111,5 +111,6 @@ final class EnrollmentFinancialConfirmation
         $entry->profile->user->notify(new AcademicEnrollmentChanged([
             'academic_enrollment_id' => $entry->id, 'action' => 'transition', 'status' => 'confirmed', 'change_id' => $change?->id,
         ]));
+        \App\Mail\StudentUpdate::dispatch($entry, 'enrollment_confirmed');
     }
 }

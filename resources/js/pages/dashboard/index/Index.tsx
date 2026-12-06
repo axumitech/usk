@@ -20,7 +20,9 @@ type Destination = { key: string; label: string; detail: string; href: string };
 type Count = Destination & { value: number };
 type Event = { label: string; detail: string; date: string; href?: string | null };
 type Focus = 'administration' | 'faculty' | 'registry' | 'admissions' | 'finance' | 'general';
+type SetupStep = { label: string; detail: string; done: boolean; href: string };
 type Overview = {
+    setup?: SetupStep[] | null;
     focus?: Focus;
     alerts?: { label: string; detail: string; href: string }[];
     year: { id: number; title: string } | null;
@@ -88,6 +90,42 @@ const dateFormat = new Intl.DateTimeFormat('fr-CD', {
     timeZone: 'Africa/Kinshasa',
 });
 const amount = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Start guide: the set-up order, done or to do; the next step is highlighted. Folded once everything is done. */
+function SetupGuide({ steps }: { steps: SetupStep[] }) {
+    const done = steps.filter((step) => step.done).length;
+    const next = steps.find((step) => !step.done);
+    return (
+        <details className="setup-guide" open={done < steps.length} data-dashboard-arrival-item>
+            <summary>
+                <span>
+                    <strong>Guide de démarrage</strong>
+                    <small>{done === steps.length ? 'Mise en place terminée.' : `${done} étape${done > 1 ? 's' : ''} sur ${steps.length} terminée${done > 1 ? 's' : ''}.`}</small>
+                </span>
+                <span className="setup-guide__bar" aria-hidden="true">
+                    <span style={{ width: `${(done / steps.length) * 100}%` }} />
+                </span>
+            </summary>
+            <ol>
+                {steps.map((step, index) => (
+                    <li key={step.label} className={step.done ? 'is-done' : step === next ? 'is-next' : undefined}>
+                        <Link href={step.href}>
+                            <span className="setup-guide__number" aria-hidden="true">
+                                {step.done ? '✓' : index + 1}
+                            </span>
+                            <span>
+                                <strong>{step.label}</strong>
+                                <small>{step.detail}</small>
+                            </span>
+                            <span className={`ds-badge ${step.done ? 'ds-badge--success' : 'ds-badge--warning'}`}>{step.done ? 'Fait' : 'À faire'}</span>
+                            <ArrowRight size={16} aria-hidden="true" />
+                        </Link>
+                    </li>
+                ))}
+            </ol>
+        </details>
+    );
+}
 
 function Metric({ item }: { item: Count }) {
     const Icon = iconFor(item.key);
@@ -184,6 +222,8 @@ export default function Index({ dashboard }: { dashboard?: Overview }) {
                         </div>
                     </div>
                 </header>
+
+                {dashboard.setup && <SetupGuide steps={dashboard.setup} />}
 
                 {alerts.length > 0 && (
                     <section className="admin-overview-alerts" aria-label="Alertes">

@@ -1,4 +1,5 @@
 import Pagination from '@/components/admin/Pagination';
+import { FlashToast } from '@/components/admin/toast';
 import { Button } from '@/components/design/Button';
 import StatusBadge from '@/components/design/StatusBadge';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
@@ -70,11 +71,7 @@ export default function ProfessorsIndex() {
                         <span>Affectations</span>
                     </div>
                 </div>
-                {props.flash?.success && (
-                    <p className="teaching-feedback" role="status">
-                        {props.flash.success}
-                    </p>
-                )}
+                <FlashToast />
                 <form onSubmit={search} className="teaching-search">
                     <label>
                         <span className="sr-only">Rechercher un enseignant</span>
