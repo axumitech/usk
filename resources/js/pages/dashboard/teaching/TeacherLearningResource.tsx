@@ -41,6 +41,7 @@ type Version = {
     number: number;
     reason: string | null;
     author_id: number | null;
+    author?: string | null;
     created_at: string | null;
     edition: { title: string; filename: string | null; body: string | null; url: string | null };
     download_url: string | null;
@@ -106,7 +107,7 @@ function ResourceHistory({ versions, canManage, onReuse }: Pick<Props, 'canManag
                                             </span>
                                             <ChevronDown size={16} aria-hidden="true" />
                                         </summary>
-                                        {version.author_id && <p>Auteur n°{version.author_id}</p>}
+                                        {version.author_id && <p>Par {version.author ?? 'un compte supprimé'}</p>}
                                         {version.reason && <p>{version.reason}</p>}
                                         {version.edition.body && <p className="teacher-learning-resource-text">{version.edition.body}</p>}
                                         <div className="learning-actions">

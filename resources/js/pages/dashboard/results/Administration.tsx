@@ -97,6 +97,7 @@ type Appeal = {
     url: string | null;
     result_revision: number;
     assigned_to: number | null;
+    assigned_name?: string | null;
 };
 type Props = {
     filters: Record<string, string | number | undefined>;
@@ -926,7 +927,7 @@ export default function Administration(props: Props) {
                                     <Link href={route(prefix + 'index', { run: appeal.run_id })}>Publication de référence</Link>
                                 </p>
                                 <p style={{ whiteSpace: 'pre-wrap' }}>{appeal.body}</p>
-                                {appeal.assigned_to && <p>Instruit par le compte n°{appeal.assigned_to}.</p>}
+                                {appeal.assigned_to && <p>Instruit par {appeal.assigned_name ?? "un compte supprimé"}.</p>}
                                 {appeal.response && <p>{appeal.response}</p>}
                                 {appeal.url && <a href={appeal.url}>Télécharger la pièce</a>}
                                 <div className="student-dossier-links">

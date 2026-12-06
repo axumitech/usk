@@ -66,7 +66,7 @@ final class ResultsController
         $pendingAppeals = (clone $appealQuery)->whereIn('status', ['open', 'under_review', 'admissible', 'investigating'])->count();
         $appeals = $actor->canAny([ResultsAccess::MANAGE, ResultsAccess::PUBLISH])
             ? $appealQuery->with('officialResult:id,reference,academic_deliberation_id')->latest('id')->paginate(15, ['*'], 'appeals_page')->withQueryString()
-                ->through(fn ($row) => $row->only(['id', 'result_target', 'body', 'status', 'response', 'result_revision', 'assigned_to', 'created_at']) + [
+                ->through(fn ($row) => $row->only(['id', 'result_target', 'body', 'status', 'response', 'result_revision', 'assigned_to', 'created_at']) + ['assigned_name' => $row->assigned_to ? \App\Models\User::find($row->assigned_to)?->full_name : null, 
                     'reference' => $row->officialResult->reference,
                     'run_id' => $row->officialResult->academic_deliberation_id,
                     'url' => $row->result_attachment ? route('dashboard.admin.results.appeal-file', $row) : null,

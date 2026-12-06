@@ -59,6 +59,7 @@ type Version = {
     number: number;
     reason: string | null;
     author_id: number | null;
+    author?: string | null;
     created_at: string;
     edition: { title: string; filename: string | null; body: string | null; url: string | null };
     download_url: string | null;
@@ -638,7 +639,7 @@ export default function Learning({
                                                                     Version {version.number} · {version.edition.title} ·{' '}
                                                                     {dateTime(version.created_at)}
                                                                 </summary>
-                                                                {version.author_id && <p>Auteur n°{version.author_id}</p>}
+                                                                {version.author_id && <p>Par {version.author ?? 'un compte supprimé'}</p>}
                                                                 {version.reason && <p>{version.reason}</p>}
                                                                 {version.edition.body && (
                                                                     <p style={{ whiteSpace: 'pre-wrap' }}>{version.edition.body}</p>

@@ -46,7 +46,7 @@ type Props = {
     requests: Page<DocumentRequest & { reason: string }>;
     documents: Page<DocumentRow>;
     archive_counts: Record<string, number>;
-    audit: { id: number; actor_id: number; action: string; reason: string | null; created_at: string }[];
+    audit: { id: number; actor_id: number; action: string; reason: string | null; created_at: string; actor?: string | null; label?: string | null }[];
     result_archives: Page<Archive> | null;
 };
 
@@ -668,8 +668,9 @@ export default function Administration({
                         <ul className="space-y-2">
                             {audit.map((event) => (
                                 <li key={event.id}>
-                                    <time dateTime={event.created_at}>{new Date(event.created_at).toLocaleDateString('fr-CD')}</time> · Compte{' '}
-                                    {event.actor_id} · {event.action.replace(/^official_document_/, '').replaceAll('_', ' ')}
+                                    <time dateTime={event.created_at}>{new Date(event.created_at).toLocaleDateString('fr-CD')}</time> ·{' '}
+                                    <strong>{event.label ?? event.action.replace(/^official_document_/, '').replaceAll('_', ' ')}</strong> · par{' '}
+                                    {event.actor ?? 'un compte supprimé'}
                                     {event.reason && <p>{event.reason}</p>}
                                 </li>
                             ))}
