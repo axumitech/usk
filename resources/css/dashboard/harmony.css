@@ -562,3 +562,10 @@
 .step-card__icon { position: absolute; top: 1rem; right: 1rem; padding: .35rem; width: 2.1rem; height: 2.1rem; border-radius: .6rem; background: var(--tint); color: var(--accent); }
 .step-card strong { margin-top: .25rem; font-size: 1rem; color: #1c2b27; }
 .step-card p { margin: 0; color: #4b5b56; font-size: .9rem; line-height: 1.45; }
+
+/* Student header: account menu reduced to the avatar. */
+.usk-user-menu.is-compact { padding: .2rem .35rem .2rem .2rem; gap: .25rem; background: rgb(255 255 255 / .12); border-color: rgb(255 255 255 / .35); color: #fff; }
+.usk-user-menu.is-compact .usk-user-menu__who { display: none; }
+.usk-user-menu.is-compact .usk-user-menu__avatar { background: #fff; color: #0b4a3a; }
+.usk-user-menu-bare { padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; }
+.usk-user-menu-bare:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

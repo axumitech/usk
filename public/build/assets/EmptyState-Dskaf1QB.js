@@ -1,0 +1,1 @@
+import{j as s}from"./app-CRUrc9hD.js";import{I as i}from"./inbox-goeP4THk.js";function m({title:r,children:t,icon:o=i,action:e}){return s.jsxs("div",{className:"ds-empty",children:[s.jsx(o,{"aria-hidden":"true"}),s.jsx("strong",{children:r}),t&&s.jsx("p",{children:t}),e]})}export{m as E};
