@@ -252,7 +252,7 @@ test('Le compte permet le dépôt d’un document et le suivi des décisions', (
     assert.match(html, /Montant réellement versé \(USD\)/);
     assert.match(html, /type="file" accept="\.pdf,\.jpg,\.jpeg,\.png,\.webp"/);
     assert.match(html, /Envoyer le justificatif/);
-    assert.match(html, /Refusé/);
+    assert.match(html, /Rejeté/);
     assert.match(html, /Document illisible/);
     assert.match(html, /href="\/app\/dashboard\/student\/payment-proofs\/5\/file"/);
 });

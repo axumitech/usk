@@ -1,5 +1,6 @@
 import AdminNotifications from '@/components/admin/AdminNotifications';
 import DashboardThemeMenu from '@/components/layouts/Dashboard/DashboardThemeMenu';
+import UserMenu from '@/components/layouts/Dashboard/UserMenu';
 import { usk } from '@/lib/usk';
 import Alert from '@/utils/sweetAlert';
 import { Link } from '@inertiajs/react';
@@ -207,11 +208,7 @@ export default function TeacherShell({
                 <div className="teacher-shell-tools">
                     <DashboardThemeMenu />
                     <AdminNotifications audience="teacher" />
-                    {identity && (
-                        <Link href={route(profileRoute)} className="teacher-shell-profile-link" aria-label="Mon profil enseignant">
-                            <ProfessorAvatar name={name} photoUrl={identity.photo_url} />
-                        </Link>
-                    )}
+                    <UserMenu profileHref={identity ? route(profileRoute) : '/app/dashboard/account'} />
                 </div>
             </header>
 
