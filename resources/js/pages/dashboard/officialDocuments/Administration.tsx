@@ -424,7 +424,7 @@ export default function Administration({
                                 <h3>{ticket.subject}</h3>
                                 <span className="official-state">{documentLabels[ticket.status]}</span>
                                 <Link href={route(prefix + 'index', { ...filters, academic: ticket.academic_enrollment_id })}>
-                                    Inscription {ticket.academic_enrollment_id} <ArrowRight />
+                                    {ticket.student ?? `Inscription ${ticket.academic_enrollment_id}`} <ArrowRight />
                                 </Link>
                             </div>
                             <p className="whitespace-pre-wrap">{ticket.reason}</p>

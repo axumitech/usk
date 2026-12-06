@@ -67,7 +67,7 @@ final class ProgressionController
                         'student' => \App\Models\Student\AcademicEnrollment::with('profile.user')->find($case->academic_enrollment_id)?->profile?->user?->full_name]
                     + ['requested' => $case->context['request'], 'completion' => $case->context['completion'] ?? $case->context['prepared_completion'] ?? null]),
             'progressions' => $progressions->latest('id')->paginate(20, ['*'], 'decisions_page')->withQueryString()->through(fn ($decision) => [
-                'id' => $decision->id, 'academic' => $decision->source_enrollment_id, 'kind' => $decision->kind, 'level' => $decision->level->title,
+                'id' => $decision->id, 'academic' => $decision->source_enrollment_id, 'student' => $decision->source?->profile?->user?->full_name, 'kind' => $decision->kind, 'level' => $decision->level->title,
                 'year' => $decision->academicYear->title, 'target' => $decision->target?->id, 'target_status' => $decision->target?->enrollment_status,
                 'retakes' => $decision->decision_snapshot['retakes'] ?? [], 'due_on' => $decision->decision_snapshot['due_on'] ?? null,
                 'assigned_items' => $decision->retakeAssignments->filter(fn ($row) => $row->registration->withdrawn_at === null)->pluck('source_item_id')->values(),

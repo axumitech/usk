@@ -57,6 +57,8 @@ Choix faits (option la plus simple) :
 
 ## 4. Mini-guides par fonction (formation des formateurs)
 
+Guides illustrés complets (Word et PDF, une action par page avec captures annotées) : [docs/guides](../guides/) — administrateur, super administrateur, recteur, secrétaire général académique, doyen, chef de département, chargé des admissions, appariteur, agent financier, enseignant, étudiant, candidat.
+
 **Administrateur** — Met en place l’université dans l’ordre du menu : établissement, année, frais, campagnes. Crée les comptes du personnel (Système › Comptes et fonctions). Les codes se créent seuls : laisser le champ vide. Chaque décision demande un motif court, gardé dans l’historique.
 
 **Recteur** — Lecture seule : indicateurs de l’université par année (effectifs, résultats, encaissements par devise). Aucune saisie.

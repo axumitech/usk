@@ -48,6 +48,7 @@ type Retake = { item_id: number; unit: string; name: string; credits: number | n
 type Decision = {
     id: number;
     academic: number;
+    student?: string | null;
     kind: string | null;
     level: string;
     year: string;
@@ -280,7 +281,7 @@ export default function Progression({ actor, abilities, entry, filters, counts, 
                         <article key={item.id} className="space-y-2 border-t py-3">
                             <p>
                                 {lifecycleLabels[item.kind ?? ''] || 'Décision historique'} · {item.level} · {item.year} ·{' '}
-                                <Link href={route(prefix + 'index', { academic: item.academic })}>Inscription {item.academic}</Link>
+                                <Link href={route(prefix + 'index', { academic: item.academic })}>{item.student ?? `Inscription ${item.academic}`}</Link>
                             </p>
                             {item.due_on && <p>Échéance {item.due_on}</p>}
                             {item.retakes.map((retake) => (
