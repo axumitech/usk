@@ -121,7 +121,8 @@ final class LearningContentController
             'works' => $canManage ? $offer->resources()->whereNull('student_profile_id')->whereIn('kind', ['assignment', 'evaluation'])->select(['id', 'title', 'revision', 'position', 'academic_content_section_id', 'academic_session_id'])->withExists('assessment')->orderBy('title')->orderBy('id')->paginate(30, ['*'], 'works_page')->withQueryString() : null,
             'file_status' => $selected?->path && $canReadHistory ? $this->files->status($selected->only(AcademicResource::EDITION_FIELDS)) : null,
             'versions' => $canReadHistory ? $selected->versions()->orderByDesc('number')->paginate(15, ['*'], 'versions_page')->withQueryString()->through(fn ($v) => [
-                'number' => $v->number, 'reason' => $v->reason, 'author_id' => $v->author_id, 'created_at' => $v->created_at,
+                'number' => $v->number, 'reason' => $v->reason, 'author_id' => $v->author_id,
+                'author' => $v->author_id ? \App\Models\User::find($v->author_id)?->full_name : null, 'created_at' => $v->created_at,
                 'edition' => Arr::only($v->snapshot, ['title', 'body', 'url', 'filename', 'size_bytes', 'sha256']),
                 'download_url' => empty($v->snapshot['path']) ? null : route($prefix.'version', [$selected, $v->number]),
             ]) : null,

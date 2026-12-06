@@ -16,6 +16,7 @@ async function load(path, imports = {}) {
     vm.runInNewContext(output, { module, exports: module.exports, route: (name, value, absolute) => name === 'dashboard.admin.finance.index' && absolute === false ? '/app/dashboard/admin/finance' : `/route/${name}?${typeof value === 'object' ? new URLSearchParams(value) : `id=${value}`}`, URL, URLSearchParams, window: { location: { href: 'http://127.0.0.1/app/dashboard/admin/finance' } }, crypto: { randomUUID: () => 'operation-key' }, require(name) {
         if (name in imports) return imports[name];
         if (name.endsWith('.css')) return {};
+        if (name === '@/components/admin/toast') return { FlashToast: () => React.createElement('output', { 'data-flash-toast': 'true' }), showToast: () => {} };
         if (name === '@inertiajs/react') return { Head: () => null, Link: ({ children, preserveScroll, ...props }) => React.createElement('a', { ...props, 'data-inertia': 'true', 'data-preserve-scroll': preserveScroll || undefined }, children), useForm: data => ({ data, errors: {}, processing: false }), usePage: () => ({ props: {}, flash: initialPageFlash }) };
         if (name === '@/components/layouts/Dashboard/Dashboard') return { default: ({ children }) => React.createElement('div', {}, children) };
         if (name === '../studentAcademic/AcademicForm' || name === '@/components/admin/AdminModal') return { default: () => null };

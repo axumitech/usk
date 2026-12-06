@@ -1,11 +1,14 @@
 <?php
 
+use App\Http\Controllers\Account\AccountController;
+use App\Http\Controllers\DelegationWorkspaceController;
+use App\Http\Controllers\PlatformController;
+use App\Http\Middleware\AuthorizeLevelManagement;
 use App\Http\Middleware\EnsureAcademicStaffScope;
 use App\Http\Middleware\EnsureInstitutionWideScope;
 use App\Http\Middleware\EnsureResultsWorkspace;
 use App\Http\Middleware\EnsureUniversityDelegation;
-use App\Http\Controllers\DelegationWorkspaceController;
-use App\Http\Controllers\PlatformController;
+use App\Http\Middleware\RestrictPlatformWorkspace;
 use App\Modules\AcademicYear\Infrastructure\Http\Controllers\AcademicCalendarController;
 use App\Modules\AcademicYear\Infrastructure\Http\Controllers\AcademicYearController;
 use App\Modules\AdmissionCondition\Infrastructure\Http\Controllers\AdmissionConditionController;
@@ -43,15 +46,16 @@ use App\Modules\Student\Infrastructure\Http\Controllers\CardRequestController;
 use App\Modules\Student\Infrastructure\Http\Controllers\CardTemplateController;
 use App\Modules\Student\Infrastructure\Http\Controllers\DashboardEntryController;
 use App\Modules\Student\Infrastructure\Http\Controllers\FinanceController;
+use App\Modules\Student\Infrastructure\Http\Controllers\PedagogicalInterventionController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentAccountController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentAnnouncementsController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentAttendanceController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentCourseController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentMaterialsController;
-use App\Modules\Student\Infrastructure\Http\Controllers\StudentNotificationsController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentNfcCardController;
-use App\Modules\Student\Infrastructure\Http\Controllers\StudentPaymentProofController;
+use App\Modules\Student\Infrastructure\Http\Controllers\StudentNotificationsController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentPathwayController;
+use App\Modules\Student\Infrastructure\Http\Controllers\StudentPaymentProofController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentPortalController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentProfileController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentProgramController;
@@ -147,7 +151,10 @@ Route::prefix('invitation-enseignant')->name('professor-invitation.')->middlewar
         Route::post('/{professor}/{token}', 'activate')->where('token', '[A-Za-z0-9]{64}')->name('activate');
     });
 
-Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', 'verified', \App\Http\Middleware\RestrictPlatformWorkspace::class])->group(function () use ($learningRoutes, $assessmentRoutes) {
+Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', 'verified', RestrictPlatformWorkspace::class])->group(function () use ($learningRoutes, $assessmentRoutes) {
+    Route::get('/account', [AccountController::class, 'show'])->name('account');
+    Route::put('/account/password', [AccountController::class, 'password'])->middleware('throttle:6,1')->name('account.password');
+    Route::get('/guide', fn () => response()->file(public_path('guides/guide-utilisation-usk.pdf'), ['Content-Disposition' => 'inline; filename="Guide-utilisation-USK.pdf"']))->name('guide');
     Route::prefix('platform')->name('platform.')->middleware(['role:super-admin', 'can:view platform'])->controller(PlatformController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::put('/institution', 'institution')->middleware('can:configure platform institution')->name('institution');
@@ -336,7 +343,7 @@ Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', 'verified', 
             Route::get('/administration', [App\Modules\Student\Infrastructure\Http\Controllers\EnrollmentManagementController::class, 'index'])->name('administration');
             Route::post('/{academic}/transition', [App\Modules\Student\Infrastructure\Http\Controllers\EnrollmentManagementController::class, 'transition'])->name('transition');
             Route::post('/{academic}/transfer', [App\Modules\Student\Infrastructure\Http\Controllers\EnrollmentManagementController::class, 'transfer'])->name('transfer');
-            Route::prefix('interventions')->name('interventions.')->controller(App\Modules\Student\Infrastructure\Http\Controllers\PedagogicalInterventionController::class)->group(function () {
+            Route::prefix('interventions')->name('interventions.')->controller(PedagogicalInterventionController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::post('/{year}/synchronise', 'synchronise')->name('synchronise');
                 Route::post('/{year}/group', 'group')->name('group');
@@ -413,7 +420,7 @@ Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', 'verified', 
         Route::put('/course-catalog/{course}', [CourseCatalogController::class, 'update'])->name('course-catalog.update');
         Route::post('/course-catalog/{course}/status', [CourseCatalogController::class, 'status'])->name('course-catalog.status');
 
-        Route::prefix('/levels')->name('levels.')->middleware(\App\Http\Middleware\AuthorizeLevelManagement::class)->group(function () {
+        Route::prefix('/levels')->name('levels.')->middleware(AuthorizeLevelManagement::class)->group(function () {
             Route::get('/', [LevelController::class, 'index'])->name('index');
             Route::get('/{id}', [LevelController::class, 'show'])->name('show');
             Route::post('/', [LevelController::class, 'store'])->name('store');
@@ -536,6 +543,8 @@ Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', 'verified', 
         Route::get('/documents/{uuid}/download', [EnrollmentManagementController::class, 'download'])->name('documents.download');
         Route::get('/campaigns', [AdmissionCampaignController::class, 'index'])->name('campaigns.index');
         Route::post('/campaigns', [AdmissionCampaignController::class, 'save'])->name('campaigns.save');
+        Route::post('/campaigns/{campaign}/toggle', [AdmissionCampaignController::class, 'toggle'])->name('campaigns.toggle');
+        Route::delete('/campaigns/{campaign}', [AdmissionCampaignController::class, 'destroy'])->name('campaigns.destroy');
         Route::get('/{id}', [EnrollmentManagementController::class, 'show'])->name('show');
         Route::post('/{id}/start-analysis', [EnrollmentManagementController::class, 'startAnalysis'])->name('start-analysis');
         Route::post('/{id}/documents/{uuid}/review', [EnrollmentManagementController::class, 'reviewDocument'])->name('documents.review');

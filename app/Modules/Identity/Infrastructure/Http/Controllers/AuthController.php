@@ -143,6 +143,7 @@ class AuthController extends Controller
 
         return inertia('dashboard/auth/Login', [
             'status' => session('status'),
+            'demoAccounts' => \App\Support\DemoAccounts::forLogin(),
         ]);
     }
 }

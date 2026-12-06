@@ -1,4 +1,5 @@
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
+import { FlashToast } from '@/components/admin/toast';
 import AssignmentForm from '@/components/teaching/AssignmentForm';
 import ProfessorAvatar from '@/components/teaching/ProfessorAvatar';
 import ProfessorForm from '@/components/teaching/ProfessorForm';
@@ -24,7 +25,6 @@ export default function ProfessorShow() {
         canLinkAccount,
         linkedAccount,
         invitationPending,
-        flash,
         errors,
     } = usePage<{
         professor: Professor;
@@ -72,11 +72,7 @@ export default function ProfessorShow() {
                         </button>
                     )}
                 </header>
-                {flash?.success && (
-                    <p role="status" className="teaching-feedback">
-                        {flash.success}
-                    </p>
-                )}
+                <FlashToast />
                 {errors?.invitation && (
                     <p role="alert" className="teaching-feedback professor-detail-error">
                         {errors.invitation}

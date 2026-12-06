@@ -1,3 +1,4 @@
+import UserMenu from '@/components/layouts/Dashboard/UserMenu';
 import StudentNotificationBell from '@/components/student/StudentNotificationBell';
 import { usk } from '@/lib/usk';
 import { Link, router } from '@inertiajs/react';
@@ -141,6 +142,7 @@ export function StudentTopHeader({ context, section, layout }: { context: Studen
                         </span>
                     </Link>
                     <StudentNotificationBell academic={context.academic_id} active={section === 'notifications'} />
+                    <UserMenu compact profileHref={studentChromeHref('profile', context.academic_id)} />
                 </div>
             </header>
         );
@@ -149,13 +151,18 @@ export function StudentTopHeader({ context, section, layout }: { context: Studen
     return (
         <header className="student-app-header" data-year-state={archived ? 'archive' : 'current'}>
             <div className="student-app-header-inner">
-                <Link className="student-app-avatar" href={studentChromeHref('profile', context.academic_id)} aria-label="Voir mon profil">
-                    {context.photo_url && brokenPhoto !== context.photo_url ? (
-                        <img src={context.photo_url} alt="" width={48} height={48} onError={() => setBrokenPhoto(context.photo_url)} />
-                    ) : (
-                        initials || <UserRound size={23} aria-hidden="true" />
-                    )}
-                </Link>
+                <UserMenu
+                    profileHref={studentChromeHref('profile', context.academic_id)}
+                    trigger={
+                        <span className="student-app-avatar">
+                            {context.photo_url && brokenPhoto !== context.photo_url ? (
+                                <img src={context.photo_url} alt="" width={48} height={48} onError={() => setBrokenPhoto(context.photo_url)} />
+                            ) : (
+                                initials || <UserRound size={23} aria-hidden="true" />
+                            )}
+                        </span>
+                    }
+                />
                 <div className="student-app-identity">
                     <strong>{context.name}</strong>
                     <span>{context.matricule ? `Matricule · ${context.matricule}` : 'Matricule non attribué'}</span>

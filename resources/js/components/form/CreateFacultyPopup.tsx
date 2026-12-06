@@ -72,21 +72,20 @@ export default function CreateFacultyPopup({ isEdit, closeModal, faculty }: { is
                         <div className="lf-create-two-fields">
                             <div>
                                 <label className="lf-label" htmlFor="faculty-code">
-                                    Code de la faculté <span>*</span>
+                                    Code de la faculté
                                 </label>
                                 <input
                                     id="faculty-code"
                                     name="code"
                                     value={data.code}
                                     onChange={(e) => setData('code', e.target.value.toUpperCase())}
-                                    placeholder="Ex. : MED"
+                                    placeholder="Automatique"
                                     maxLength={10}
-                                    required
                                     aria-invalid={!!errors.code}
                                     aria-describedby="faculty-code-help"
                                 />
                                 <p id="faculty-code-help" className="lf-help">
-                                    10 caractères maximum, en majuscules.
+                                    Laissez vide : il est créé à partir du nom.
                                 </p>
                                 {error('code')}
                             </div>

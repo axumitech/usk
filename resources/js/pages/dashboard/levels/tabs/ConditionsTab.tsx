@@ -1,4 +1,5 @@
 import type { AdmissionCondition, LevelPageProps } from '@/types/academic';
+import { FlashToast } from '@/components/admin/toast';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { CalendarDays, ClipboardCheck, Copy, FileCheck2, FolderOpen, GraduationCap, Pencil, Plus, Trash2, UserRound } from 'lucide-react';
 import type { useLevelModals } from '../hooks/useLevelModals';
@@ -16,7 +17,7 @@ export default function ConditionsTab({
     campaignsHref?: string;
     modalsHook: ReturnType<typeof useLevelModals>;
 }) {
-    const { level, previousConditionLevel, flash } = usePage<LevelPageProps & { flash?: { success?: string } }>().props;
+    const { level, previousConditionLevel } = usePage<LevelPageProps & { flash?: { success?: string } }>().props;
     const copy = useForm({});
     const conditions = Array.isArray(levelConditions) ? levelConditions : [];
     const required = conditions.filter((condition) => condition.is_required).length;
@@ -52,7 +53,7 @@ export default function ConditionsTab({
                     </button>
                 </div>
             </div>
-            {flash?.success && <p role="status">{flash.success}</p>}
+            <FlashToast />
             <div className="ld-admission-summary">
                 <span className="ld-icon">
                     <ClipboardCheck size={23} strokeWidth={1.5} />

@@ -864,9 +864,40 @@
 }
 
 .sf-page .sf-proof-success {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     margin-top: 0.6rem;
-    color: var(--sf-accent);
-    background: var(--sf-tint);
+    border: 1px solid color-mix(in srgb, #1f8a5b 35%, transparent);
+    color: #146c43;
+    background: #e9f7ef;
+    font-weight: 650;
+}
+.sf-page .sf-proof-success::before {
+    content: '✓';
+    font-weight: 800;
+}
+.sf-page .sf-proof-reason {
+    color: var(--usk-night-danger, #942a37);
+    font-weight: 600;
+}
+.sf-page .sf-proof-resend {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    width: fit-content;
+    margin-top: 0.4rem;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid var(--usk-night-danger, #942a37);
+    border-radius: 0.55rem;
+    color: var(--usk-night-danger, #942a37);
+    background: transparent;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.sf-page .sf-proof-resend:hover {
+    background: var(--usk-night-danger-surface, #fff1f0);
 }
 
 .sf-page .sf-empty {

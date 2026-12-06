@@ -4,8 +4,10 @@ import { ArrowRight, CircleAlert, Eye, EyeOff, ShieldCheck } from 'lucide-react'
 import { useState } from 'react';
 import '../../../../../css/dashboard/login-motion.css';
 
+type DemoAccounts = { password: string | null; accounts: { group: string; email: string; role: string; scenario: string }[] };
+
 const DashboardLogin = () => {
-    const { flash } = usePage<{ flash?: { success?: string } }>().props;
+    const { flash, demoAccounts } = usePage<{ flash?: { success?: string }; demoAccounts?: DemoAccounts | null }>().props;
     const {
         data,
         setData,
@@ -224,6 +226,45 @@ const DashboardLogin = () => {
                         </div>
                     </div>
                 </form>
+
+                {demoAccounts && demoAccounts.accounts.length > 0 && (
+                    <details className="usk-demo-accounts">
+                        <summary>Comptes de démonstration</summary>
+                        <p>
+                            {demoAccounts.password ? (
+                                <>
+                                    Mot de passe de tous les comptes : <code>{demoAccounts.password}</code>. Cliquez sur un compte pour remplir le
+                                    formulaire.
+                                </>
+                            ) : (
+                                'Le mot de passe est remis par l’administrateur. Cliquez sur un compte pour remplir l’adresse.'
+                            )}
+                        </p>
+                        {[...new Set(demoAccounts.accounts.map((account) => account.group))].map((group) => (
+                            <div key={group}>
+                                <h2>{group}</h2>
+                                <ul>
+                                    {demoAccounts.accounts
+                                        .filter((account) => account.group === group)
+                                        .map((account) => (
+                                            <li key={account.email}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setData((prev) => ({ ...prev, email: account.email, password: demoAccounts.password ?? prev.password }))
+                                                    }
+                                                >
+                                                    <strong>{account.role}</strong>
+                                                    <span>{account.email}</span>
+                                                    <small>{account.scenario}</small>
+                                                </button>
+                                            </li>
+                                        ))}
+                                </ul>
+                            </div>
+                        ))}
+                    </details>
+                )}
 
                 <div className="relative my-6">
                     <div className="absolute inset-0 flex items-center">

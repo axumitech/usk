@@ -203,8 +203,8 @@ export function NewVersion({ context, clone, onClose }: { context: Props; clone?
         >
             <form id="curriculum-create" className="admin-modal-form" onSubmit={submit}>
                 <label className="admin-field">
-                    Code de version
-                    <input required maxLength={60} value={form.data.code} onChange={(event) => form.setData('code', event.target.value)} />
+                    Code de version (créé automatiquement si vide)
+                    <input maxLength={60} value={form.data.code} onChange={(event) => form.setData('code', event.target.value)} />
                 </label>
                 <label className="admin-field">
                     Nom

@@ -37,7 +37,7 @@ class StoreFacultyRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'code' => strtoupper(trim($this->code)),
+            'code' => trim((string) $this->code) === '' ? \App\Support\CodeGenerator::from($this->input('name'), 'faculties', 10) : strtoupper(trim($this->code)),
             'name' => trim($this->name),
             'is_active' => $this->boolean('is_active', true)
         ]);

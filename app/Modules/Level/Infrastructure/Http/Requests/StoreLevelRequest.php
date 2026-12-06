@@ -24,6 +24,13 @@ class StoreLevelRequest extends FormRequest
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
+    protected function prepareForValidation(): void
+    {
+        if (trim((string) $this->input('code')) === '') {
+            $this->merge(['code' => \App\Support\CodeGenerator::from($this->input('title'), 'levels', 10)]);
+        }
+    }
+
     public function rules(): array
     {
         return [

@@ -241,3 +241,331 @@
     gap: 8px;
     width: 100%;
 }
+
+/* ---------- Admission campaigns: one card per campaign, actions on the right. ---------- */
+.usk-dashboard .campaign-list {
+    display: grid;
+    gap: 12px;
+    margin: 0 0 20px;
+    padding: 0;
+    list-style: none;
+}
+.usk-dashboard .campaign-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius-lg);
+    background: var(--ds-surface);
+    box-shadow: var(--ds-shadow);
+}
+.usk-dashboard .campaign-card__main strong {
+    color: var(--ds-text);
+    font: 600 15.5px/1.35 var(--ds-font);
+}
+.usk-dashboard .campaign-card__main p {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 4px 0 0;
+    color: var(--ds-muted);
+    font-size: 13.5px;
+}
+.usk-dashboard .campaign-card__actions {
+    display: flex;
+    gap: 6px;
+}
+.usk-dashboard .campaign-card__delete {
+    color: var(--ds-danger);
+}
+.usk-dashboard .campaign-modal {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+.usk-dashboard .campaign-modal > label,
+.admin-modal-root .campaign-modal > label {
+    display: grid;
+    gap: 6px;
+    font-weight: 600;
+}
+.admin-modal-root .campaign-modal {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+.admin-modal-root .campaign-modal__full {
+    grid-column: 1 / -1;
+}
+@media (max-width: 720px) {
+    .usk-dashboard .campaign-card {
+        grid-template-columns: 1fr;
+    }
+    .admin-modal-root .campaign-modal {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ---------- Signed-in person: always visible at the top right. ---------- */
+.usk-user-menu {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 4px 10px 4px 4px;
+    border: 1px solid var(--ds-border, #d9e2d4);
+    border-radius: 999px;
+    background: var(--ds-surface, #fff);
+    color: var(--ds-text, #1c2b27);
+    cursor: pointer;
+    font-family: var(--ds-font, 'DM Sans', sans-serif);
+}
+.usk-user-menu:hover,
+.usk-user-menu[data-state='open'] {
+    border-color: var(--ds-brand, #0b4a3a);
+    background: var(--ds-hover, #f1f6f2);
+}
+.usk-user-menu:focus-visible {
+    outline: 2px solid var(--ds-brand, #0b4a3a);
+    outline-offset: 2px;
+}
+.usk-user-menu__avatar {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--ds-brand, #0b4a3a);
+    color: var(--ds-on-brand, #fff);
+    font: 700 13px/1 var(--ds-font, 'DM Sans', sans-serif);
+    letter-spacing: 0.5px;
+}
+.usk-user-menu__avatar.is-large {
+    width: 52px;
+    height: 52px;
+    font-size: 18px;
+}
+.usk-user-menu__who {
+    display: grid;
+    text-align: left;
+    line-height: 1.2;
+}
+.usk-user-menu__who strong {
+    max-width: 170px;
+    overflow: hidden;
+    font-size: 13.5px;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.usk-user-menu__who span {
+    color: var(--ds-muted, #5a6b66);
+    font-size: 12px;
+}
+@media (max-width: 760px) {
+    .usk-user-menu__who {
+        display: none;
+    }
+    .usk-user-menu {
+        padding-right: 6px;
+    }
+}
+.usk-user-menu__panel {
+    z-index: 200;
+    width: min(320px, calc(100vw - 24px));
+    padding: 8px;
+    border: 1px solid var(--ds-border, #d9e2d4);
+    border-radius: 14px;
+    background: var(--ds-surface, #fff);
+    box-shadow: 0 18px 44px rgb(20 55 30 / 18%);
+    color: var(--ds-text, #1c2b27);
+    font-family: var(--ds-font, 'DM Sans', sans-serif);
+}
+.usk-user-menu__card {
+    display: flex;
+    gap: 12px;
+    padding: 10px 10px 14px;
+    border-bottom: 1px solid var(--ds-border, #d9e2d4);
+    margin-bottom: 6px;
+}
+.usk-user-menu__card strong {
+    display: block;
+    font-size: 15px;
+}
+.usk-user-menu__card small {
+    display: block;
+    color: var(--ds-muted, #5a6b66);
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+}
+.usk-user-menu__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 6px 0 4px;
+}
+.usk-user-menu__badges span {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--ds-brand-soft, #e3efe7);
+    color: var(--ds-link, #0b4a3a);
+    font-size: 12px;
+    font-weight: 650;
+}
+.usk-user-menu__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: 9px;
+    color: inherit;
+    font-size: 14px;
+    font-weight: 550;
+    text-decoration: none;
+    cursor: pointer;
+    outline: none;
+}
+.usk-user-menu__item[data-highlighted] {
+    background: var(--ds-hover, #f1f6f2);
+}
+.usk-user-menu__item.is-danger {
+    color: var(--ds-danger, #a3323f);
+}
+.usk-user-menu__sep {
+    height: 1px;
+    margin: 6px 4px;
+    background: var(--ds-border, #d9e2d4);
+}
+.admin-topbar > div:last-child {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* ---------- « Mon compte » ---------- */
+.usk-dashboard .account-page {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 18px;
+    align-items: start;
+}
+.usk-dashboard .account-card {
+    display: flex;
+    gap: 16px;
+    padding: 22px;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius-lg);
+    background: var(--ds-surface);
+    box-shadow: var(--ds-shadow);
+}
+.usk-dashboard .account-card h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 4px;
+    font: 600 18px/1.3 var(--ds-font);
+}
+.usk-dashboard .account-card dl {
+    display: grid;
+    gap: 10px;
+    margin: 14px 0 0;
+}
+.usk-dashboard .account-card dt {
+    color: var(--ds-muted);
+    font-size: 12.5px;
+}
+.usk-dashboard .account-card dd {
+    margin: 0;
+    font-weight: 600;
+}
+.usk-dashboard .account-password {
+    flex-direction: column;
+}
+.usk-dashboard .account-password label {
+    display: grid;
+    gap: 6px;
+    font-weight: 600;
+}
+.usk-dashboard .account-password input {
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--ds-field-border);
+    border-radius: var(--ds-radius);
+    background: var(--ds-surface);
+    color: var(--ds-text);
+}
+.usk-dashboard .account-note {
+    margin: 12px 0 0;
+    color: var(--ds-muted);
+    font-size: 13px;
+}
+.usk-dashboard .account-error {
+    color: var(--ds-danger);
+}
+/* The top bar styles every span as a caption: the account button keeps its own look. */
+.admin-topbar .usk-user-menu span,
+.admin-topbar .usk-user-menu strong {
+    margin-top: 0;
+    letter-spacing: normal;
+}
+.admin-topbar .usk-user-menu .usk-user-menu__avatar {
+    display: grid;
+    color: var(--ds-on-brand, #fff);
+    font-size: 13px;
+    letter-spacing: 0.5px;
+}
+.admin-topbar .usk-user-menu .usk-user-menu__who {
+    display: grid;
+}
+.admin-topbar .usk-user-menu .usk-user-menu__who strong {
+    color: var(--ds-text, #1c2b27);
+    font-size: 13.5px;
+    font-weight: 650;
+}
+.admin-topbar .usk-user-menu .usk-user-menu__who span {
+    color: var(--ds-muted, #5a6b66);
+    font-size: 12px;
+}
+@media (max-width: 760px) {
+    .admin-topbar .usk-user-menu .usk-user-menu__who {
+        display: none;
+    }
+}
+
+/* Clickable summary cards: the whole card opens the detail. */
+.link-panel { display: block; color: inherit; text-decoration: none; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.link-panel > header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.link-panel > header svg { color: var(--ds-brand, #0b6b52); transition: transform .15s; }
+.link-panel:hover, .link-panel:focus-visible { border-color: var(--ds-brand, #0b6b52); box-shadow: 0 6px 18px rgb(11 74 58 / .12); transform: translateY(-1px); }
+.link-panel:hover > header svg { transform: translateX(3px); }
+.link-panel__more { display: inline-block; margin-top: .75rem; font-weight: 600; color: var(--ds-brand, #0b6b52); }
+.link-panel__figures { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+.link-panel__figures small { display: block; color: #5a6b66; font-size: .78rem; }
+.link-panel__figures strong { font-size: 1.35rem; }
+.link-panel__figures .is-due { color: #b45309; }
+.link-panel__figures .is-clear { color: #15803d; }
+
+/* Step cards: one delimited card per step, number and accent colour. */
+.step-cards { margin: 0 0 1.25rem; }
+.step-cards > h2 { margin: 0 0 .75rem; font-size: 1.05rem; font-weight: 700; color: #1c2b27; }
+.step-cards > ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .9rem; margin: 0; padding: 0; list-style: none; counter-reset: none; }
+.step-card { --accent: #0b6b52; --tint: #e8f4ef; position: relative; display: grid; gap: .35rem; align-content: start; padding: 1rem 1rem 1.05rem 1.1rem;
+  border: 1px solid #dce7e2; border-top: 4px solid var(--accent); border-radius: .85rem; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .04); }
+.step-card--2 { --accent: #b7791f; --tint: #fdf3e1; }
+.step-card--3 { --accent: #2563eb; --tint: #e8effd; }
+.step-card--4 { --accent: #7c3aed; --tint: #f1eafd; }
+.step-card__number { display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700; font-size: .95rem; }
+.step-card__icon { position: absolute; top: 1rem; right: 1rem; padding: .35rem; width: 2.1rem; height: 2.1rem; border-radius: .6rem; background: var(--tint); color: var(--accent); }
+.step-card strong { margin-top: .25rem; font-size: 1rem; color: #1c2b27; }
+.step-card p { margin: 0; color: #4b5b56; font-size: .9rem; line-height: 1.45; }
+
+/* Student header: account menu reduced to the avatar. */
+.usk-user-menu.is-compact { padding: .2rem .35rem .2rem .2rem; gap: .25rem; background: rgb(255 255 255 / .12); border-color: rgb(255 255 255 / .35); color: #fff; }
+.usk-user-menu.is-compact .usk-user-menu__who { display: none; }
+.usk-user-menu.is-compact .usk-user-menu__avatar { background: #fff; color: #0b4a3a; }
+.usk-user-menu-bare { padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; }
+.usk-user-menu-bare:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

@@ -222,6 +222,7 @@ final class AdminDashboard
         }
 
         return [
+            'setup' => $faculties->isEmpty() && $actor->hasAnyRole(['admin', 'super-admin']) ? $this->setup($year) : null,
             'focus' => $this->focus($actor),
             'alerts' => $alerts,
             'year' => $year?->only(['id', 'title']),
@@ -234,6 +235,25 @@ final class AdminDashboard
             'schedule' => $schedule,
             'shortcuts' => $shortcuts,
         ];
+    }
+
+    /** Start guide: the order in which a new university is set up, each step done or still to do. */
+    private function setup(?AcademicYear $year): array
+    {
+        $admin = '/app/dashboard/admin/';
+        $staff = User::whereHas('roles', fn ($query) => $query->whereNotIn('name', ['admin', 'super-admin', 'user', 'candidate', 'student', 'promotion-representative']))->exists();
+        $steps = [
+            ['Établissement', 'Nom, sigle et règle du choix de département.', University::exists(), $admin.'academic-structure?tab=institution'],
+            ['Facultés et départements', 'Chaque faculté et ses départements.', \App\Models\Faculty::exists() && \App\Models\AcademicStructure\AcademicDepartment::exists(), $admin.'faculties'],
+            ['Programmes et niveaux', 'Licence, Master… et leurs niveaux (L1 Droit, L2 Droit…).', \App\Models\AcademicStructure\AcademicProgram::whereHas('levels')->exists(), $admin.'academic-structure?tab=programs'],
+            ['Année académique', 'Ouvrir l’année en cours et ses semestres.', $year !== null, $admin.'academic-years'],
+            ['Cours par niveau', 'Publier la maquette de chaque programme pour l’année.', $year && CurriculumVersion::where('academic_year_id', $year->id)->where('status', 'published')->exists(), $admin.'academic-structure?tab=curriculum'],
+            ['Frais', 'Barème de chaque niveau, mis en vigueur.', $year && \App\Models\Student\FinanceTariff::where('academic_year_id', $year->id)->where('status', 'active')->exists(), $admin.'finance/tariffs'],
+            ['Campagne d’admission', 'Ouvrir les candidatures d’un niveau.', $year && \App\Models\AcademicStructure\AdmissionCampaign::where('academic_year_id', $year->id)->where('is_open', true)->exists(), $admin.'enrollments/campaigns'],
+            ['Comptes du personnel', 'Doyens, agents financiers, enseignants…', $staff, $admin.'accounts'],
+        ];
+
+        return array_map(fn (array $step) => array_combine(['label', 'detail', 'done', 'href'], [$step[0], $step[1], (bool) $step[2], $step[3]]), $steps);
     }
 
     private function admissionActivity(Builder $applications): array

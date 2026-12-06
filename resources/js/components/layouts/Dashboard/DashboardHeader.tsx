@@ -4,6 +4,7 @@ import { Link } from '@inertiajs/react';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
 import React from 'react';
 import DashboardThemeMenu from './DashboardThemeMenu';
+import UserMenu from './UserMenu';
 
 const DashboardHeader = ({
     onMobileToggle,
@@ -47,7 +48,15 @@ const DashboardHeader = ({
                     </button>
                     <div>
                         <strong>Université Simon Kimbangu</strong>
-                        <span>{rectorSpace ? 'RECTORAT' : enrollmentSpace ? (studentPortal ? 'ESPACE ÉTUDIANT' : 'ESPACE CANDIDATURE') : 'ESPACE ADMINISTRATION'}</span>
+                        <span>
+                            {rectorSpace
+                                ? 'RECTORAT'
+                                : enrollmentSpace
+                                  ? studentPortal
+                                      ? 'ESPACE ÉTUDIANT'
+                                      : 'ESPACE CANDIDATURE'
+                                  : 'ESPACE ADMINISTRATION'}
+                        </span>
                     </div>
                 </div>
                 <div>
@@ -60,6 +69,7 @@ const DashboardHeader = ({
                             <ArrowUpRight size={15} aria-hidden="true" />
                         </a>
                     )}
+                    {authenticated && <UserMenu />}
                 </div>
             </header>
         );
@@ -130,7 +140,10 @@ const DashboardHeader = ({
                         )}
                     </nav>
                 </div>
-                {themeEnabled && <DashboardThemeMenu />}
+                <div className="flex items-center gap-3">
+                    {themeEnabled && <DashboardThemeMenu />}
+                    {authenticated && <UserMenu />}
+                </div>
             </div>
         </header>
     );

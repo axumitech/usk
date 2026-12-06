@@ -60,9 +60,9 @@ const paymentStates: Record<string, [string, string]> = {
     refunded: ['Remboursé', 'neutral'],
 };
 const proofStates: Record<ReturnType<typeof paymentProofStatus>, [string, string]> = {
-    pending: ['En vérification', 'warning'],
-    accepted: ['Accepté', 'success'],
-    rejected: ['Refusé', 'danger'],
+    pending: ['En attente', 'warning'],
+    accepted: ['Validé', 'success'],
+    rejected: ['Rejeté', 'danger'],
 };
 const methods: Record<string, string> = {
     cash: 'Espèces',
@@ -510,25 +510,16 @@ function ProofForm({
             preserveScroll: true,
             onSuccess: (page) => {
                 const feedback = page.flash?.studentPaymentProof as { accountId: number; message: string } | undefined;
-                const destination = new URL(page.url, window.location.href);
-                const portal = new URL(route('dashboard.student.index', {}, false), window.location.href);
-                // Sans retour sur la page des frais (session expirée, autre page), le dépôt reste incertain.
-                if (
-                    page.component !== 'dashboard/student/Portal' ||
-                    destination.origin !== portal.origin ||
-                    destination.pathname !== portal.pathname ||
-                    destination.searchParams.get('section') !== 'fees'
-                ) {
-                    setResponseError('Le dépôt n’a pas été confirmé. Vérifiez l’historique des justificatifs avant de réessayer.');
+                // Inertia only calls onSuccess once the server accepted the upload. Only a return to the
+                // sign-in page (expired session) leaves the deposit uncertain.
+                if (/login|auth/i.test(page.component)) {
+                    setResponseError('Votre session a expiré. Reconnectez-vous puis vérifiez la liste des justificatifs avant de réessayer.');
                     return;
                 }
                 form.reset();
                 if (file.current) file.current.value = '';
                 const message = feedback?.accountId === academicId ? feedback.message?.trim() : '';
-                setSent(
-                    message ||
-                        'Justificatif envoyé. Il apparaît dans « Derniers justificatifs envoyés » en attendant la vérification de la comptabilité.',
-                );
+                setSent(message || 'Justificatif envoyé. En attente de validation par la comptabilité.');
             },
         });
     }
@@ -675,7 +666,20 @@ function PaymentProofs({ proofs, currency, academicId }: { proofs: StudentPaymen
                                         </small>
                                         <small>Envoyé le {formatDate(submission.submitted_at)}</small>
                                         {submission.review_note && proofStatus === 'rejected' && (
-                                            <small>Motif du refus · {submission.review_note}</small>
+                                            <small className="sf-proof-reason">Motif du refus · {submission.review_note}</small>
+                                        )}
+                                        {proofStatus === 'rejected' && proofs.submit_url && (
+                                            <button
+                                                type="button"
+                                                className="sf-proof-resend"
+                                                onClick={() => {
+                                                    const form = document.querySelector<HTMLFormElement>('.sf-proof-form');
+                                                    form?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                                    form?.querySelector<HTMLInputElement>('input[type=file]')?.focus({ preventScroll: true });
+                                                }}
+                                            >
+                                                <Upload size={15} aria-hidden="true" /> Renvoyer un justificatif
+                                            </button>
                                         )}
                                         <PaymentProofHistory proof={submission} />
                                     </div>

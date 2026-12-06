@@ -1,4 +1,5 @@
 import Pagination from '@/components/admin/Pagination';
+import { FlashToast } from '@/components/admin/toast';
 import { formatDate } from '@/lib/studentEnrollment';
 import { defaultUploadLimits, documentAccept, proofUploadError, proofUploadHelp, type UploadLimits } from '@/lib/uploadLimits';
 import { Link, useForm, usePage } from '@inertiajs/react';
@@ -690,7 +691,6 @@ function PublishedSheet({
 }
 
 export default function OfficialResults({ data, academic }: { data: OfficialResultsProps; academic: Academic }) {
-    const success = usePage<{ flash?: { success?: string } }>().props.flash?.success;
     const selected = data.selected;
     if (!data.items) return null;
 
@@ -740,11 +740,7 @@ export default function OfficialResults({ data, academic }: { data: OfficialResu
                     <GraduationCap size={28} aria-hidden="true" />
                 </span>
             </header>
-            {success?.startsWith('Recours enregistré') && (
-                <p className="portal-alert" role="status">
-                    {success}
-                </p>
-            )}
+            <FlashToast when={(message) => message.startsWith('Recours enregistré')} />
             {semesters.length > 0 && !annualSheet && (
                 <nav className="student-results-semesters" aria-label="Semestres">
                     {semesters.map((item) => (

@@ -28,9 +28,19 @@ final class DelegationWorkspaceController
         if (! $promotion && $actor->hasRole('department-head') && $actor->can('view department programs')) {
             $assigned = DB::table('department_staff')->where('user_id', $actor->id)->select('department_id');
 
+            // A program belongs to the department, or offers it from the choice level (L3 of a faculty Licence, Master).
+            $offered = DB::table('academic_program_levels')->join('academic_department_level', 'academic_department_level.level_id', '=', 'academic_program_levels.level_id')
+                ->whereIn('academic_department_level.academic_department_id', $assigned)->select('academic_program_levels.academic_program_id');
+            $programs = AcademicProgram::where(fn ($query) => $query->whereIn('academic_department_id', $assigned)->orWhereIn('id', $offered))
+                ->orderBy('name')->get(['id', 'code', 'name', 'is_active']);
+            $students = AcademicEnrollment::whereIn('academic_department_id', $assigned)->whereIn('enrollment_status', ['confirmed', 'pending_confirmation'])
+                ->whereHas('academicYear', fn ($year) => $year->where('status', 'open'))
+                ->join('academic_promotions', 'academic_promotions.id', '=', 'academic_enrollments.academic_promotion_id')
+                ->groupBy('academic_promotions.academic_program_id')->selectRaw('academic_promotions.academic_program_id AS program, COUNT(*) AS total')
+                ->pluck('total', 'program');
+
             return Inertia::render('dashboard/delegation/Index', ['title' => 'Direction de département',
-                'programs' => AcademicProgram::whereIn('academic_department_id', $assigned)->orderBy('name')
-                    ->get(['id', 'code', 'name', 'is_active'])]);
+                'programs' => $programs->map(fn ($program) => $program->only(['id', 'code', 'name', 'is_active']) + ['students' => (int) ($students[$program->id] ?? 0)])]);
         }
         abort_unless($actor->hasRole('promotion-representative') && $actor->hasRole('student')
             && $actor->can('communicate with own promotion'), 403);

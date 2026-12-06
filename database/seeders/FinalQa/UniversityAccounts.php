@@ -65,14 +65,16 @@ final class UniversityAccounts
         return $this->create('professeur.'.$key, $teacherName, $teacherSurname, 'professor', 'female');
     }
 
-    public function student(string $key, int $departmentIndex, int $position): User
+    /** A demonstration student: the address says the scenario (etudiant.paye, etudiant.echec, ...). */
+    public function student(string $local, int $index): User
     {
         $names = ['Espoir', 'Grâce', 'Patrick', 'Esther', 'David', 'Sarah', 'Jonathan', 'Déborah', 'Christian', 'Ruth',
-            'Nathan', 'Chantal', 'Moïse', 'Rachel', 'Junior', 'Noëlla', 'Michel', 'Marie', 'Josué', 'Hélène'];
+            'Nathan', 'Chantal', 'Moïse', 'Rachel', 'Junior', 'Noëlla', 'Michel', 'Marie', 'Josué', 'Hélène',
+            'Gédéon', 'Merveille', 'Samuel', 'Divine', 'Héritier', 'Benie', 'Christophe', 'Plamedie', 'Fiston', 'Naomie'];
         $surnames = ['Mavungu', 'Kabeya', 'Tshibangu', 'Ilunga', 'Mbala', 'Mukendi', 'Kanku', 'Mbuyi', 'Kalonji', 'Tshimanga',
             'Lisanga', 'Lukusa', 'Malamba', 'Katende', 'Lubaki', 'Kasongo', 'Masengo', 'Lukoki', 'Banza', 'Ngoy'];
-        $lastName = $surnames[($position + $departmentIndex) % count($surnames)];
+        $position = $index % count($names);
 
-        return $this->create(sprintf('etudiant.%s.%02d', $key, $position + 1), $names[$position], $lastName, 'user', $position % 2 === 0 ? 'male' : 'female');
+        return $this->create($local, $names[$position], $surnames[($index * 7 + 3) % count($surnames)], 'user', $position % 2 === 0 ? 'male' : 'female');
     }
 }

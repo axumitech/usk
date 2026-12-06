@@ -1,6 +1,7 @@
 import Pagination from '@/components/admin/Pagination';
+import { FlashToast } from '@/components/admin/toast';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import '../../../../css/dashboard/student-academic.css';
 import '../../../../css/student-portal.css';
@@ -40,7 +41,6 @@ const person = (row: Person) => `${row.first_name} ${row.last_name}`;
 export default function Teaching(props: Props) {
     const [modal, setModal] = useState<FormSpec | null>(null);
     const [filters, setFilters] = useState(props.filters);
-    const { flash } = usePage<{ flash?: { success?: string } }>().props;
     const base = route('dashboard.admin.teaching.index');
     const offer = props.selected;
     const edit = props.canPublish && offer?.status !== 'archived';
@@ -98,11 +98,7 @@ export default function Teaching(props: Props) {
                         )}
                     </div>
                 </header>
-                {flash?.success && (
-                    <p role="status" className="portal-alert">
-                        {flash.success}
-                    </p>
-                )}
+                <FlashToast />
                 <form
                     className="ds-filters"
                     onSubmit={(e) => {

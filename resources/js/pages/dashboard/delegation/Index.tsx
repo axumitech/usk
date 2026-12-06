@@ -1,23 +1,22 @@
-import Alert from '@/components/design/Alert';
+import { FlashToast } from '@/components/admin/toast';
 import { Button, ButtonLink } from '@/components/design/Button';
 import EmptyState from '@/components/design/EmptyState';
 import Field from '@/components/design/Field';
 import PageHeader from '@/components/design/PageHeader';
 import StatusBadge from '@/components/design/StatusBadge';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import { GraduationCap, Send } from 'lucide-react';
 import RectorDashboard, { type RectorProps } from './RectorDashboard';
 
 type Props = {
     title: string;
-    programs?: { id: number; code: string; name: string; is_active: boolean }[];
+    programs?: { id: number; code: string; name: string; is_active: boolean; students: number }[];
     promotions?: { id: number; name: string }[];
 } & Partial<RectorProps>;
 
 export default function Delegation({ title, indicators, years, report, programs, promotions }: Props) {
     const form = useForm({ promotion: promotions?.[0]?.id ?? 0, message: '' });
-    const flash = (usePage().props as { flash?: { success?: string | null } }).flash?.success;
     return (
         <Dashboard>
             <Head title={title} />
@@ -30,7 +29,7 @@ export default function Delegation({ title, indicators, years, report, programs,
                         title={programs ? 'Programmes de vos départements' : 'Message à votre promotion'}
                         description={
                             programs
-                                ? 'Consultez les programmes rattachés aux départements que vous dirigez. Les modifications de structure restent réservées à la faculté.'
+                                ? 'Programmes où vos départements sont proposés, et vos étudiants de l’année en cours.'
                                 : 'Transmettez une information aux étudiants confirmés de votre promotion. Votre espace étudiant reste accessible à tout moment.'
                         }
                         actions={
@@ -54,7 +53,9 @@ export default function Delegation({ title, indicators, years, report, programs,
                                         <li key={program.id}>
                                             <div className="ds-list__body">
                                                 <strong>{program.name}</strong>
-                                                <span className="ds-list__meta">Code {program.code}</span>
+                                                <span className="ds-list__meta">
+                                                    {program.students} étudiant{program.students > 1 ? 's' : ''} de votre département cette année
+                                                </span>
                                             </div>
                                             <StatusBadge status={program.is_active ? 'active' : 'inactive'} />
                                         </li>
@@ -62,8 +63,7 @@ export default function Delegation({ title, indicators, years, report, programs,
                                 </ul>
                             ) : (
                                 <EmptyState title="Aucun programme rattaché">
-                                    Aucun programme n’est encore placé sous la responsabilité de vos départements. Rapprochez-vous du décanat de votre
-                                    faculté.
+                                    Aucun programme ne propose encore vos départements. Le décanat les ajoute aux niveaux où l’étudiant choisit son département.
                                 </EmptyState>
                             )}
                         </section>
@@ -73,11 +73,7 @@ export default function Delegation({ title, indicators, years, report, programs,
                             <div className="ds-card__header">
                                 <h2 id="promotion-message">Nouveau message</h2>
                             </div>
-                            {flash && (
-                                <Alert tone="success" role="status">
-                                    {flash}
-                                </Alert>
-                            )}
+                            <FlashToast />
                             {promotions.length ? (
                                 <form
                                     className="delegation-form"

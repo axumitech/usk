@@ -19,6 +19,7 @@ vm.runInNewContext(ts.transpileModule(source, {
     route: (name, params) => `${name}?${new URLSearchParams(params)}`,
     require(name) {
         if (name === '@/lib/uploadLimits') return uploadLimits;
+        if (name === '@/components/admin/toast') return { FlashToast: ({ when }) => (flash.success && (!when || when(flash.success)) ? React.createElement('output', { role: 'status' }, flash.success) : null), showToast: () => {} };
         if (name === '@inertiajs/react') return {
             Link: ({ children, ...props }) => React.createElement('a', props, children),
             usePage: () => ({ props: { flash } }),
@@ -75,7 +76,7 @@ test('La grille conserve une ancienne compensation sans présenter la nouvelle r
 test('Le recours reçu est annoncé avec sa référence, indépendamment du formulaire', () => {
     flash = { success: 'Recours enregistré · Référence 42' };
     try {
-        assert.match(renderResult(unit), /role="status">Recours enregistré · Référence 42<\/p>/);
+        assert.match(renderResult(unit), /role="status">Recours enregistré · Référence 42<\/output>/);
     } finally {
         flash = {};
     }

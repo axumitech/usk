@@ -1,4 +1,5 @@
 import AdminModal from '@/components/admin/AdminModal';
+import { FlashToast } from '@/components/admin/toast';
 import Pagination from '@/components/admin/Pagination';
 import { Button } from '@/components/design/Button';
 import { normalizeSearch } from '@/components/design/comboboxFilter';
@@ -414,11 +415,7 @@ export default function Accounts(props: Props) {
                         </Button>
                     </div>
                 </header>
-                {page.props.flash?.success && (
-                    <p role="status" className="portal-alert">
-                        {page.props.flash.success}
-                    </p>
-                )}
+                <FlashToast />
                 {page.props.errors.account && (
                     <p role="alert" className="account-alert">
                         {page.props.errors.account}
