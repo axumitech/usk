@@ -1,11 +1,11 @@
-import Alert from '@/components/design/Alert';
+import { FlashToast } from '@/components/admin/toast';
 import { Button, ButtonLink } from '@/components/design/Button';
 import EmptyState from '@/components/design/EmptyState';
 import Field from '@/components/design/Field';
 import PageHeader from '@/components/design/PageHeader';
 import StatusBadge from '@/components/design/StatusBadge';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import { GraduationCap, Send } from 'lucide-react';
 import RectorDashboard, { type RectorProps } from './RectorDashboard';
 
@@ -17,7 +17,6 @@ type Props = {
 
 export default function Delegation({ title, indicators, years, report, programs, promotions }: Props) {
     const form = useForm({ promotion: promotions?.[0]?.id ?? 0, message: '' });
-    const flash = (usePage().props as { flash?: { success?: string | null } }).flash?.success;
     return (
         <Dashboard>
             <Head title={title} />
@@ -74,11 +73,7 @@ export default function Delegation({ title, indicators, years, report, programs,
                             <div className="ds-card__header">
                                 <h2 id="promotion-message">Nouveau message</h2>
                             </div>
-                            {flash && (
-                                <Alert tone="success" role="status">
-                                    {flash}
-                                </Alert>
-                            )}
+                            <FlashToast />
                             {promotions.length ? (
                                 <form
                                     className="delegation-form"

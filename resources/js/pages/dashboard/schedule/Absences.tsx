@@ -1,4 +1,5 @@
 import Pagination from '@/components/admin/Pagination';
+import { FlashToast } from '@/components/admin/toast';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import type { StudentChromeData } from '@/components/student/StudentChrome';
 import { dateLabel, localDate } from '@/lib/scheduleDates';
@@ -21,7 +22,7 @@ type Record = { id: number; course: string; date: string; student: string | null
 
 export default function Absences({ staff, records, status }: { staff: boolean; records: { data: Record[] }; status: string | null }) {
     const [modal, setModal] = useState<FormSpec | null>(null);
-    const { flash, studentChrome } = usePage<{ flash?: { success?: string }; studentChrome?: StudentChromeData | null }>().props;
+    const { studentChrome } = usePage<{ flash?: { success?: string }; studentChrome?: StudentChromeData | null }>().props;
     const submit = (record: Record) =>
         setModal({
             title: record.case ? 'Compléter le justificatif' : 'Justifier cette absence',
@@ -72,11 +73,7 @@ export default function Absences({ staff, records, status }: { staff: boolean; r
                         Emploi du temps
                     </Link>
                 </header>
-                {flash?.success && (
-                    <p role="status" className="portal-alert">
-                        {flash.success}
-                    </p>
-                )}
+                <FlashToast />
                 {staff && (
                     <label>
                         État de la demande

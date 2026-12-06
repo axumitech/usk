@@ -30,6 +30,9 @@ final class ResultNotices
         try {
             if (! $user->notifications()->whereKey($notice->id)->exists()) {
                 config('results.queue_notices') ? $user->notify($notice) : $user->notifyNow($notice);
+                if ($event === 'published') {
+                    \App\Mail\StudentUpdate::dispatch($entry, 'results_published');
+                }
             }
         } catch (Throwable $error) {
             report($error);

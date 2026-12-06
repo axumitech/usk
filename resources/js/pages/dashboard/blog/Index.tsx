@@ -1,4 +1,5 @@
 import AdminModal from '@/components/admin/AdminModal';
+import { showToast } from '@/components/admin/toast';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import VideoFields from '@/components/news/VideoFields';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -57,7 +58,6 @@ export default function Index(props: PageProps) {
     const [categoryId, setCategoryId] = useState(String(filters?.category_id ?? ''));
     const [status, setStatus] = useState(filters?.status ?? '');
     const [isLoading, setIsLoading] = useState(false);
-    const [showNotifications, setShowNotifications] = useState(true);
     const hasFilters = Boolean(filters?.q || filters?.category_id || filters?.status);
 
     // ------- Create Form (Inertia) -------
@@ -111,14 +111,10 @@ export default function Index(props: PageProps) {
         description: '',
     });
 
-    // Auto-hide notifications after 5 seconds
+    // Messages du serveur : toast unique de l'application.
     useEffect(() => {
-        if (flash?.success || flash?.error) {
-            const timer = setTimeout(() => {
-                setShowNotifications(false);
-            }, 5000);
-            return () => clearTimeout(timer);
-        }
+        if (flash?.success) showToast(flash.success, 'success');
+        else if (flash?.error) showToast(flash.error, 'error');
     }, [flash]);
 
     // Debounced search
@@ -209,50 +205,6 @@ export default function Index(props: PageProps) {
         <Dashboard>
             <Head title="Blog" />
 
-            {/* Notifications */}
-            {showNotifications && (flash?.success || flash?.error) && (
-                <div
-                    className={`fixed top-6 right-6 z-50 flex items-center gap-3 rounded-2xl p-4 shadow-xl backdrop-blur-sm transition-all duration-500 ${
-                        flash?.success
-                            ? 'bg-gradient-to-r from-emerald-500/90 to-teal-600/90 text-white'
-                            : 'bg-gradient-to-r from-red-500/90 to-pink-600/90 text-white'
-                    }`}
-                >
-                    <div className="flex-shrink-0">
-                        {flash?.success ? (
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                                />
-                            </svg>
-                        ) : (
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                />
-                            </svg>
-                        )}
-                    </div>
-                    <div className="flex-1">
-                        <p className="font-medium">{flash?.success || flash?.error}</p>
-                    </div>
-                    <button onClick={() => setShowNotifications(false)} className="flex-shrink-0 rounded-full p-1 transition hover:bg-white/20">
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                            <path
-                                fillRule="evenodd"
-                                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                                clipRule="evenodd"
-                            />
-                        </svg>
-                    </button>
-                </div>
-            )}
 
             <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50/30">
                 <div className="mx-auto max-w-7xl px-6 py-8 md:px-8">

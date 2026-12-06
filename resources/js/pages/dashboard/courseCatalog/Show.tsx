@@ -1,6 +1,7 @@
 import Pagination from '@/components/admin/Pagination';
+import { FlashToast } from '@/components/admin/toast';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import '../../../../css/dashboard/student-academic.css';
 import '../../../../css/student-portal.css';
@@ -38,7 +39,6 @@ export default function CatalogCourse({
     offerings: Page<{ id: number; year: string; sessions: number; resources: number }>;
 }) {
     const [modal, setModal] = useState<FormSpec | null>(null);
-    const { flash } = usePage<{ flash?: { success?: string } }>().props;
     return (
         <Dashboard>
             <Head title={course.title} />
@@ -53,11 +53,7 @@ export default function CatalogCourse({
                     </div>
                     <Link href={route('dashboard.admin.course-catalog.index')}>Retour au catalogue</Link>
                 </header>
-                {flash?.success && (
-                    <p role="status" className="portal-alert">
-                        {flash.success}
-                    </p>
-                )}
+                <FlashToast />
                 <section className="portal-panel">
                     <h2>Définition du catalogue</h2>
                     <p>

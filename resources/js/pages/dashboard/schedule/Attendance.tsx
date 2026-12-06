@@ -1,4 +1,5 @@
 import PageHeading from '@/components/admin/PageHeading';
+import { FlashToast } from '@/components/admin/toast';
 import Pagination from '@/components/admin/Pagination';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import TeacherAttendanceCheckIn from '@/components/teaching/TeacherAttendanceCheckIn';
@@ -34,7 +35,7 @@ export default function AttendancePage() {
 
 function Attendance() {
     const { props, url } = usePage<Props>();
-    const { session, students, canRecord, closed, revision, teacher, pagination, returnUrl, checkIn, flash } = props;
+    const { session, students, canRecord, closed, revision, teacher, pagination, returnUrl, checkIn } = props;
     const [modal, setModal] = useState<FormSpec | null>(null);
     const [draft, setDraft] = useState<RosterSnapshot | null>(null);
     const [refreshing, setRefreshing] = useState(false);
@@ -113,11 +114,7 @@ function Attendance() {
                         />
                     </>
                 )}
-                {flash?.success && (
-                    <p role="status" className="teaching-feedback">
-                        {flash.success}
-                    </p>
-                )}
+                <FlashToast />
                 {!canRecord && (
                     <p className={teacher ? 'teacher-attendance-note' : undefined}>
                         {teacher && <Lock size={17} aria-hidden="true" />}

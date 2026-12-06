@@ -1,7 +1,8 @@
 import Pagination from '@/components/admin/Pagination';
+import { FlashToast } from '@/components/admin/toast';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import { dateLabel, localDate, time } from '@/lib/scheduleDates';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, Building2, CalendarClock, CalendarX, DoorOpen, MapPin, Pencil, Plus, Search, Users } from 'lucide-react';
 import { useState } from 'react';
 import '../../../../css/dashboard/schedule-resources.css';
@@ -44,7 +45,6 @@ export default function Resources({
 }) {
     const [modal, setModal] = useState<FormSpec | null>(null);
     const [search, setSearch] = useState(q);
-    const { flash } = usePage<{ flash?: { success?: string } }>().props;
     const roomForm = (room?: Room) =>
         setModal({
             title: room ? 'Modifier la salle' : 'Ajouter une salle',
@@ -102,11 +102,7 @@ export default function Resources({
                         <Plus size={17} aria-hidden="true" /> Ajouter une salle
                     </button>
                 </header>
-                {flash?.success && (
-                    <p role="status" className="portal-alert">
-                        {flash.success}
-                    </p>
-                )}
+                <FlashToast />
                 <div className="rooms-workspace">
                     <section className="rooms-panel" aria-labelledby="rooms-directory">
                         <header className="rooms-section-heading">

@@ -1,4 +1,5 @@
 import AdminModal from '@/components/admin/AdminModal';
+import { FlashToast } from '@/components/admin/toast';
 import DeleteConfirmation from '@/components/admin/DeleteConfirmation';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import SemesterManager, { type Semester } from '@/components/teaching/SemesterManager';
@@ -522,7 +523,7 @@ function SessionForm({
 }
 
 export default function ScheduleIndex() {
-    const { filters, levels, years, offerings, sessions, semesters, rooms, canManageRooms, canReviewAbsences, flash } = usePage<Props>().props;
+    const { filters, levels, years, offerings, sessions, semesters, rooms, canManageRooms, canReviewAbsences } = usePage<Props>().props;
     const [level, setLevel] = useState(String(filters.level_id ?? ''));
     const [semester, setSemester] = useState(String(filters.semester ?? ''));
     const [year, setYear] = useState(String(filters.academic_year_id ?? ''));
@@ -603,11 +604,7 @@ export default function ScheduleIndex() {
                     {canReviewAbsences && <Link href={route('dashboard.admin.schedule.absences')}>Justifications</Link>}
                     <Link href={route('dashboard.admin.schedule.reports')}>Rapports de présence</Link>
                 </nav>
-                {flash?.success && (
-                    <p className="teaching-feedback" role="status">
-                        {flash.success}
-                    </p>
-                )}
+                <FlashToast />
                 <form
                     className="teaching-search schedule-filters"
                     onSubmit={(e) => {

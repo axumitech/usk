@@ -1,4 +1,5 @@
 import AdminModal from '@/components/admin/AdminModal';
+import { FlashToast } from '@/components/admin/toast';
 import Pagination from '@/components/admin/Pagination';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import FirstInstallmentDetails from '@/components/student/FirstInstallmentDetails';
@@ -33,7 +34,7 @@ export default function Confirmations({
     requiresPayment: boolean;
     automaticConfirmation?: boolean;
 }) {
-    const { flash, errors } = usePage<{ flash?: { success?: string }; errors: Record<string, string> }>().props;
+    const { errors } = usePage<{ flash?: { success?: string }; errors: Record<string, string> }>().props;
     const [selected, setSelected] = useState<Entry | null>(null);
     const form = useForm({ reason: '', operation_key: '', expected_context: '' });
     const index = route('dashboard.admin.finance.confirmations');
@@ -55,11 +56,7 @@ export default function Confirmations({
                             : 'Examinez les dossiers en attente et confirmez les inscriptions admissibles.'}
                     </p>
                 </header>
-                {flash?.success && (
-                    <p className="portal-alert" role="status">
-                        {flash.success}
-                    </p>
-                )}
+                <FlashToast />
                 {!selected &&
                     Object.values(errors ?? {}).map((error) => (
                         <p className="portal-error" role="alert" key={error}>

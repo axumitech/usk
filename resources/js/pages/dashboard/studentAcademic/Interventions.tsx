@@ -1,4 +1,5 @@
 import Pagination from '@/components/admin/Pagination';
+import { FlashToast } from '@/components/admin/toast';
 import Alert from '@/components/design/Alert';
 import { Button } from '@/components/design/Button';
 import EmptyState from '@/components/design/EmptyState';
@@ -93,11 +94,7 @@ export default function Interventions({ years, year, categories, category, entri
                         </select>
                     </label>
                 </header>
-                {page.props.flash?.success && (
-                    <Alert tone="success" role="status">
-                        {page.props.flash.success}
-                    </Alert>
-                )}
+                <FlashToast />
                 {error && (
                     <Alert tone="danger" role="alert">
                         {error}

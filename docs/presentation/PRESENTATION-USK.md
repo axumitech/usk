@@ -22,6 +22,7 @@ Règle du département : L1 et L2 = tronc commun de la faculté ; le départemen
 |---|---|---|
 | Campagnes d’admission | « Modifier » ne semblait rien faire | Liste en cartes avec état (Ouverte, Programmée, Terminée, Fermée) ; Modifier ouvre un formulaire prérempli ; Ouvrir/Fermer ; Supprimer avec confirmation (refusé si des candidatures existent) ; message de réussite |
 | Paiements (étudiant) | Message rouge après l’envoi d’un justificatif réussi | Message vert « Justificatif envoyé. En attente de validation par la comptabilité. » ; badges En attente (orange), Validé (vert), Rejeté (rouge) avec motif et bouton « Renvoyer un justificatif » |
+| E-mails | Justificatif rejeté, inscription confirmée, résultats publiés : cloche seulement | E-mail en plus de la cloche pour ces trois moments (voir [EMAILS.md](EMAILS.md)) |
 | Toutes les pages | Pas de menu de compte | Menu en haut à droite pour tous les rôles : initiales, nom, fonction, faculté ou département ; Mon profil (infos, mot de passe), Aide / Guide (PDF), Se déconnecter |
 | Mon compte | — | Nouvelle page : identité, fonctions, changement de mot de passe |
 | Connexion | — | Encadré repliable « Comptes de démonstration » (base de démo seulement) |
@@ -37,7 +38,7 @@ Règle du département : L1 et L2 = tronc commun de la faculté ; le départemen
 Choix faits (option la plus simple) :
 - **Licence et Master = deux programmes** ; le passage L3 → M1 se fait vers le Master de la même faculté.
 - **Groupe** : sert à diviser une promotion nombreuse (horaires, salles). Avec un seul groupe par niveau, il n’est plus affiché à côté du niveau.
-- **Toasts** : les pages corrigées utilisent le toast à 4 variantes (succès, info, attention, erreur) ; le rouge est réservé aux vraies erreurs. Les autres pages gardent leur message de réussite actuel.
+- **Toasts** : toute l’application utilise le même toast à 4 variantes (succès, info, attention, erreur), au même endroit, avec la même durée ; le rouge est réservé aux vraies erreurs. Les anciens bandeaux de réussite propres à chaque page ont été remplacés.
 
 ## 3. Scénario de présentation (15 minutes)
 

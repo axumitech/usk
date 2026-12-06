@@ -1,3 +1,4 @@
+import { ToastHost } from '@/components/admin/toast';
 import NavigationFeedback from '@/components/system/NavigationFeedback';
 import NetworkFailureNotice from '@/components/system/NetworkFailureNotice';
 import PwaExperience from '@/components/system/PwaExperience';
@@ -18,6 +19,7 @@ createInertiaApp({
         const content = (
             <NavigationFeedback>
                 <App {...props} />
+                <ToastHost />
                 <NetworkFailureNotice />
                 {isPwa && <PwaExperience />}
             </NavigationFeedback>
