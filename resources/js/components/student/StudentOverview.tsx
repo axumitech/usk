@@ -465,7 +465,6 @@ function StudentPriorities({
                 </strong>
                 <p>
                     {academic.level}
-                    {academic.group ? ` · ${academic.group}` : ''}
                 </p>
             </article>
             <article data-tone={overdue ? 'danger' : owing ? 'warning' : 'success'}>

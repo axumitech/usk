@@ -56,6 +56,11 @@ class CurriculumService
     public function draft(array $data, User $actor): CurriculumVersion
     {
         Gate::forUser($actor)->authorize('curriculum', AcademicProgram::class);
+        if (trim((string) ($data['code'] ?? '')) === '' && isset($data['academic_program_id'])) {
+            $program = AcademicProgram::find($data['academic_program_id']);
+            $year = isset($data['academic_year_id']) ? \App\Models\AcademicYear::find($data['academic_year_id']) : null;
+            $data['code'] = \App\Support\CodeGenerator::unique(($program?->code ?? 'MAQ').'-'.($year?->title ?? date('Y')), 'curriculum_versions');
+        }
         $data = Validator::make($data, ['academic_program_id' => 'required|integer', 'code' => 'required|string|max:60|regex:/^[A-Za-z0-9_.-]+$/', 'name' => 'required|string|max:255', 'academic_year_id' => 'nullable|integer', 'admission_cohort_id' => 'nullable|integer', 'clone_id' => 'nullable|integer', 'reason' => 'required|string|min:5|max:1000'])->validate();
 
         return DB::transaction(function () use ($data, $actor) {

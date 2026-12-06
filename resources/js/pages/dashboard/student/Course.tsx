@@ -310,7 +310,7 @@ export default function StudentCourse(props: Props) {
                                 <p className="course-hero-meta">{[course.code, semesterLabel].filter(Boolean).join(' · ')}</p>
                             )}
                             <h1>{course.title}</h1>
-                            <p>{[academic.level, academic.group, academic.year].filter(Boolean).join(' · ')}</p>
+                            <p>{[academic.level, academic.year].filter(Boolean).join(' · ')}</p>
                             {course.unit_is_composite && (
                                 <p className="course-hero-unit">
                                     <Layers size={16} aria-hidden="true" />
