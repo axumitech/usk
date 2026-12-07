@@ -887,3 +887,45 @@
     color: var(--ds-text, #1c2b27);
     font-weight: 600;
 }
+
+/* Nouveau cours créé depuis la maquette */
+.as-curriculum-filters .as-new-course-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    white-space: nowrap;
+}
+
+.as-new-course {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--ds-accent, #0b4a3a);
+    border-radius: 10px;
+    background: var(--ds-surface, #fff);
+}
+
+.as-new-course legend {
+    padding: 0 6px;
+    color: var(--ds-text, #1c2b27);
+    font-weight: 700;
+}
+
+.as-new-course .as-actions {
+    justify-content: flex-end;
+}
+
+/* Les sections avec un tableau (cohortes, promotions) prennent toute la largeur : colonnes lisibles. */
+.as-columns > .as-unit:has(table) {
+    grid-column: 1 / -1;
+}
+
+.as-reference-row .as-actions a {
+    color: var(--ds-accent, #0b4a3a);
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+}

@@ -429,7 +429,9 @@ export default function AcademicStructure() {
                                 )}
                             </div>
                             <p className="as-note">
-                                Sélectionnez un programme pour consulter son cycle, ses niveaux, ses cohortes et ses promotions.
+                                Sélectionnez un programme pour consulter son cycle, ses niveaux, ses cohortes et ses promotions. Chaque niveau a sa
+                                fiche : présentation publique et conditions d’admission.{' '}
+                                <Link href={route('dashboard.admin.levels.index')}>Voir toutes les fiches des niveaux</Link>
                             </p>
                             <form
                                 className="as-toolbar"
@@ -575,7 +577,10 @@ export default function AcademicStructure() {
                                                                     {rule.originLabel}
                                                                 </small>
                                                             </span>
-                                                            <span className="as-badge">{level.code}</span>
+                                                            <span className="as-actions">
+                                                                <span className="as-badge">{level.code}</span>
+                                                                <Link href={route('dashboard.admin.levels.show', level.id)}>Fiche et admission</Link>
+                                                            </span>
                                                         </li>
                                                     );
                                                 })}

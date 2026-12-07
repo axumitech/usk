@@ -58,6 +58,7 @@ type Decision = {
     due_on: string | null;
     retakes: Retake[];
     assigned_items: number[];
+    retake_offers?: Record<string, { id: number; label: string }[]>;
 };
 type Props = {
     actor: number;
@@ -301,10 +302,24 @@ export default function Progression({ actor, abilities, entry, filters, counts, 
                                                 onClick={() =>
                                                     setModal({
                                                         title: 'Rattacher une offre de reprise',
-                                                        description: 'Utilisez une offre publiée de l’année et de la maquette cibles.',
+                                                        description: (item.retake_offers?.[retake.item_id] ?? []).length
+                                                            ? `Choisissez le cours « ${retake.name} » de l’année de l’étudiant.`
+                                                            : `Aucun cours « ${retake.name} » n’est encore prévu dans l’année et la maquette de l’étudiant : créez-le d’abord dans « Cours de l’année ».`,
                                                         action: route(prefix + 'retake', { progression: item.id }),
                                                         values: { item_id: retake.item_id },
-                                                        fields: [numeric('offering_id', 'N° de l’offre de cours'), reason],
+                                                        fields: [
+                                                            {
+                                                                name: 'offering_id',
+                                                                label: 'Cours à suivre',
+                                                                type: 'select',
+                                                                required: true,
+                                                                options: (item.retake_offers?.[retake.item_id] ?? []).map((offer) => ({
+                                                                    value: offer.id,
+                                                                    label: offer.label,
+                                                                })),
+                                                            },
+                                                            reason,
+                                                        ],
                                                     })
                                                 }
                                             >

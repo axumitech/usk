@@ -53,7 +53,6 @@ export const adminNavigation: AdminGroup[] = [
             ['Établissement', institutionWide('academic-structure?tab=institution', access, publish)],
             ['Facultés et départements', destination('faculties', access, publish, 'faculties.create', 'faculties.update')],
             ['Programmes et niveaux', destination('academic-structure?tab=programs', access, publish)],
-            ['Fiches des niveaux et admission', destination('levels', access, publish)],
         ],
     },
     {
@@ -216,6 +215,12 @@ function navigationContext(pageUrl: string): URL {
         } else if (detail === 'requests/availability') {
             url.pathname = `${admin}/student-academic/requests/agenda`;
         }
+    }
+    // Level sheets (public information, admission conditions) are opened from « Programmes et niveaux ».
+    if (url.pathname === `${admin}/levels` || url.pathname.startsWith(`${admin}/levels/`)) {
+        url.pathname = `${admin}/academic-structure`;
+        url.search = '';
+        url.searchParams.set('tab', 'programs');
     }
     // The five card pages form one flow, reached from a single entry.
     if (/^\/app\/dashboard\/admin\/card-(templates|issuance)(\/|$)/.test(url.pathname)) url.pathname = `${admin}/card-requests`;

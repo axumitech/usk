@@ -137,6 +137,40 @@ class CurriculumService
         return ['status' => 'created', 'version_id' => $draft->id, 'level_ids' => $draft->program_snapshot['level_order']];
     }
 
+    /**
+     * À la création d’une année : un brouillon de maquette par programme actif, construit depuis le catalogue,
+     * sans horaires ni frais. Il reste à vérifier et publier (étape 6). Retourne le nombre de brouillons créés.
+     */
+    public function draftsForNewYear(int $yearId, User $actor): int
+    {
+        if (! Gate::forUser($actor)->allows('curriculum', AcademicProgram::class) || $actor->academicFaculties()->exists()) {
+            return 0;
+        }
+        $institution = $this->structure->current();
+        if (! $institution->is_active) {
+            return 0;
+        }
+        $year = $this->structure->year($yearId);
+        $created = 0;
+        $programs = AcademicProgram::openForAdmission()
+            ->whereHas('faculty', fn ($query) => $query->where('university_id', $institution->id))
+            ->orderBy('id')->pluck('id');
+        foreach ($programs as $programId) {
+            try {
+                $result = DB::transaction(fn () => $this->ensureAnnualDraft(
+                    AcademicProgram::with(['faculty', 'department', 'cycle', 'levels'])->lockForUpdate()->findOrFail($programId),
+                    $year,
+                    $actor->id,
+                ), 3);
+                $created += ($result['status'] ?? null) === 'created' ? 1 : 0;
+            } catch (ValidationException) {
+                // Programme incomplet : il sera signalé par « Générer les brouillons » dans Cours de chaque niveau.
+            }
+        }
+
+        return $created;
+    }
+
     public function draftAnnualBatch(int $yearId, User $actor, array $rooms = [], ?array $feeDueDates = null): array
     {
         Gate::forUser($actor)->authorize('curriculum', AcademicProgram::class);

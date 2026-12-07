@@ -32,7 +32,7 @@ L’ancienne « durée de la faculté » (4 ans) n’est plus utilisée : la fic
 ## Chaque année : préparer l’année
 
 5. **Année académique et semestres** — créer l’année, puis saisir les dates du 1er et du 2e semestre (Année › Semestres et périodes). C’est ici qu’on « met les semestres ».
-6. **Cours de chaque niveau (maquettes)** — générer les brouillons de l’année, vérifier les cours de chaque niveau (crédits, semestre), publier.
+6. **Cours de chaque niveau (maquettes)** — les brouillons sont préparés automatiquement à la création de l’année (à partir des cours de chaque niveau). Il reste à vérifier les cours (crédits, semestre) et publier. Un cours qui manque se crée directement dans la maquette (« Nouveau cours »).
 7. **Frais** — barème de chaque niveau et première tranche à payer pour être inscrit.
 8. **Campagne d’admission** — ouvrir les candidatures des niveaux qui recrutent (L1, M1), avec dates de début et de fin.
 9. **Cours de l’année : enseignants et horaires** — confier chaque cours à un enseignant, puis planifier les séances (salles, horaires).
@@ -56,12 +56,10 @@ L’ancienne « durée de la faculté » (4 ans) n’est plus utilisée : la fic
 
 Espace technique (menu « Technique ») : état de la plateforme (base, tâches, e-mails), **journal technique** filtrable (erreurs, avertissements), **activité récente** (qui a fait quoi), **mise en pause d’un module** pendant une réparation (Admissions, Frais et paiements, Cours et horaires, Évaluations et résultats, Documents, Annonces) avec un motif affiché aux utilisateurs, désignation de l’administrateur, rechargement des droits d’accès. Il ne gère pas l’université au quotidien.
 
-## Propositions pour simplifier encore (à décider)
+## Simplifications appliquées (décidées le 7 décembre 2026)
 
-Ces changements touchent l’organisation des écrans ; ils ne sont pas faits sans votre accord.
-
-1. **Fusionner « Catalogue des cours » et « Cours de chaque niveau »** : on ajouterait un cours directement depuis la maquette d’un niveau, sans passer par un catalogue séparé.
-2. **Fusionner « Fiches des niveaux et admission » dans « Programmes et niveaux »** : un seul endroit pour un niveau (ses informations publiques et ses conditions d’admission).
-3. **Masquer complètement les groupes** tant qu’un niveau n’en a qu’un.
-4. **Générer les maquettes de l’année automatiquement** à la création de l’année (copie de l’année précédente, en brouillon), pour que l’étape 6 se réduise à « vérifier et publier ».
-5. **Choisir le cours dans une liste** au lieu de saisir un numéro d’offre dans « Rattacher une offre de reprise » (passage en année supérieure).
+1. **Un cours se crée depuis la maquette** : « Nouveau cours » dans « Cours de chaque niveau » le crée pour le niveau et l’ajoute à la période ouverte. Le catalogue reste disponible pour consulter ou modifier les cours existants.
+2. **Les fiches des niveaux sont dans « Programmes et niveaux »** : chaque niveau d’un programme a son lien « Fiche et admission » (présentation publique, conditions d’admission) ; l’entrée séparée du menu a été retirée, la page reste accessible.
+3. **Les groupes sont masqués quand un niveau n’en a qu’un** : les filtres « Groupe » (inscriptions, horaires, rapports de présence) n’apparaissent que si un niveau est partagé en plusieurs groupes la même année.
+4. **Les maquettes sont préparées à la création de l’année** : un brouillon par programme actif, depuis les cours de chaque niveau. L’étape 6 se limite à vérifier et publier.
+5. **Le cours de reprise se choisit dans une liste** : « Rattacher une offre de reprise » propose les cours compatibles (même cours, année et maquette de l’étudiant), avec le groupe et l’enseignant. Les contrôles restent les mêmes.

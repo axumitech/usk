@@ -124,7 +124,8 @@ test('Les délégations utilisent les permissions du compte et le périmètre de
 test('Le menu courant suit les fiches, onglets, filtres et liens historiques', () => {
     const visible = visibleAdminNavigation({ permissions: allPermissions });
     for (const [location, groupId, target] of [
-        ['levels/details/5?tab=conditions', 'structure', 'levels'],
+        ['levels/details/5?tab=conditions', 'structure', 'academic-structure?tab=programs'],
+        ['levels', 'structure', 'academic-structure?tab=programs'],
         ['academic-structure?version=7&level=5', 'preparation', 'academic-structure?tab=curriculum'],
         ['academic-years/calendar?year=9', 'preparation', 'academic-years/calendar'],
         ['enrollments?reexamination=1', 'admissions', 'enrollments/overview'],
