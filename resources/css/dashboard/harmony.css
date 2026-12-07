@@ -569,3 +569,91 @@
 .usk-user-menu.is-compact .usk-user-menu__avatar { background: #fff; color: #0b4a3a; }
 .usk-user-menu-bare { padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; }
 .usk-user-menu-bare:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* ---------- Barres de recherche : une seule apparence partout ----------
+   Icône + champ dans un même cadre, une seule bordure, même hauteur que les boutons voisins. */
+.usk-dashboard main :is(label, div, span):has(> svg:first-child + input[type='search']) {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 10px !important;
+    min-height: var(--ds-control, 44px);
+    padding: 0 12px !important;
+    border: 1px solid var(--ds-field-border) !important;
+    border-radius: var(--ds-radius) !important;
+    background: var(--ds-surface) !important;
+    color: var(--ds-muted);
+    box-shadow: none !important;
+    outline: none !important;
+}
+.usk-dashboard main :is(label, div, span):has(> svg:first-child + input[type='search']) > svg {
+    position: static !important;
+    flex: 0 0 auto;
+    transform: none !important;
+    translate: none !important;
+    margin: 0 !important;
+}
+.usk-dashboard main :is(label, div, span):has(> svg:first-child + input[type='search']) > input[type='search'] {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    height: calc(var(--ds-control, 44px) - 2px);
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+    color: var(--ds-text);
+    font-size: 15px;
+}
+.usk-dashboard main :is(label, div, span):has(> svg:first-child + input[type='search']):focus-within {
+    border-color: var(--ds-accent) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-accent) 22%, transparent) !important;
+}
+
+/* Champ libellé + bouton « Rechercher » : le bouton s'aligne sur le bas du champ, à la même hauteur. */
+.usk-dashboard main form:is(:has(> label + button), :has(> label + .me-actions)):not(.ds-filters, :has(> label ~ label), :has(> :is(h2, h3, legend, fieldset, div:not(.me-actions)))) {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: flex-end !important;
+    gap: 10px 12px !important;
+}
+.usk-dashboard main form:is(:has(> label + button), :has(> label + .me-actions)):not(.ds-filters, :has(> label ~ label), :has(> :is(h2, h3, legend, fieldset, div:not(.me-actions)))) > label {
+    display: flex !important;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1 1 280px;
+    max-width: 560px;
+    margin: 0;
+}
+.usk-dashboard main form:is(:has(> label + button), :has(> label + .me-actions)):not(.ds-filters, :has(> label ~ label), :has(> :is(h2, h3, legend, fieldset, div:not(.me-actions)))) > label > :is(input, select) {
+    width: 100%;
+    min-height: var(--ds-control, 44px);
+}
+.usk-dashboard main form:is(:has(> label + button), :has(> label + .me-actions)):not(.ds-filters, :has(> label ~ label), :has(> :is(h2, h3, legend, fieldset, div:not(.me-actions)))) > :is(button, .me-actions) {
+    min-height: var(--ds-control, 44px);
+    margin: 0 !important;
+}
+.usk-dashboard main form:has(> label + .me-actions) > .me-actions > :is(button, a) {
+    min-height: var(--ds-control, 44px);
+}
+
+/* Barres de filtres : les boutons « Filtrer / Appliquer / Réinitialiser » restent sur la ligne des champs, alignés en bas. */
+.usk-dashboard main .ds-filters__actions,
+.usk-dashboard main .course-catalog-actions,
+.usk-dashboard main .official-filters .official-filter-actions {
+    grid-column: auto !important;
+    align-self: end;
+    flex-wrap: nowrap;
+    align-items: center;
+}
+.usk-dashboard main :is(.ds-filters__actions, .course-catalog-actions, .official-filter-actions) > :is(button, a) {
+    min-height: 42px;
+    white-space: nowrap;
+}
+.usk-dashboard main .course-catalog-filters {
+    align-items: end;
+}

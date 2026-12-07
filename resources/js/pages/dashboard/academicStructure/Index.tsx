@@ -275,13 +275,13 @@ export default function AcademicStructure() {
             <div className={`usk-admin-apps as-page ${tab === 'institution' ? 'as-establishment' : ''}`}>
                 {(tab !== 'curriculum' || !context.selectedProgram) && (
                     <PageHeading
-                        title={tab === 'institution' ? 'Établissement' : tab === 'curriculum' ? 'Maquettes pédagogiques' : 'Structure et cursus'}
+                        title={tab === 'institution' ? 'Établissement' : tab === 'curriculum' ? 'Cours de chaque niveau' : 'Programmes et niveaux'}
                         description={
                             tab === 'institution'
                                 ? 'Retrouvez les informations de l’université et accédez aux fiches des facultés.'
                                 : tab === 'curriculum'
-                                  ? 'Générez les brouillons, vérifiez les matières et l’horaire, puis validez chaque niveau.'
-                                  : 'Des programmes configurables et des maquettes dont l’historique est préservé.'
+                                  ? 'La « maquette » d’un niveau, c’est sa liste de cours pour l’année : intitulé, crédits, heures et semestre. 1. Générez les brouillons de l’année ; 2. vérifiez les cours de chaque niveau ; 3. publiez. Sans maquette publiée, les étudiants du niveau n’ont pas de cours.'
+                                  : 'Un programme = un diplôme (Licence en Droit, Master en Droit) avec ses niveaux dans l’ordre (L1, L2, L3 ; M1, M2). Après la dernière année de Licence réussie, l’étudiant passe en M1.'
                         }
                         action={
                             tab === 'curriculum' &&

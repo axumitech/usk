@@ -50,10 +50,10 @@ export const adminNavigation: AdminGroup[] = [
         shortLabel: 'Structure',
         icon: Landmark,
         items: [
-            ['Université', institutionWide('academic-structure?tab=institution', access, publish)],
+            ['Établissement', institutionWide('academic-structure?tab=institution', access, publish)],
             ['Facultés et départements', destination('faculties', access, publish, 'faculties.create', 'faculties.update')],
-            ['Programmes et promotions', destination('academic-structure?tab=programs', access, publish)],
-            ['Niveaux et conditions d’admission', destination('levels', access, publish)],
+            ['Programmes et niveaux', destination('academic-structure?tab=programs', access, publish)],
+            ['Fiches des niveaux et admission', destination('levels', access, publish)],
         ],
     },
     {
@@ -66,7 +66,7 @@ export const adminNavigation: AdminGroup[] = [
             ['Semestres et périodes', destination('academic-years/semesters', publish)],
             ['Calendrier académique', destination('academic-years/calendar', publish)],
             ['Catalogue des cours', destination('course-catalog', access, publish)],
-            ['Cours par niveau (maquettes)', destination('academic-structure?tab=curriculum', access, publish)],
+            ['Cours de chaque niveau (maquettes)', destination('academic-structure?tab=curriculum', access, publish)],
             ['Salles', institutionWide('schedule/resources', publish)],
             ['Horaires et séances', destination('schedule', publish)],
         ],

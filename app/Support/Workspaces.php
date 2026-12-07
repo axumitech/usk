@@ -32,7 +32,7 @@ final class Workspaces
             $spaces[] = ['key' => 'jury', 'label' => 'Jurys', 'href' => route('dashboard.admin.results.index', [], false)];
         }
         if ($user->hasRole('promotion-representative') && $user->hasRole('student')) {
-            $spaces[] = ['key' => 'representation', 'label' => 'Représentation de promotion', 'href' => route('dashboard.delegation', ['vue' => 'promotion'], false)];
+            $spaces[] = ['key' => 'representation', 'label' => 'Ma promotion', 'href' => route('dashboard.delegation', ['vue' => 'promotion'], false)];
         }
         if ($spaces === [] && $user->hasAnyRole(['user', 'candidate'])) {
             $spaces[] = ['key' => 'enrollments', 'label' => 'Inscriptions', 'href' => route('dashboard.enrollments.index', [], false)];

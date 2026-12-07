@@ -127,11 +127,22 @@ final class StudentNotifications
             : $query->getBaseQuery()->getGrammar()->wrap('data->'.$field);
     }
 
+    /** Jamais d'identifiant technique (UUID) sous les yeux de l'étudiant. */
+    private function readableReference(array $data): string
+    {
+        $reference = $data['reference'] ?? null;
+        if (! is_string($reference) || $reference === '' || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-/i', $reference)) {
+            return ! empty($data['progression']) ? 'Passage en année supérieure' : 'Inscription académique';
+        }
+
+        return $reference;
+    }
+
     private function present(DatabaseNotification $notice): array
     {
         return [
             'id' => $notice->id,
-            'reference' => $notice->data['reference'] ?? 'Inscription académique',
+            'reference' => $this->readableReference($notice->data),
             'filename' => $notice->data['filename'] ?? '',
             'kind' => self::KINDS[$notice->type],
             'title' => in_array(self::KINDS[$notice->type], ['announcement', 'staff'], true) ? ($notice->data['title'] ?? null) : null,

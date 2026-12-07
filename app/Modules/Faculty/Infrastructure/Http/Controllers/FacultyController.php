@@ -118,7 +118,7 @@ final class FacultyController extends Controller
         $faculty = \App\Models\Faculty::with(['levels' => fn ($query) => $query->orderBy('code')->orderBy('title')])->findOrFail($id);
 
         return Inertia::render('dashboard/faculties/Show', [
-            'faculty' => $faculty,
+            'faculty' => $faculty->toArray() + ['cursus' => $faculty->cursusLabel()],
             'canManage' => $request->user()->delegatedAreas() === null && Gate::allows('manage', AcademicProgram::class) && TeachingScope::allows($request->user(), $id),
         ]);
     }

@@ -242,18 +242,21 @@ final class AdminDashboard
     {
         $admin = '/app/dashboard/admin/';
         $staff = User::whereHas('roles', fn ($query) => $query->whereNotIn('name', ['admin', 'super-admin', 'user', 'candidate', 'student', 'promotion-representative']))->exists();
+        $once = 'Une seule fois : l’université';
+        $yearly = 'Chaque année';
         $steps = [
-            ['Établissement', 'Nom, sigle et règle du choix de département.', University::exists(), $admin.'academic-structure?tab=institution'],
-            ['Facultés et départements', 'Chaque faculté et ses départements.', \App\Models\Faculty::exists() && \App\Models\AcademicStructure\AcademicDepartment::exists(), $admin.'faculties'],
-            ['Programmes et niveaux', 'Licence, Master… et leurs niveaux (L1 Droit, L2 Droit…).', \App\Models\AcademicStructure\AcademicProgram::whereHas('levels')->exists(), $admin.'academic-structure?tab=programs'],
-            ['Année académique', 'Ouvrir l’année en cours et ses semestres.', $year !== null, $admin.'academic-years'],
-            ['Cours par niveau', 'Publier la maquette de chaque programme pour l’année.', $year && CurriculumVersion::where('academic_year_id', $year->id)->where('status', 'published')->exists(), $admin.'academic-structure?tab=curriculum'],
-            ['Frais', 'Barème de chaque niveau, mis en vigueur.', $year && \App\Models\Student\FinanceTariff::where('academic_year_id', $year->id)->where('status', 'active')->exists(), $admin.'finance/tariffs'],
-            ['Campagne d’admission', 'Ouvrir les candidatures d’un niveau.', $year && \App\Models\AcademicStructure\AdmissionCampaign::where('academic_year_id', $year->id)->where('is_open', true)->exists(), $admin.'enrollments/campaigns'],
-            ['Comptes du personnel', 'Doyens, agents financiers, enseignants…', $staff, $admin.'accounts'],
+            [$once, 'Établissement', 'Nom, sigle de l’université et année où l’étudiant choisit son département (L3).', University::exists(), $admin.'academic-structure?tab=institution'],
+            [$once, 'Facultés et départements', 'Ex. : faculté de Droit, départements Droit public et Droit privé.', \App\Models\Faculty::exists() && \App\Models\AcademicStructure\AcademicDepartment::exists(), $admin.'faculties'],
+            [$once, 'Programmes et niveaux', 'Un programme = un diplôme : Licence en Droit (L1, L2, L3), Master en Droit (M1, M2).', \App\Models\AcademicStructure\AcademicProgram::whereHas('levels')->exists(), $admin.'academic-structure?tab=programs'],
+            [$once, 'Comptes du personnel', 'Doyens, chargés des admissions, appariteurs, agents financiers, enseignants.', $staff, $admin.'accounts'],
+            [$yearly, 'Année académique et semestres', 'Dates de l’année, du 1er et du 2e semestre.', $year !== null, $admin.'academic-years'],
+            [$yearly, 'Cours de chaque niveau', 'La « maquette » : les cours de L1, L2… avec crédits et semestre. Sans elle, l’étudiant n’a pas de cours.', $year && CurriculumVersion::where('academic_year_id', $year->id)->where('status', 'published')->exists(), $admin.'academic-structure?tab=curriculum'],
+            [$yearly, 'Frais', 'Ce que paie chaque niveau, et la première tranche à régler pour être inscrit.', $year && \App\Models\Student\FinanceTariff::where('academic_year_id', $year->id)->where('status', 'active')->exists(), $admin.'finance/tariffs'],
+            [$yearly, 'Campagne d’admission', 'Ouvrir les candidatures des niveaux qui recrutent (L1, M1).', $year && \App\Models\AcademicStructure\AdmissionCampaign::where('academic_year_id', $year->id)->where('is_open', true)->exists(), $admin.'enrollments/campaigns'],
+            [$yearly, 'Cours de l’année : enseignants et horaires', 'Confier chaque cours à un enseignant, puis planifier les séances.', $year && \App\Models\Student\AcademicOffering::where('academic_year_id', $year->id)->whereNotNull('professor_id')->exists(), $admin.'teaching'],
         ];
 
-        return array_map(fn (array $step) => array_combine(['label', 'detail', 'done', 'href'], [$step[0], $step[1], (bool) $step[2], $step[3]]), $steps);
+        return array_map(fn (array $step) => array_combine(['phase', 'label', 'detail', 'done', 'href'], [$step[0], $step[1], $step[2], (bool) $step[3], $step[4]]), $steps);
     }
 
     private function admissionActivity(Builder $applications): array

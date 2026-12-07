@@ -2,6 +2,8 @@
 
 Données : base de démonstration (`php artisan migrate:fresh --seed --force`, environ 1 minute). En local, tous les comptes ont le mot de passe `password` ; la page de connexion les liste dans **« Comptes de démonstration »** (un clic remplit le formulaire). Le tableau complet est dans le [README](../../README.md#comptes-de-démonstration).
 
+**Ordre de remplissage, vocabulaire (maquette, programme, niveau…) et qui publie quoi :** voir [WORKFLOW.md](WORKFLOW.md). Dans l’application, « Aide et guide » (menu du compte) ouvre le guide PDF du rôle de la personne connectée.
+
 ## 1. Le workflow en une phrase par étape
 
 1. **Établissement** : université, facultés, départements, programmes (Licence puis Master), niveaux « L1 Droit ».
