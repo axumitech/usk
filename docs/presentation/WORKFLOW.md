@@ -63,3 +63,14 @@ Espace technique (menu « Technique ») : état de la plateforme (base, tâches,
 3. **Les groupes sont masqués quand un niveau n’en a qu’un** : les filtres « Groupe » (inscriptions, horaires, rapports de présence) n’apparaissent que si un niveau est partagé en plusieurs groupes la même année.
 4. **Les maquettes sont préparées à la création de l’année** : un brouillon par programme actif, depuis les cours de chaque niveau. L’étape 6 se limite à vérifier et publier.
 5. **Le cours de reprise se choisit dans une liste** : « Rattacher une offre de reprise » propose les cours compatibles (même cours, année et maquette de l’étudiant), avec le groupe et l’enseignant. Les contrôles restent les mêmes.
+
+## Réglages et ajustements (7 décembre 2026, suite)
+
+- **Seuil d’activation de l’inscription configurable** : Établissement › « Modifier les informations » › « Seuil d’activation de l’inscription (%) ». Vide = valeur par défaut (30 %). Chaque changement est tracé dans le journal d’audit (ancienne et nouvelle valeur, motif).
+- **Règle des crédits (60 / 45 / tout validé)** : Résultats › « Maquettes et règlements » › règle de délibération de la maquette › « Décisions possibles ». Deux modèles pré-remplissent les décisions :
+  - « Modèle : L1, L2 (60 / 45) » : Admis (passage, 60 crédits), Admis avec dette (passage conditionnel, 45 crédits minimum, reprise des unités non acquises), Ajourné (redouble les unités non acquises) ;
+  - « Modèle : dernière année de Licence (tout validé) » : Admis (passage en M1, 60 crédits), Ajourné.
+  Le vice-doyen prépare la règle de chaque maquette, le doyen l’approuve ; le système refuse une décision dont le minimum de crédits n’est pas atteint.
+- **Chef de département mis en pause** : le rôle n’est plus proposé à la création d’un compte ni dans les comptes de démonstration ; les comptes qui l’ont déjà le gardent.
+- **Doyen** : la page Facultés ne montre que sa propre faculté.
+- **Listes longues** : pagination « Précédent / Suivant » sur les règlements et les offres de cours de la page des études.

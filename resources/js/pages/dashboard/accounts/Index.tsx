@@ -1,6 +1,6 @@
 import AdminModal from '@/components/admin/AdminModal';
-import { FlashToast } from '@/components/admin/toast';
 import Pagination from '@/components/admin/Pagination';
+import { FlashToast } from '@/components/admin/toast';
 import { Button } from '@/components/design/Button';
 import { normalizeSearch } from '@/components/design/comboboxFilter';
 import EmptyState from '@/components/design/EmptyState';
@@ -16,7 +16,7 @@ import '../../../../css/dashboard/student-academic.css';
 import '../../../../css/student-portal.css';
 
 type Option = { id: number; name: string };
-type Role = { key: string; label: string; scope: 'faculties' | 'departments' | 'promotions' | null };
+type Role = { key: string; label: string; scope: 'faculties' | 'departments' | 'promotions' | null; paused?: boolean };
 type Account = {
     id: number;
     name: string;
@@ -146,7 +146,11 @@ function AccessFields({
     props: Props;
     selected?: Selected;
 }) {
-    const available = props.roles.filter((role) => (selected?.is_student ? role.key === 'promotion-representative' : role.scope !== 'promotions'));
+    const available = props.roles.filter(
+        (role) =>
+            (!role.paused || data.roles.includes(role.key)) &&
+            (selected?.is_student ? role.key === 'promotion-representative' : role.scope !== 'promotions'),
+    );
     const scopes = new Set(props.roles.filter((role) => data.roles.includes(role.key)).map((role) => role.scope));
     const administrative = props.roles.some(
         (role) => data.roles.includes(role.key) && (role.scope === 'faculties' || role.key === 'academic-secretary'),
@@ -502,11 +506,13 @@ export default function Accounts(props: Props) {
                                 <select name="role" defaultValue={filters.role}>
                                     <option value="staff">Personnel</option>
                                     <option value="admin">Administrateurs institutionnels</option>
-                                    {props.roles.map((role) => (
-                                        <option key={role.key} value={role.key}>
-                                            {role.label}
-                                        </option>
-                                    ))}
+                                    {props.roles
+                                        .filter((role) => !role.paused || filters.role === role.key)
+                                        .map((role) => (
+                                            <option key={role.key} value={role.key}>
+                                                {role.label}
+                                            </option>
+                                        ))}
                                     <option value="professor">Enseignants</option>
                                     <option value="student">Étudiants</option>
                                     <option value="all">Tous les comptes</option>

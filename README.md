@@ -43,7 +43,6 @@ Les années : 2025-2026 est clôturée (résultats publiés), 2026-2027 est en c
 | `rectorat@usk.test` | `password` | Recteur | Lecture | Indicateurs de l’université |
 | `academique@usk.test` | `password` | Secrétaire général académique | Programmes | Résultats, documents officiels |
 | `dean.dr@usk.test` | `password` | Doyen (Droit) | Jury | Délibération et publication |
-| `department-head.dpu@usk.test` | `password` | Chef de département | Droit public | Étudiants de L3 et Master du département |
 | `admissions-officer.dr@usk.test` | `password` | Chargé des admissions | Candidatures | Admettre `candidat.attente` |
 | `registrar.dr@usk.test` | `password` | Appariteur | Dossiers | Cartes, attestations |
 | `finance-officer.dr@usk.test` | `password` | Agent financier | Caisse | Valider le justificatif de `etudiant.justificatif` |

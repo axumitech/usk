@@ -81,7 +81,7 @@ class StructureController extends Controller
 
         return Inertia::render('dashboard/academicStructure/Index', [
             'canViewInstitution' => $facultyIds === null,
-            'institution' => $institution, 'sites' => Site::get(['id', 'site_name', 'address', 'contact_email', 'contact_phone']),
+            'institution' => $institution, 'activationDefault' => (int) config('student.enrollment_activation_percentage'), 'sites' => Site::get(['id', 'site_name', 'address', 'contact_email', 'contact_phone']),
             'faculties' => Faculty::where(fn ($q) => $q->whereNull('university_id')->orWhere('university_id', $institution?->id ?? -1))
                 ->when($facultyIds !== null, fn ($q) => $q->whereIn('id', $facultyIds))->orderBy('name')->get(['id', 'name', 'university_id']),
             'years' => $years, 'packYear' => $packYear === null ? null : (int) $packYear, 'facultyPack' => $facultyPack,

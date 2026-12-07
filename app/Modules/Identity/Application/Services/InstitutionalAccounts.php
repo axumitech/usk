@@ -36,6 +36,12 @@ final class InstitutionalAccounts
         'promotion-representative' => ['label' => 'Représentant de promotion', 'scope' => 'promotions'],
     ];
 
+    /**
+     * Fonctions mises de côté pour l’instant : plus proposées à l’attribution ni dans les listes,
+     * mais conservées par les comptes qui les ont déjà (rien n’est retiré à leur insu).
+     */
+    public const PAUSED = ['department-head'];
+
     /** Habilitations individuelles, jamais accordées globalement par un rôle. */
     public const PERMISSIONS = [
         ResultsAccess::MANAGE => 'Préparer les jurys et les règlements',

@@ -898,3 +898,24 @@ button.calendar-event:hover,
         grid-row: 3;
     }
 }
+
+/* Barre du calendrier : « Affichage » sur la même ligne et à la même hauteur que les boutons voisins. */
+.usk-dashboard main .calendar-toolbar {
+    align-items: center;
+}
+.usk-dashboard main .calendar-toolbar .calendar-zoom {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 0 !important;
+}
+.usk-dashboard main .calendar-toolbar :is(.calendar-zoom select, .schedule-page-action, .calendar-view-switch) {
+    height: 40px !important;
+    min-height: 40px !important;
+    margin: 0 !important;
+}
+.usk-dashboard main .calendar-toolbar .calendar-zoom select {
+    width: auto !important;
+    padding: 0 32px 0 12px !important;
+}

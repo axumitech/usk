@@ -153,6 +153,17 @@ final class AdmissionsFacultyAccessTest extends TestCase
         $this->assertNull($legacy->fresh()->read_at);
     }
 
+    public function test_faculty_directory_shows_only_the_faculties_of_a_scoped_user(): void
+    {
+        $facultyA = $this->programA->faculty_id;
+        $facultyB = $this->programB->faculty_id;
+        $this->actingAs($this->agentA)->get('/app/dashboard/admin/faculties')->assertInertia(fn (Assert $page) => $page
+            ->has('faculties', 1)->where('faculties.0.id', $facultyA));
+        $this->get('/app/dashboard/admin/faculties/'.$facultyB)->assertNotFound();
+        $this->actingAs($this->institutional)->get('/app/dashboard/admin/faculties')->assertInertia(fn (Assert $page) => $page
+            ->has('faculties', 2));
+    }
+
     private function facultyContext(University $university, AcademicCycle $cycle, string $code): array
     {
         $faculty = new Faculty(['name' => 'Faculté '.$code, 'code' => $code]);

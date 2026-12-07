@@ -2,6 +2,7 @@
 
 namespace App\Modules\Student\Application\Services;
 
+use App\Models\AcademicStructure\University;
 use App\Models\Student\AcademicEnrollment;
 use App\Models\Student\EnrollmentChange;
 use App\Notifications\AcademicEnrollmentChanged;
@@ -15,9 +16,18 @@ final class EnrollmentFinancialConfirmation
         return (bool) config('student.enrollment_auto_confirmation') && (bool) config('student.enrollment_requires_first_installment');
     }
 
+    /** Seuil fixé par l’établissement (Établissement › Modifier les informations), sinon celui de la configuration. */
     public static function percentage(): ?int
     {
         $value = config('student.enrollment_activation_percentage');
+        try {
+            $institution = University::where('context_key', 'current')->value('enrollment_activation_percentage');
+            if ($institution !== null) {
+                $value = (int) $institution;
+            }
+        } catch (\Throwable) {
+            // Base pas encore migrée : la configuration s’applique.
+        }
         if (! is_int($value) && ! is_string($value)) {
             return null;
         }

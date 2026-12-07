@@ -94,7 +94,7 @@ class StructureService
             $institution = University::where('context_key', 'current')->lockForUpdate()->first();
             if ($kind === 'university') {
                 $model = $institution ?? new University(['context_key' => 'current']);
-                $fields = ['code', 'name', 'acronym', 'site_id', 'department_choice_year', 'is_active'];
+                $fields = ['code', 'name', 'acronym', 'site_id', 'department_choice_year', 'enrollment_activation_percentage', 'is_active'];
             } else {
                 if (! $institution) {
                     throw ValidationException::withMessages(['university' => 'Configurez d’abord l’identité institutionnelle.']);
@@ -198,6 +198,7 @@ class StructureService
                 throw ValidationException::withMessages(['revision' => 'Le référentiel a changé. Rechargez la page.']);
             }
             $previousChoice = $model->department_choice_year;
+            $previousThreshold = $model->enrollment_activation_percentage;
             $model->fill(Arr::only($data, $fields));
             if ($kind === 'university') {
                 $contacts = Arr::only($data, ['address', 'contact_email', 'contact_phone']);
@@ -216,6 +217,10 @@ class StructureService
             if (in_array($kind, ['university', 'program'], true) && $previousChoice !== $model->department_choice_year) {
                 Audit::record($actor->id, 'department_orientation_rule_changed', $model, $data['reason'],
                     ['from' => $previousChoice, 'to' => $model->department_choice_year]);
+            }
+            if ($kind === 'university' && $previousThreshold !== $model->enrollment_activation_percentage) {
+                Audit::record($actor->id, 'enrollment_activation_threshold_changed', $model, $data['reason'],
+                    ['from' => $previousThreshold, 'to' => $model->enrollment_activation_percentage]);
             }
             Audit::record($actor->id, 'academic_structure_'.$kind.'_saved', $model, $data['reason'], ['revision' => $model->revision]);
 

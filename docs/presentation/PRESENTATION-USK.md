@@ -54,8 +54,7 @@ Choix faits (option la plus simple) :
 | 7–9 | `etudiant.justificatif@usk.test` puis `finance-officer.dr@usk.test` | Justificatif « En attente » → la comptabilité le valide → l’étudiant voit « Validé » |
 | 9–10 | `etudiant.rejete@usk.test` | Justificatif « Rejeté » avec motif ; bouton « Renvoyer un justificatif » |
 | 10–11 | `etudiant.dette@usk.test` / `etudiant.paye@usk.test` | Dette contre solde à zéro |
-| 11–13 | `dean.dr@usk.test` | Résultats : les 3 étapes en cartes ; jurys publiés ; `etudiant.echec` ajourné, `etudiant.reussi` passé en M1 |
-| 13–14 | `department-head.dpu@usk.test` | Ses programmes et ses étudiants de L3 et Master |
+| 11–14 | `dean.dr@usk.test` | Résultats : les 3 étapes en cartes ; jurys publiés ; `etudiant.echec` ajourné, `etudiant.reussi` passé en M1 |
 | 14–15 | `professeur.dpu@usk.test` | Cours, présences, travaux ; menu de compte et guide PDF |
 
 ## 4. Mini-guides par fonction (formation des formateurs)
