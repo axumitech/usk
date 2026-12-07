@@ -14,6 +14,7 @@ export type Row = {
     level_id?: number;
     normal_duration?: number | null;
     department_choice_year?: number | null;
+    enrollment_activation_percentage?: number | null;
     degree?: string | null;
     progression_mode?: string;
     weighting_mode?: string;
@@ -129,6 +130,7 @@ export type AnnualFinance = {
 };
 
 export type Props = {
+    activationDefault?: number;
     packYear: number | null;
     facultyPack: {
         id: number;

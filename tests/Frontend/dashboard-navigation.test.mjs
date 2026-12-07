@@ -18,6 +18,7 @@ const destinations = {
     'dashboard.teaching.index': '/app/dashboard/teacher',
     'dashboard.teaching.learning.index': '/app/dashboard/teacher/resources',
     'dashboard.teaching.assessments.index': '/app/dashboard/teacher/assessments',
+    'dashboard.platform.index': '/app/dashboard/platform',
 };
 const icons = new Proxy({}, { get: () => () => null });
 const compile = value => ts.transpileModule(value, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -172,7 +173,8 @@ test('Le mobile masque un panneau fermé et conserve le lien actif dans le panne
 
 test('Le super-admin plateforme ne reçoit pas la navigation institutionnelle', () => {
     const user = actor([], true);
-    const markup = sidebar('super-admin', null, { props: propsFor(user) });
+    const markup = sidebar('super-admin', 'platform', { props: propsFor(user) });
+    assert.ok(linkTag(markup, '/app/dashboard/platform'));
     assert.equal(linkTag(markup, '/app/dashboard/admin/finance'), undefined);
     assert.equal(linkTag(markup, '/app/dashboard/admin/schedule/resources'), undefined);
 });

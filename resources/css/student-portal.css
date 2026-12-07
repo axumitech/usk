@@ -2898,3 +2898,14 @@ section.portal-department-banner > header > svg {
     font-weight: 700;
     text-decoration: underline;
 }
+
+/* Accueil de l'étudiant admis : un résumé court et une seule action. */
+.portal-alert .portal-alert__title {
+    margin: 0 0 4px;
+    font-size: 1.02rem;
+}
+.portal-alert .portal-alert__action {
+    display: inline-flex;
+    margin-top: 12px;
+    text-decoration: none;
+}

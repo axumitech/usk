@@ -50,10 +50,9 @@ export const adminNavigation: AdminGroup[] = [
         shortLabel: 'Structure',
         icon: Landmark,
         items: [
-            ['Université', institutionWide('academic-structure?tab=institution', access, publish)],
+            ['Établissement', institutionWide('academic-structure?tab=institution', access, publish)],
             ['Facultés et départements', destination('faculties', access, publish, 'faculties.create', 'faculties.update')],
-            ['Programmes et promotions', destination('academic-structure?tab=programs', access, publish)],
-            ['Niveaux et conditions d’admission', destination('levels', access, publish)],
+            ['Programmes et niveaux', destination('academic-structure?tab=programs', access, publish)],
         ],
     },
     {
@@ -66,7 +65,7 @@ export const adminNavigation: AdminGroup[] = [
             ['Semestres et périodes', destination('academic-years/semesters', publish)],
             ['Calendrier académique', destination('academic-years/calendar', publish)],
             ['Catalogue des cours', destination('course-catalog', access, publish)],
-            ['Cours par niveau (maquettes)', destination('academic-structure?tab=curriculum', access, publish)],
+            ['Cours de chaque niveau (maquettes)', destination('academic-structure?tab=curriculum', access, publish)],
             ['Salles', institutionWide('schedule/resources', publish)],
             ['Horaires et séances', destination('schedule', publish)],
         ],
@@ -216,6 +215,12 @@ function navigationContext(pageUrl: string): URL {
         } else if (detail === 'requests/availability') {
             url.pathname = `${admin}/student-academic/requests/agenda`;
         }
+    }
+    // Level sheets (public information, admission conditions) are opened from « Programmes et niveaux ».
+    if (url.pathname === `${admin}/levels` || url.pathname.startsWith(`${admin}/levels/`)) {
+        url.pathname = `${admin}/academic-structure`;
+        url.search = '';
+        url.searchParams.set('tab', 'programs');
     }
     // The five card pages form one flow, reached from a single entry.
     if (/^\/app\/dashboard\/admin\/card-(templates|issuance)(\/|$)/.test(url.pathname)) url.pathname = `${admin}/card-requests`;

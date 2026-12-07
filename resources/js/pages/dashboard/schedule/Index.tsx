@@ -530,6 +530,17 @@ export default function ScheduleIndex() {
     const [roomFilter, setRoomFilter] = useState(String(filters.academic_room_id ?? ''));
     const [teacherFilter, setTeacherFilter] = useState(String(filters.professor_id ?? ''));
     const [groupFilter, setGroupFilter] = useState(String(filters.class_id ?? ''));
+    const groupChoices = [
+        ...new Map(offerings.filter((o) => o.class_id).map((o) => [o.class_id!, o.group?.intake?.name ?? `Groupe ${o.class_id}`])).entries(),
+    ];
+    // Le filtre « Groupe » n'apparaît que si un niveau est partagé en plusieurs groupes.
+    const groupsPerLevel = new Map<string, Set<number>>();
+    offerings.forEach((o) => {
+        if (!o.class_id) return;
+        const key = `${o.level?.id}:${o.academic_year?.title}`;
+        groupsPerLevel.set(key, (groupsPerLevel.get(key) ?? new Set()).add(o.class_id));
+    });
+    const splitLevels = [...groupsPerLevel.values()].some((set) => set.size > 1);
     const [list, setList] = useState(false);
     const [week, setWeek] = useState(filters.week);
     const [view, setView] = useState<'week' | 'day'>('week');
@@ -669,21 +680,19 @@ export default function ScheduleIndex() {
                             ))}
                         </select>
                     </label>
-                    <label>
-                        Groupe
-                        <select value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)}>
-                            <option value="">Tous</option>
-                            {[
-                                ...new Map(
-                                    offerings.filter((o) => o.class_id).map((o) => [o.class_id!, o.group?.intake?.name ?? `Groupe ${o.class_id}`]),
-                                ).entries(),
-                            ].map(([id, name]) => (
-                                <option key={id} value={id}>
-                                    {name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                    {(splitLevels || groupFilter) && (
+                        <label>
+                            Groupe
+                            <select value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)}>
+                                <option value="">Tous</option>
+                                {groupChoices.map(([id, name]) => (
+                                    <option key={id} value={id}>
+                                        {name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    )}
                     <label>
                         <span>Semaine du</span>
                         <input type="date" required value={week} onChange={(e) => setWeek(e.target.value)} />

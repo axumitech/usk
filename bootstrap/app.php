@@ -43,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SeoResponse::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
+            \App\Http\Middleware\BlockPausedModules::class,
             AddLinkHeadersForPreloadedAssets::using(24),
         ]);
     })

@@ -2,6 +2,8 @@
 
 Données : base de démonstration (`php artisan migrate:fresh --seed --force`, environ 1 minute). En local, tous les comptes ont le mot de passe `password` ; la page de connexion les liste dans **« Comptes de démonstration »** (un clic remplit le formulaire). Le tableau complet est dans le [README](../../README.md#comptes-de-démonstration).
 
+**Ordre de remplissage, vocabulaire (maquette, programme, niveau…) et qui publie quoi :** voir [WORKFLOW.md](WORKFLOW.md). Dans l’application, « Aide et guide » (menu du compte) ouvre le guide PDF du rôle de la personne connectée.
+
 ## 1. Le workflow en une phrase par étape
 
 1. **Établissement** : université, facultés, départements, programmes (Licence puis Master), niveaux « L1 Droit ».
@@ -52,8 +54,7 @@ Choix faits (option la plus simple) :
 | 7–9 | `etudiant.justificatif@usk.test` puis `finance-officer.dr@usk.test` | Justificatif « En attente » → la comptabilité le valide → l’étudiant voit « Validé » |
 | 9–10 | `etudiant.rejete@usk.test` | Justificatif « Rejeté » avec motif ; bouton « Renvoyer un justificatif » |
 | 10–11 | `etudiant.dette@usk.test` / `etudiant.paye@usk.test` | Dette contre solde à zéro |
-| 11–13 | `dean.dr@usk.test` | Résultats : les 3 étapes en cartes ; jurys publiés ; `etudiant.echec` ajourné, `etudiant.reussi` passé en M1 |
-| 13–14 | `department-head.dpu@usk.test` | Ses programmes et ses étudiants de L3 et Master |
+| 11–14 | `dean.dr@usk.test` | Résultats : les 3 étapes en cartes ; jurys publiés ; `etudiant.echec` ajourné, `etudiant.reussi` passé en M1 |
 | 14–15 | `professeur.dpu@usk.test` | Cours, présences, travaux ; menu de compte et guide PDF |
 
 ## 4. Mini-guides par fonction (formation des formateurs)

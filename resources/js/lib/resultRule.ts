@@ -250,3 +250,28 @@ export function fromConfiguration(configuration: Record<string, unknown>): RuleD
 
     return draft;
 }
+
+/**
+ * Modèles LMD prêts à l'emploi (crédits d'une année : 60).
+ * - Année intermédiaire (L1, L2…) : 60 crédits = admis ; au moins 45 = admis avec dette (les UE non acquises sont reprises) ; sinon ajourné.
+ * - Dernière année de Licence : tout validé (60 crédits) pour passer en M1 ; sinon ajourné.
+ * Les seuils restent modifiables avant enregistrement.
+ */
+export function lmdDecisions(kind: 'intermediate' | 'final'): RuleDecision[] {
+    const decision = (code: string, label: string, progression: string, minimum: string, retake = ''): RuleDecision => ({
+        ...emptyDecision(),
+        code,
+        label,
+        progression,
+        minimum_credits: minimum,
+        retake,
+    });
+
+    return kind === 'intermediate'
+        ? [
+              decision('admis', 'Admis', 'next', '60'),
+              decision('admis-avec-dette', 'Admis avec dette', 'conditional', '45', 'unacquired_units'),
+              decision('ajourne', 'Ajourné', 'same', '', 'unacquired_units'),
+          ]
+        : [decision('admis', 'Admis (passage en M1)', 'next', '60'), decision('ajourne', 'Ajourné', 'same', '', 'unacquired_units')];
+}

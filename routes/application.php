@@ -154,11 +154,16 @@ Route::prefix('invitation-enseignant')->name('professor-invitation.')->middlewar
 Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', 'verified', RestrictPlatformWorkspace::class])->group(function () use ($learningRoutes, $assessmentRoutes) {
     Route::get('/account', [AccountController::class, 'show'])->name('account');
     Route::put('/account/password', [AccountController::class, 'password'])->middleware('throttle:6,1')->name('account.password');
-    Route::get('/guide', fn () => response()->file(public_path('guides/guide-utilisation-usk.pdf'), ['Content-Disposition' => 'inline; filename="Guide-utilisation-USK.pdf"']))->name('guide');
+    Route::get('/guide', function (\Illuminate\Http\Request $request) {
+        [$file, $label] = \App\Support\RoleGuide::for($request->user());
+
+        return response()->file($file, ['Content-Disposition' => 'inline; filename="'.\Illuminate\Support\Str::slug('Guide USK '.$label).'.pdf"']);
+    })->name('guide');
     Route::prefix('platform')->name('platform.')->middleware(['role:super-admin', 'can:view platform'])->controller(PlatformController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::put('/institution', 'institution')->middleware('can:configure platform institution')->name('institution');
         Route::post('/administrators', 'delegate')->middleware(['can:delegate institutional administration', 'throttle:5,1'])->name('delegate');
+        Route::post('/modules/{module}', 'module')->middleware(['can:maintain permission cache', 'throttle:10,1'])->name('module');
         Route::post('/permission-cache', 'refresh')->middleware(['can:maintain permission cache', 'throttle:5,1'])->name('refresh');
     });
     Route::get('delegation', [DelegationWorkspaceController::class, 'index'])->middleware('role:rector|department-head|promotion-representative')->name('delegation');

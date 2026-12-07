@@ -34,6 +34,25 @@ class Faculty extends Model
         'duration_years' => 4
     ];
 
+    /** Durée réelle des études, lue dans les programmes : « Licence 3 ans (L1–L3) · Master 2 ans (M1–M2) ». */
+    public function cursusLabel(): ?string
+    {
+        $programs = \App\Models\AcademicStructure\AcademicProgram::where('faculty_id', $this->id)->where('is_active', true)
+            ->with(['cycle:id,name', 'levels' => fn ($query) => $query->orderBy('id')])->get();
+        $labels = $programs->groupBy(fn ($program) => $program->cycle?->name ?? $program->name)->map(function ($group, $cycle) {
+            $levels = $group->first()->levels;
+            $count = $levels->count();
+            if (! $count) {
+                return null;
+            }
+            $short = $levels->map(fn ($level) => strtok((string) $level->title, ' '))->filter()->values();
+
+            return $cycle.' '.$count.' an'.($count > 1 ? 's' : '').($short->count() ? ' ('.$short->first().($short->count() > 1 ? '–'.$short->last() : '').')' : '');
+        })->filter();
+
+        return $labels->isEmpty() ? null : $labels->join(' · ');
+    }
+
     public function university()
     {
         return $this->belongsTo(\App\Models\AcademicStructure\University::class);

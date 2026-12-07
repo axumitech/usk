@@ -1,4 +1,4 @@
-import { BookOpen, ClipboardCheck, House, Landmark, Library, MessagesSquare, UserRound, Wallet } from 'lucide-react';
+import { BookOpen, ClipboardCheck, House, Landmark, UserRound, Wallet } from 'lucide-react';
 import type { Permission, Session } from './types';
 
 export type ScheduleView = 'week' | 'list' | 'exams';
@@ -16,13 +16,13 @@ type StudentModule = {
 export const studentModules: StudentModule[] = [
     {
         id: 'overview',
-        title: 'Vue d’ensemble',
+        title: 'Accueil',
         icon: House,
-        description: 'Vos priorités et votre journée.',
-        sections: ['overview'],
+        description: 'Vos priorités, votre journée et les annonces.',
+        sections: ['overview', 'announcements'],
         items: [
             { label: 'Tableau de bord', section: 'overview' },
-            { label: 'Horaire sur le tableau de bord', section: 'overview', hash: 'home-schedule' },
+            { label: 'Annonces', section: 'announcements' },
         ],
     },
     {
@@ -30,16 +30,17 @@ export const studentModules: StudentModule[] = [
         title: 'Mes études',
         icon: BookOpen,
         description: 'Votre programme et vos enseignements.',
-        sections: ['academics', 'courses', 'schedule', 'program', 'attendance', 'absences', 'assignments', 'evaluations'],
+        sections: ['academics', 'courses', 'schedule', 'program', 'attendance', 'absences', 'assignments', 'evaluations', 'materials'],
         items: [
-            { label: 'Programme de formation', section: 'academics' },
             { label: 'Mes cours', section: 'courses' },
             { label: 'Emploi du temps', section: 'schedule' },
-            { label: 'Agenda académique', section: 'program' },
-            { label: 'Mes présences', section: 'attendance' },
-            { label: 'Justification des absences', section: 'absences' },
+            { label: 'Supports de cours', section: 'materials' },
             { label: 'Devoirs et travaux', section: 'assignments' },
             { label: 'Évaluations', section: 'evaluations' },
+            { label: 'Mes présences', section: 'attendance' },
+            { label: 'Justification des absences', section: 'absences' },
+            { label: 'Agenda académique', section: 'program' },
+            { label: 'Programme de formation', section: 'academics' },
         ],
     },
     {
@@ -55,12 +56,12 @@ export const studentModules: StudentModule[] = [
     },
     {
         id: 'services',
-        title: 'Administration',
+        title: 'Scolarité',
         icon: Landmark,
         description: 'Vos inscriptions et démarches.',
         sections: ['services', 'enrollments', 'documents', 'requests'],
         items: [
-            { label: 'Scolarité', section: 'services' },
+            { label: 'Ma scolarité', section: 'services' },
             { label: 'Inscriptions', section: 'enrollments' },
             { label: 'Documents', section: 'documents' },
             { label: 'Mes demandes', section: 'requests' },
@@ -77,22 +78,6 @@ export const studentModules: StudentModule[] = [
             { label: 'Frais de l’année', section: 'annual-fees' },
             { label: 'Historique des paiements et reçus', section: 'transactions' },
         ],
-    },
-    {
-        id: 'communication',
-        title: 'Communication',
-        icon: MessagesSquare,
-        description: 'Les annonces de votre établissement.',
-        sections: ['announcements'],
-        items: [{ label: 'Annonces', section: 'announcements' }],
-    },
-    {
-        id: 'resources',
-        title: 'Ressources',
-        icon: Library,
-        description: 'Les supports de vos enseignements.',
-        sections: ['materials'],
-        items: [{ label: 'Supports de cours', section: 'materials' }],
     },
     {
         id: 'profile',

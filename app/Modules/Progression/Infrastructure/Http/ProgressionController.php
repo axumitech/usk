@@ -2,6 +2,7 @@
 
 namespace App\Modules\Progression\Infrastructure\Http;
 
+use App\Models\AcademicStructure\CurriculumItem;
 use App\Models\AcademicStructure\CurriculumVersion;
 use App\Models\AcademicYear;
 use App\Models\Level;
@@ -13,6 +14,7 @@ use App\Modules\Progression\Application\AcademicLifecycle;
 use App\Modules\Progression\Application\ProgressionEvidence;
 use App\Modules\Progression\Application\RetakeAssignments;
 use App\Modules\Student\Application\Services\AcademicStaffScope;
+use App\Modules\Teaching\Application\Services\CourseAudience;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -71,6 +73,7 @@ final class ProgressionController
                 'year' => $decision->academicYear->title, 'target' => $decision->target?->id, 'target_status' => $decision->target?->enrollment_status,
                 'retakes' => $decision->decision_snapshot['retakes'] ?? [], 'due_on' => $decision->decision_snapshot['due_on'] ?? null,
                 'assigned_items' => $decision->retakeAssignments->filter(fn ($row) => $row->registration->withdrawn_at === null)->pluck('source_item_id')->values(),
+                'retake_offers' => $this->retakeOffers($decision),
             ]),
         ]);
     }
@@ -117,5 +120,32 @@ final class ProgressionController
         $assignments->assign($progression, AcademicOffering::findOrFail($data['offering_id']), $request->user(), (int) $data['item_id'], $data['reason']);
 
         return back(303)->with('success', 'Matière rattachée à une inscription pédagogique.');
+    }
+    /**
+     * Offres compatibles pour chaque matière à reprendre : même cours, année et maquette de l’inscription cible.
+     * La personne choisit un cours dans une liste au lieu de saisir un numéro d’offre ; le contrôle serveur reste inchangé.
+     *
+     * @return array<int, list<array{id: int, label: string}>>
+     */
+    private function retakeOffers(AcademicProgression $decision): array
+    {
+        $target = $decision->target;
+        $items = collect($decision->decision_snapshot['retakes'] ?? [])->pluck('item_id')->filter();
+        if (! $target || $target->enrollment_status !== 'confirmed' || $items->isEmpty()) {
+            return [];
+        }
+        $sources = CurriculumItem::whereIn('id', $items)->pluck('source_course_id', 'id');
+        $offers = AcademicOffering::with(['course:id,title', 'group.intake', 'professor', 'curriculumItem:id,source_course_id,curriculum_version_id'])
+            ->where('academic_year_id', $target->academic_year_id)->whereNull('archived_at')
+            ->whereHas('curriculumItem', fn ($q) => $q->where('curriculum_version_id', $target->curriculum_version_id)->whereIn('source_course_id', $sources->filter()->values()))
+            ->orderBy('id')->get();
+
+        return $sources->map(fn ($source) => $offers->filter(fn ($offer) => $offer->curriculumItem?->source_course_id === $source)
+            ->map(fn ($offer) => ['id' => $offer->id, 'label' => implode(' · ', array_filter([
+                $offer->course?->title,
+                CourseAudience::groupLabel($offer->group),
+                $offer->professor?->full_name,
+                $offer->is_published ? null : 'non publiée',
+            ]))])->values()->all())->all();
     }
 }

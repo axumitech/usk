@@ -1,10 +1,10 @@
 import Combobox from '@/components/design/Combobox';
 import { usePanelFade } from '@/hooks/use-panel-fade';
 import { Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, ArrowUpRight, BookOpen, CalendarDays, GraduationCap, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, BookOpen, CalendarDays, GraduationCap, Plus, ShieldCheck } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import LevelSchedule from './LevelSchedule';
-import { messages, type Item, type Props, type Unit } from './types';
+import { messages, type Course, type Item, type Props, type Unit } from './types';
 
 type Selected = NonNullable<Props['selectedVersion']>;
 
@@ -54,13 +54,15 @@ export default function CurriculumEditor({ version, context, onValidate }: { ver
         }
         return [...units, { level_id: level.id, period_code: destination, code, name: item.name, expected_credits: null, items: [item] }];
     };
-    const addCourse = (id: number) => {
-        const course = context.catalog.find((item) => item.id === id);
+    const [creating, setCreating] = useState(false);
+    const newCourse = useForm({ title: '', code: '', credits: '', cmi_hours: '', td_hours: '', tp_hours: '' });
+    const addCourse = (id: number, catalog: Course[] = context.catalog) => {
+        const course = catalog.find((item) => item.id === id);
         if (!course) return;
-        form.setData(
-            'units',
-            appendStandalone(
-                form.data.units,
+        form.setData((data) => ({
+            ...data,
+            units: appendStandalone(
+                data.units,
                 {
                     source_course_id: course.id,
                     name: course.title,
@@ -73,7 +75,40 @@ export default function CurriculumEditor({ version, context, onValidate }: { ver
                 },
                 periodCode,
             ),
-        );
+        }));
+    };
+    // Un cours qui n’existe pas encore se crée ici : il rejoint le catalogue du niveau et la maquette en une fois.
+    const createCourse = () => {
+        if (!level || newCourse.processing) return;
+        const facultyId = context.levels.find((entry) => entry.id === level.id)?.faculty_id;
+        const periodIndex = version.periods.findIndex((period) => period.code === periodCode);
+        const title = newCourse.data.title.trim();
+        newCourse.transform((data) => ({
+            ...data,
+            title,
+            code: data.code.trim() || null,
+            credits: Number(data.credits || 0),
+            cmi_hours: Number(data.cmi_hours || 0),
+            td_hours: Number(data.td_hours || 0),
+            tp_hours: Number(data.tp_hours || 0),
+            faculty_id: facultyId,
+            level_id: level.id,
+            semester: periodIndex === 1 ? 2 : 1,
+            return: 'curriculum',
+        }));
+        newCourse.post(route('dashboard.admin.course-catalog.store'), {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: (page) => {
+                const catalog = (page.props.catalog ?? []) as Course[];
+                const created = catalog
+                    .filter((course) => course.level_id === level.id && course.title === title && !used.has(course.id))
+                    .sort((a, b) => b.id - a.id)[0];
+                if (created) addCourse(created.id, catalog);
+                newCourse.reset();
+                setCreating(false);
+            },
+        });
     };
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -201,7 +236,7 @@ export default function CurriculumEditor({ version, context, onValidate }: { ver
                         </label>
                         {editable && (
                             <div className="admin-field as-combobox-field">
-                                <label htmlFor="curriculum-add-course">Ajouter un cours seul depuis le catalogue</label>
+                                <label htmlFor="curriculum-add-course">Ajouter un cours déjà créé</label>
                                 <Combobox
                                     id="curriculum-add-course"
                                     items={context.catalog
@@ -221,7 +256,75 @@ export default function CurriculumEditor({ version, context, onValidate }: { ver
                                 />
                             </div>
                         )}
+                        {editable && context.abilities.curriculum && (
+                            <button type="button" className="admin-secondary as-new-course-toggle" aria-expanded={creating} onClick={() => setCreating((open) => !open)}>
+                                <Plus size={16} aria-hidden="true" /> Nouveau cours
+                            </button>
+                        )}
                     </div>
+                    {editable && creating && (
+                        <fieldset
+                            className="as-new-course"
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter' && (event.target as HTMLElement).tagName === 'INPUT') {
+                                    event.preventDefault();
+                                    createCourse();
+                                }
+                            }}
+                        >
+                            <legend>Nouveau cours pour {level.title}</legend>
+                            <p className="as-note">Le cours est créé pour ce niveau, puis ajouté à cette période de la maquette.</p>
+                            <div className="as-fields">
+                                <label>
+                                    Intitulé du cours
+                                    <input
+                                        maxLength={180}
+                                        value={newCourse.data.title}
+                                        onChange={(event) => newCourse.setData('title', event.target.value)}
+                                        placeholder="Ex. : Introduction au droit"
+                                    />
+                                </label>
+                                <label>
+                                    Code (facultatif)
+                                    <input maxLength={50} value={newCourse.data.code} onChange={(event) => newCourse.setData('code', event.target.value)} />
+                                </label>
+                                <label>
+                                    Crédits
+                                    <input type="number" min={0} max={60} value={newCourse.data.credits} onChange={(event) => newCourse.setData('credits', event.target.value)} />
+                                </label>
+                                <label>
+                                    Heures CMI
+                                    <input type="number" min={0} value={newCourse.data.cmi_hours} onChange={(event) => newCourse.setData('cmi_hours', event.target.value)} />
+                                </label>
+                                <label>
+                                    Heures TD
+                                    <input type="number" min={0} value={newCourse.data.td_hours} onChange={(event) => newCourse.setData('td_hours', event.target.value)} />
+                                </label>
+                                <label>
+                                    Heures TP
+                                    <input type="number" min={0} value={newCourse.data.tp_hours} onChange={(event) => newCourse.setData('tp_hours', event.target.value)} />
+                                </label>
+                            </div>
+                            {Object.entries(messages(newCourse.errors)).map(([key, value]) => (
+                                <p className="as-error" role="alert" key={key}>
+                                    {value}
+                                </p>
+                            ))}
+                            <div className="as-actions">
+                                <button type="button" className="admin-secondary" onClick={() => setCreating(false)}>
+                                    Annuler
+                                </button>
+                                <button
+                                    type="button"
+                                    className="admin-primary"
+                                    disabled={newCourse.processing || !newCourse.data.title.trim() || newCourse.data.credits === ''}
+                                    onClick={createCourse}
+                                >
+                                    {newCourse.processing ? 'Création…' : 'Créer et ajouter à la maquette'}
+                                </button>
+                            </div>
+                        </fieldset>
+                    )}
                     {Object.entries(messages(form.errors)).map(([key, value]) => (
                         <p className="as-error" role="alert" key={key}>
                             {value}

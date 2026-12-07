@@ -858,3 +858,74 @@
     font-size: 0.9rem;
     font-weight: 600;
 }
+
+/* Onglets de structure numérotés comme le guide de démarrage. */
+.as-structure-nav .as-step {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--ds-neutral-soft, #eef3f1);
+    color: var(--ds-text, #2c3b36);
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.as-structure-nav [aria-current='page'] .as-step {
+    background: #fff;
+    color: #0b4a3a;
+}
+.as-structure-nav .as-hierarchy {
+    display: block;
+    max-width: 80ch;
+    color: var(--ds-muted, #5a6b66);
+    font-size: 13px;
+    line-height: 1.55;
+}
+.as-structure-nav .as-hierarchy strong {
+    color: var(--ds-text, #1c2b27);
+    font-weight: 600;
+}
+
+/* Nouveau cours créé depuis la maquette */
+.as-curriculum-filters .as-new-course-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    white-space: nowrap;
+}
+
+.as-new-course {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--ds-accent, #0b4a3a);
+    border-radius: 10px;
+    background: var(--ds-surface, #fff);
+}
+
+.as-new-course legend {
+    padding: 0 6px;
+    color: var(--ds-text, #1c2b27);
+    font-weight: 700;
+}
+
+.as-new-course .as-actions {
+    justify-content: flex-end;
+}
+
+/* Les sections avec un tableau (cohortes, promotions) prennent toute la largeur : colonnes lisibles. */
+.as-columns > .as-unit:has(table) {
+    grid-column: 1 / -1;
+}
+
+.as-reference-row .as-actions a {
+    color: var(--ds-accent, #0b4a3a);
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+}

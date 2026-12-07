@@ -3,7 +3,7 @@ import { studentHref, studentModules, studentSectionAccess } from '@/components/
 import type { Permission } from '@/components/student/types';
 import Alert from '@/utils/sweetAlert';
 import { router, usePage } from '@inertiajs/react';
-import { BookOpen, ChevronRight, ClipboardCheck, GraduationCap, Home, LogOut, X } from 'lucide-react';
+import { BookOpen, ChevronRight, ClipboardCheck, GraduationCap, Home, LogOut, Wrench, X } from 'lucide-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { route } from 'ziggy-js';
 import '../../../../css/dashboard/admin-sidebar.css';
@@ -18,6 +18,7 @@ const rolePermissions: Record<UserRole, string[]> = {
     student: ['dashboard', 'enrollments'],
     professor: ['teaching'],
     admin: [],
+    'super-admin': ['platform'],
 };
 
 const Sidebar = ({
@@ -155,6 +156,12 @@ const Sidebar = ({
             ariaLabel: 'Gestion des inscriptions',
             icon: <BookOpen size={22} />,
         },
+        {
+            id: 'platform',
+            label: 'Technique',
+            ariaLabel: 'Espace technique',
+            icon: <Wrench size={22} />,
+        },
     ];
 
     const visibleMenuItems = isAdministration
@@ -251,6 +258,11 @@ const Sidebar = ({
                               ]
                             : []),
                     ],
+                },
+                platform: {
+                    title: 'Espace technique',
+                    description: 'État, journal, modules en pause',
+                    items: [{ id: 'platform-home', label: 'Espace technique', icon: <Wrench size={18} />, href: route('dashboard.platform.index') }],
                 },
                 enrollments: {
                     title: 'Inscriptions',

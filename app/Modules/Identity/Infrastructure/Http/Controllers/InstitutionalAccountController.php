@@ -62,7 +62,7 @@ final class InstitutionalAccountController extends Controller
             'filters' => ['q' => $filters['q'] ?? '', 'role' => $role, 'state' => $filters['state'] ?? ''],
             'accounts' => $query->orderBy('last_name')->orderBy('first_name')->orderBy('id')->paginate(20)->withQueryString()->through($present),
             'selected' => $selected,
-            'roles' => collect(InstitutionalAccounts::ROLES)->map(fn ($role, $key) => ['key' => $key] + $role)->values(),
+            'roles' => collect(InstitutionalAccounts::ROLES)->map(fn ($role, $key) => ['key' => $key] + $role + ['paused' => in_array($key, InstitutionalAccounts::PAUSED, true)])->values(),
             'permissions' => collect(InstitutionalAccounts::PERMISSIONS)->map(fn ($label, $key) => compact('key', 'label'))->values(),
             'faculties' => Faculty::orderBy('name')->get(['id', 'name']),
             'departments' => AcademicDepartment::with('faculty:id,name')->orderBy('name')->get(['id', 'name', 'faculty_id'])

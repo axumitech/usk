@@ -3,6 +3,8 @@
 namespace App\Modules\AcademicYear\Infrastructure\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\AcademicYear as EloquentAcademicYear;
+use App\Modules\AcademicStructure\Application\Services\CurriculumService;
 use App\Models\Enrollment;
 use App\Modules\AcademicYear\Application\UseCases\CloseAcademicYear;
 use App\Modules\AcademicYear\Application\UseCases\CreateAcademicYear;
@@ -69,18 +71,32 @@ class AcademicYearController extends Controller
         ]);
     }
 
-    public function store(CreateAcademicYearRequest $request, CreateAcademicYear $createAcademicYear)
+    public function store(CreateAcademicYearRequest $request, CreateAcademicYear $createAcademicYear, CurriculumService $curricula)
     {
         try {
+            $title = $request->validated()['title'];
             $createAcademicYear->execute(
-                $request->validated()['title'],
+                $title,
                 $request->validated()['start_date'],
                 $request->validated()['end_date']
             );
+            $message = 'Année académique créée avec succès.';
+
+            // Les maquettes de l’année sont préparées en brouillon tout de suite : l’étape 6 se limite à vérifier et publier.
+            $yearId = EloquentAcademicYear::where('title', $title)->latest('id')->value('id');
+            try {
+                $drafts = $yearId ? $curricula->draftsForNewYear((int) $yearId, $request->user()) : 0;
+                if ($drafts > 0) {
+                    $message .= " {$drafts} maquette".($drafts > 1 ? 's' : '').' préparée'.($drafts > 1 ? 's' : '').' en brouillon : vérifiez-les et publiez-les dans « Cours de chaque niveau ».';
+                }
+            } catch (\Throwable $error) {
+                report($error);
+                $message .= ' Les maquettes n’ont pas pu être préparées : générez-les depuis « Cours de chaque niveau ».';
+            }
 
             return redirect()
                 ->route('dashboard.admin.academic-years.index')
-                ->with('success', 'Année académique créée avec succès.');
+                ->with('success', $message);
         } catch (DuplicateAcademicYearException $e) {
             // Cette exception est un "filet de sécurité" au cas où la contrainte DB saute malgré la validation
             return back()->withErrors(['title' => $e->getMessage()]);

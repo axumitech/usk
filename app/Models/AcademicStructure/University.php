@@ -8,9 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class University extends Model
 {
-    protected $fillable = ['context_key', 'code', 'name', 'acronym', 'site_id', 'department_choice_year', 'is_active', 'revision'];
+    protected $fillable = ['context_key', 'code', 'name', 'acronym', 'site_id', 'department_choice_year', 'enrollment_activation_percentage', 'is_active', 'revision'];
 
-    protected $casts = ['is_active' => 'boolean', 'revision' => 'integer', 'department_choice_year' => 'integer'];
+    protected $casts = ['is_active' => 'boolean', 'revision' => 'integer', 'department_choice_year' => 'integer', 'enrollment_activation_percentage' => 'integer'];
 
     public function site()
     {

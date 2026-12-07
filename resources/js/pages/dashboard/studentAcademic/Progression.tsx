@@ -4,6 +4,7 @@ import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import AcademicForm, { type Field, type FormSpec } from '@/pages/dashboard/studentAcademic/AcademicForm';
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
+import '../../../../css/dashboard/progression.css';
 
 export const lifecycleLabels: Record<string, string> = {
     interruption: 'Interruption',
@@ -57,6 +58,7 @@ type Decision = {
     due_on: string | null;
     retakes: Retake[];
     assigned_items: number[];
+    retake_offers?: Record<string, { id: number; label: string }[]>;
 };
 type Props = {
     actor: number;
@@ -115,10 +117,10 @@ export default function Progression({ actor, abilities, entry, filters, counts, 
     }
     return (
         <Dashboard>
-            <Head title="Progression académique" />
-            <main className="mx-auto max-w-6xl space-y-6 p-5">
-                <PageHeading title="Progression académique" description="Passages, reprises, transitions et fins de cursus" />
-                {message && <p role="status">{message}</p>}
+            <Head title="Passage en année supérieure" />
+            <div className="pg-page">
+                <PageHeading title="Passage en année supérieure" description="Après le jury : passage, redoublement, cours à reprendre, changement de parcours ou fin d’études. Chaque décision est proposée par un agent et validée par un autre." />
+                {message && <p role="status" className="ds-alert ds-alert--success">{message}</p>}
                 <form
                     className="ds-filters"
                     onSubmit={(event) => {
@@ -175,8 +177,8 @@ export default function Progression({ actor, abilities, entry, filters, counts, 
                     </div>
                 </form>
                 {entry && (
-                    <section className="space-y-2 rounded-lg border p-4">
-                        <h2 className="font-semibold">
+                    <section className="ds-card pg-card">
+                        <h2>
                             {entry.name} · {entry.matricule}
                         </h2>
                         <p>
@@ -194,7 +196,7 @@ export default function Progression({ actor, abilities, entry, filters, counts, 
                             Dossier et décision de passage
                         </Link>
                         {abilities.manage && (
-                            <div className="flex flex-wrap gap-2">
+                            <div className="pg-actions">
                                 {kinds.map((kind) => (
                                     <button className="admin-secondary" type="button" key={kind} onClick={() => propose(kind)}>
                                         {lifecycleLabels[kind]}
@@ -204,14 +206,14 @@ export default function Progression({ actor, abilities, entry, filters, counts, 
                         )}
                     </section>
                 )}
-                <section className="space-y-3 rounded-lg border p-4">
-                    <h2 className="font-semibold">Dossiers de parcours</h2>
+                <section className="ds-card pg-card">
+                    <h2>Dossiers de parcours</h2>
                     <p>
                         {['open', 'correction', 'approved', 'refused'].map((state) => `${lifecycleLabels[state]} ${counts[state] ?? 0}`).join(' · ')}
                     </p>
                     {!cases.data.length && <p>Aucun dossier pour ces filtres.</p>}
                     {cases.data.map((item) => (
-                        <article key={item.id} className="space-y-2 border-t py-3">
+                        <article key={item.id} className="pg-item">
                             <p>
                                 <strong>{lifecycleLabels[item.kind]}</strong> · {lifecycleLabels[item.status]} ·{' '}
                                 <Link href={route(prefix + 'index', { academic: item.academic_enrollment_id })}>
@@ -219,7 +221,7 @@ export default function Progression({ actor, abilities, entry, filters, counts, 
                                 </Link>
                             </p>
                             <p>{item.reason}</p>
-                            <p className="text-sm">
+                            <p className="ds-muted">
                                 {item.reference}
                                 {item.decided_at && ` · ${new Date(item.decided_at).toLocaleDateString('fr-CD')} · ${item.decided_by_name ?? 'compte supprimé'}`}
                             </p>
@@ -239,7 +241,7 @@ export default function Progression({ actor, abilities, entry, filters, counts, 
                                 </button>
                             )}
                             {item.status === 'open' && item.author_id !== actor && abilities.approve && (
-                                <div className="flex flex-wrap gap-2">
+                                <div className="pg-actions">
                                     {(['approve', 'correct', 'refuse'] as const)
                                         .filter((action) => action !== 'approve' || item.kind !== 'graduation' || abilities.graduation)
                                         .map((action) => (
@@ -274,18 +276,18 @@ export default function Progression({ actor, abilities, entry, filters, counts, 
                     ))}
                     <Pagination value={cases} />
                 </section>
-                <section className="space-y-3 rounded-lg border p-4">
-                    <h2 className="font-semibold">Décisions et plans de reprise</h2>
+                <section className="ds-card pg-card">
+                    <h2>Décisions et plans de reprise</h2>
                     {!progressions.data.length && <p>Aucune décision pour ces filtres.</p>}
                     {progressions.data.map((item) => (
-                        <article key={item.id} className="space-y-2 border-t py-3">
+                        <article key={item.id} className="pg-item">
                             <p>
                                 {lifecycleLabels[item.kind ?? ''] || 'Décision historique'} · {item.level} · {item.year} ·{' '}
                                 <Link href={route(prefix + 'index', { academic: item.academic })}>{item.student ?? `Inscription ${item.academic}`}</Link>
                             </p>
                             {item.due_on && <p>Échéance {item.due_on}</p>}
                             {item.retakes.map((retake) => (
-                                <div key={retake.item_id} className="flex flex-wrap items-center gap-2">
+                                <div key={retake.item_id} className="pg-retake">
                                     <span>
                                         {retake.unit} · {retake.name}
                                     </span>
@@ -300,10 +302,24 @@ export default function Progression({ actor, abilities, entry, filters, counts, 
                                                 onClick={() =>
                                                     setModal({
                                                         title: 'Rattacher une offre de reprise',
-                                                        description: 'Utilisez une offre publiée de l’année et de la maquette cibles.',
+                                                        description: (item.retake_offers?.[retake.item_id] ?? []).length
+                                                            ? `Choisissez le cours « ${retake.name} » de l’année de l’étudiant.`
+                                                            : `Aucun cours « ${retake.name} » n’est encore prévu dans l’année et la maquette de l’étudiant : créez-le d’abord dans « Cours de l’année ».`,
                                                         action: route(prefix + 'retake', { progression: item.id }),
                                                         values: { item_id: retake.item_id },
-                                                        fields: [numeric('offering_id', 'N° de l’offre de cours'), reason],
+                                                        fields: [
+                                                            {
+                                                                name: 'offering_id',
+                                                                label: 'Cours à suivre',
+                                                                type: 'select',
+                                                                required: true,
+                                                                options: (item.retake_offers?.[retake.item_id] ?? []).map((offer) => ({
+                                                                    value: offer.id,
+                                                                    label: offer.label,
+                                                                })),
+                                                            },
+                                                            reason,
+                                                        ],
                                                     })
                                                 }
                                             >
@@ -327,7 +343,7 @@ export default function Progression({ actor, abilities, entry, filters, counts, 
                         }}
                     />
                 )}
-            </main>
+            </div>
         </Dashboard>
     );
 }

@@ -32,7 +32,7 @@ final class AdministrativeRoleAccessTest extends TestCase
         $platform = User::factory()->create()->assignRole('super-admin');
         $this->actingAs($platform)->get(self::DASHBOARD)->assertRedirect(route('dashboard.platform.index'));
         $this->get(route('dashboard.platform.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('dashboard/platform/Index')->has('services')->missing('students')->missing('finance'));
+            ->component('dashboard/platform/Index')->has('health')->has('modules', 6)->has('logs')->has('activity')->missing('students')->missing('finance'));
         foreach (['finance', 'enrollments', 'academic-results', 'official-documents', 'progression'] as $area) {
             $this->get(self::DASHBOARD.'/admin/'.$area)->assertForbidden();
         }
@@ -192,5 +192,25 @@ final class AdministrativeRoleAccessTest extends TestCase
         $this->assertSame(0, $members['pending_confirmation']->notifications()->count());
         $entry->academicYear->forceFill(['status' => 'closed'])->save();
         $this->post($publish, $parameters)->assertNotFound();
+    }
+
+    public function test_super_admin_pauses_a_module_for_every_other_account_then_reopens_it(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $platform = User::factory()->create()->assignRole('super-admin');
+        $admin = User::factory()->create()->assignRole('admin');
+
+        $this->actingAs($platform)->post(route('dashboard.platform.module', 'finance'), ['operation' => 'pause', 'reason' => 'court'])->assertSessionHasErrors('reason');
+        $this->post(route('dashboard.platform.module', 'finance'), ['operation' => 'pause', 'reason' => 'Correction du calcul des soldes'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('academic_audits', ['action' => 'platform_module_paused', 'actor_id' => $platform->id]);
+
+        $this->actingAs($admin)->get(self::DASHBOARD.'/admin/finance')->assertStatus(503)
+            ->assertInertia(fn (Assert $page) => $page->component('dashboard/platform/Paused')->where('reason', 'Correction du calcul des soldes'));
+        $this->post(self::DASHBOARD.'/admin/finance/tariffs', [])->assertSessionHasErrors('module');
+        $this->get(self::DASHBOARD.'/admin/enrollments')->assertOk();
+
+        $this->actingAs($platform)->post(route('dashboard.platform.module', 'finance'), ['operation' => 'resume', 'reason' => 'Correction terminée et vérifiée'])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->get(self::DASHBOARD.'/admin/finance')->assertOk();
+        $this->actingAs($admin)->post(route('dashboard.platform.module', 'finance'), ['operation' => 'pause', 'reason' => 'Tentative non autorisée'])->assertForbidden();
     }
 }

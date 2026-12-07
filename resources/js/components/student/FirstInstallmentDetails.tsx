@@ -103,3 +103,34 @@ export function EnrollmentActivationStatus({
         </>
     );
 }
+
+/** Résumé court pour l'accueil : ce qu'il reste à payer pour confirmer l'inscription. Le détail est dans Finances. */
+export function ActivationSummary({ installment, admitted = false }: { installment: FirstInstallment; admitted?: boolean }) {
+    const activation = installment.activation;
+    const amount = (cents: number | null | undefined) => (cents === null || cents === undefined ? '—' : money(cents, installment.currency));
+    const remaining = activation?.remaining_cents ?? null;
+    const reachable = activation?.automatic && activation.percentage !== null && installment.status !== 'absent' && installment.status !== 'invalid';
+
+    return (
+        <>
+            <p className="portal-alert__title">
+                <strong>{admitted ? 'Admission acceptée : encore une étape.' : 'Inscription en attente de confirmation.'}</strong>
+            </p>
+            {reachable && remaining !== null && remaining > 0 ? (
+                <p>
+                    Payez encore <strong>{amount(remaining)}</strong> ({activation!.percentage} % de la première tranche)
+                    {installment.due_at && (
+                        <>
+                            {' '}avant le <time dateTime={installment.due_at}>{formatDate(installment.due_at)}</time>
+                        </>
+                    )}{' '}
+                    pour confirmer votre inscription. Un paiement compte une fois validé par le service financier.
+                </p>
+            ) : reachable ? (
+                <p>Le montant nécessaire est atteint : la confirmation de votre inscription est en cours.</p>
+            ) : (
+                <p>{activation?.action_required || activation?.blocker || 'Le service financier doit encore établir vos frais. Revenez plus tard.'}</p>
+            )}
+        </>
+    );
+}

@@ -87,7 +87,7 @@ final class AttendanceReportController
             ->select('c.id', 'c.title')->distinct()->orderBy('c.title')->get()
             ->map(fn ($row) => ['id' => $row->id, 'label' => $row->title]);
         $groups = Classes::with('intake', 'level')->whereIn('id', (clone $offerings)->whereNotNull('class_id')->select('class_id'))->get()
-            ->map(fn (Classes $group) => ['id' => $group->id, 'label' => trim(($group->level?->title ?? '').' · '.CourseAudience::groupLabel($group), ' ·')])
+            ->map(fn (Classes $group) => ['id' => $group->id, 'level_id' => $group->level_id, 'label' => trim(($group->level?->title ?? '').' · '.CourseAudience::groupLabel($group), ' ·')])
             ->sortBy('label')->values();
         $teachers = Professor::orderBy('last_name')->orderBy('first_name')->get(['id', 'first_name', 'last_name'])
             ->map(fn (Professor $professor) => ['id' => $professor->id, 'label' => $professor->full_name]);
