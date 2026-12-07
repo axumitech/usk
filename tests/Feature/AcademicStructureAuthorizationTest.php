@@ -70,8 +70,9 @@ class AcademicStructureAuthorizationTest extends TestCase
         $this->delete(route('dashboard.admin.faculties.destroy', $this->sciences))->assertForbidden();
         $this->post(route('dashboard.admin.levels.store'), $data)->assertForbidden();
         $this->put(route('dashboard.admin.levels.update', $level), $data)->assertForbidden();
-        $this->get(route('dashboard.admin.faculties.show', $this->sciences))
-            ->assertInertia(fn (Assert $page) => $page->where('canManage', false));
+        // Un responsable rattaché à une faculté ne consulte pas la fiche d’une autre faculté.
+        $this->get(route('dashboard.admin.faculties.show', $this->sciences))->assertNotFound();
+        $this->get(route('dashboard.admin.faculties.show', $this->law))->assertOk();
 
         $this->actingAs($this->scienceAgent)->delete(route('dashboard.admin.levels.destroy', $level))->assertForbidden();
         $this->put(route('dashboard.admin.levels.update', $level), $data)->assertForbidden();

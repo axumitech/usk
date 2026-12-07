@@ -67,7 +67,7 @@ Espace technique (menu « Technique ») : état de la plateforme (base, tâches,
 ## Réglages et ajustements (7 décembre 2026, suite)
 
 - **Seuil d’activation de l’inscription configurable** : Établissement › « Modifier les informations » › « Seuil d’activation de l’inscription (%) ». Vide = valeur par défaut (30 %). Chaque changement est tracé dans le journal d’audit (ancienne et nouvelle valeur, motif).
-- **Règle des crédits (60 / 45 / tout validé)** : Résultats › « Maquettes et règlements » › règle de délibération de la maquette › « Décisions possibles ». Deux modèles pré-remplissent les décisions :
+- **Règle des crédits (60 / 45 / tout validé)** : Résultats › onglet « Maquettes et règlements » › cliquer sur la maquette › encadré « Règle de passage (crédits) » (visible sans rien déplier, pour le vice-doyen et l’administrateur). Un modèle remplit les décisions et ouvre le formulaire du règlement :
   - « Modèle : L1, L2 (60 / 45) » : Admis (passage, 60 crédits), Admis avec dette (passage conditionnel, 45 crédits minimum, reprise des unités non acquises), Ajourné (redouble les unités non acquises) ;
   - « Modèle : dernière année de Licence (tout validé) » : Admis (passage en M1, 60 crédits), Ajourné.
   Le vice-doyen prépare la règle de chaque maquette, le doyen l’approuve ; le système refuse une décision dont le minimum de crédits n’est pas atteint.

@@ -58,9 +58,8 @@ final class UniversityAccounts
             'soc' => ['André', 'Kabasele', 'Ruth', 'Mbayo'], 'adm' => ['Aimé', 'Lukau', 'Sylvie', 'Kitenge'],
             'the' => ['Benoît', 'Ngandu', 'Carine', 'Kambale'], 'rel' => ['Simon', 'Mbuyi', 'Solange', 'Muteba'],
         ];
-        [$headName, $headSurname, $teacherName, $teacherSurname] = $identities[$key];
-        $head = $this->create('department-head.'.$key, $headName, $headSurname, 'department-head');
-        DB::table('department_staff')->insert(['user_id' => $head->id, 'department_id' => $department->id]);
+        // Le chef de département est en pause (InstitutionalAccounts::PAUSED) : la démonstration n’en crée plus.
+        [, , $teacherName, $teacherSurname] = $identities[$key];
 
         return $this->create('professeur.'.$key, $teacherName, $teacherSurname, 'professor', 'female');
     }

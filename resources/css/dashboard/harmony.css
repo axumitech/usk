@@ -675,3 +675,11 @@
     color: var(--ds-muted);
     font-size: 0.88rem;
 }
+
+.usk-dashboard .rule-presets {
+    margin-bottom: 14px;
+}
+
+.usk-dashboard .rule-presets strong {
+    flex: 1 1 100%;
+}
