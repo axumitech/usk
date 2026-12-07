@@ -42,7 +42,8 @@ Les années : 2025-2026 est clôturée (résultats publiés), 2026-2027 est en c
 | `admin@usk.test` | `password` | Administrateur | Établissement | Structure, année, campagnes, guide de démarrage |
 | `rectorat@usk.test` | `password` | Recteur | Lecture | Indicateurs de l’université |
 | `academique@usk.test` | `password` | Secrétaire général académique | Programmes | Résultats, documents officiels |
-| `dean.dr@usk.test` | `password` | Doyen (Droit) | Jury | Délibération et publication |
+| `dean.dr@usk.test` | `password` | Doyen (Droit) | Jury | Approuver le règlement, publier les résultats |
+| `vice-dean.dr@usk.test` | `password` | Vice-doyen (Droit) | Règlements | Règle de passage 60 / 45 crédits (Résultats › Maquettes et règlements) |
 | `admissions-officer.dr@usk.test` | `password` | Chargé des admissions | Candidatures | Admettre `candidat.attente` |
 | `registrar.dr@usk.test` | `password` | Appariteur | Dossiers | Cartes, attestations |
 | `finance-officer.dr@usk.test` | `password` | Agent financier | Caisse | Valider le justificatif de `etudiant.justificatif` |
