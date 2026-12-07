@@ -58,7 +58,7 @@ class SwitchPageController extends Controller
         $faculty = \App\Models\Faculty::where('is_active', true)
             ->with(['levels' => fn ($query) => $query->where('is_active', true)->orderBy('code')->orderBy('title'), 'levels.detail'])
             ->findOrFail($id);
-        $data = $faculty->only(['id', 'name', 'code', 'description', 'duration_years']);
+        $data = $faculty->only(['id', 'name', 'code', 'description', 'duration_years']) + ['cursus' => $faculty->cursusLabel()];
         $data['levels'] = $faculty->levels->map(fn ($level) => [
             'id' => $level->id, 'title' => $level->title, 'code' => $level->code,
             'description' => $level->description, 'image' => $level->image,

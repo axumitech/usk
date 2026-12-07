@@ -8,7 +8,7 @@ import { labels, messages, type Props, type ReferenceKind, type Row } from './ty
 type EditorContext = {
     institution: Pick<NonNullable<Props['institution']>, 'id' | 'name' | 'site' | 'department_choice_year'> | null;
     faculties: Props['faculties'];
-} & Partial<Pick<Props, 'sites' | 'selectedProgram' | 'departments' | 'cycles' | 'levels' | 'years' | 'groups'>>;
+} & Partial<Pick<Props, 'activationDefault' | 'sites' | 'selectedProgram' | 'departments' | 'cycles' | 'levels' | 'years' | 'groups'>>;
 
 export default function ReferenceEditor({
     kind,
@@ -40,6 +40,7 @@ export default function ReferenceEditor({
         degree: record?.degree ?? '',
         normal_duration: record?.normal_duration ?? (kind === 'cycle' ? 1 : ''),
         department_choice_year: (record?.department_choice_year ?? (kind === 'university' && !record?.id ? 3 : '')) as number | '',
+        enrollment_activation_percentage: (record?.enrollment_activation_percentage ?? '') as number | '',
         progression_mode: record?.progression_mode ?? 'annual',
         weighting_mode: record?.weighting_mode ?? 'credits',
         periods: record?.periods ?? [{ code: '', name: '' }],
@@ -118,6 +119,22 @@ export default function ReferenceEditor({
                                     />
                                     <small className="as-note">
                                         3 correspond à la L3. Vide : aucun choix par défaut. Un programme ou un niveau peut fixer sa propre règle.
+                                    </small>
+                                </label>
+                                <label className="admin-field">
+                                    Seuil d’activation de l’inscription (%)
+                                    <input
+                                        type="number"
+                                        min={1}
+                                        max={100}
+                                        placeholder={`${context.activationDefault ?? 30} (valeur par défaut)`}
+                                        value={form.data.enrollment_activation_percentage}
+                                        onChange={(event) =>
+                                            form.setData('enrollment_activation_percentage', event.target.value === '' ? '' : Number(event.target.value))
+                                        }
+                                    />
+                                    <small className="as-note">
+                                        Part de la première tranche à payer (paiements validés) pour que l’inscription d’un étudiant soit confirmée. Ex. : 30.
                                     </small>
                                 </label>
                                 <label className="admin-field">

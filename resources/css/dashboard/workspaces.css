@@ -49,3 +49,16 @@
     background: var(--ds-brand, #073e32);
     color: var(--ds-on-brand, #fff);
 }
+
+/* Téléphone : les espaces tiennent sur la largeur, sans libellé coupé. */
+@media (max-width: 560px) {
+    .workspace-switcher > span {
+        display: none;
+    }
+    .workspace-switcher a {
+        flex: 1 1 0;
+        justify-content: center;
+        padding: 0 10px;
+        font-size: 13px;
+    }
+}

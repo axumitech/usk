@@ -24,9 +24,10 @@ export default function Reports({
     years: { id: number; title: string }[];
     courses?: Choice[];
     teachers?: Choice[];
-    groups?: Choice[];
+    groups?: (Choice & { level_id?: number })[];
 }) {
     const [form, setForm] = useState(filters);
+    const splitLevels = new Set(groups.map((group) => group.level_id)).size < groups.length;
     const rate = Number(total.recorded)
         ? new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 1 }).format(
               (Number(total.present) + Number(total.late)) / Number(total.recorded),
@@ -71,7 +72,10 @@ export default function Reports({
                             ['teacher', 'Enseignant', 'Tous', teachers],
                             ['group', 'Groupe', 'Tous', groups],
                         ] as const
-                    ).map(([key, label, all, choices]) => (
+                    )
+                        // Le filtre « Groupe » n'apparaît que si un niveau est partagé en plusieurs groupes.
+                        .filter(([key]) => key !== 'group' || splitLevels || Boolean(form.group))
+                        .map(([key, label, all, choices]) => (
                         <label key={key}>
                             {label}
                             <select value={form[key] ?? ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })}>

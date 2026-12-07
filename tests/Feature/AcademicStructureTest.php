@@ -290,6 +290,21 @@ class AcademicStructureTest extends TestCase
         $this->assertSame('draft', $program->versions()->sole()->status);
     }
 
+    public function test_creating_a_year_prepares_one_draft_curriculum_per_program(): void
+    {
+        [$admin, , , $program] = $this->context();
+
+        $this->actingAs($admin)->post(route('dashboard.admin.academic-years.store'), [
+            'title' => '2031-2032', 'start_date' => '2031-10-01', 'end_date' => '2032-09-30',
+        ])->assertSessionHasNoErrors()->assertSessionHas('success', fn (string $message) => str_contains($message, 'brouillon'));
+        $year = \App\Models\AcademicYear::where('title', '2031-2032')->sole();
+        $this->assertSame(['draft'], $program->versions()->where('academic_year_id', $year->id)->pluck('status')->all());
+
+        // Une seconde génération ne duplique rien.
+        $this->post('/app/dashboard/admin/academic-structure/versions/annual-batch', ['academic_year_id' => $year->id])->assertSessionHasNoErrors();
+        $this->assertSame(1, $program->versions()->where('academic_year_id', $year->id)->count());
+    }
+
     public function test_annual_batch_generates_each_configured_faculty_once_and_reports_missing_programs(): void
     {
         [$admin, $student, $entry, $first] = $this->context();

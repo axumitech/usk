@@ -15,7 +15,6 @@ final class DemoAccounts
         ['Direction', 'rectorat@usk.test', 'Recteur', 'Indicateurs de l’université, lecture seule.'],
         ['Direction', 'academique@usk.test', 'Secrétaire général académique', 'Programmes, résultats, documents officiels.'],
         ['Faculté de Droit', 'dean.dr@usk.test', 'Doyen', 'Jurys et publication des résultats.'],
-        ['Faculté de Droit', 'department-head.dpu@usk.test', 'Chef de département', 'Étudiants de L3 et Master du Droit public.'],
         ['Faculté de Droit', 'admissions-officer.dr@usk.test', 'Chargé des admissions', 'Candidatures à examiner, admettre ou refuser.'],
         ['Faculté de Droit', 'registrar.dr@usk.test', 'Appariteur', 'Dossiers étudiants, cartes, attestations.'],
         ['Faculté de Droit', 'finance-officer.dr@usk.test', 'Agent financier', 'Paiements, dettes, justificatif à valider.'],

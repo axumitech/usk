@@ -27,7 +27,10 @@ final class FacultyController extends Controller
         $institution = University::where('context_key', 'current')->first(['id', 'name', 'department_choice_year']);
         $viewDepartments = Gate::allows('viewAny', AcademicProgram::class);
         $departmentUniversityId = $viewDepartments ? $institution?->id : null;
+        // Un responsable rattaché à des facultés (doyen, vice-doyen…) ne voit que les siennes.
+        $scope = $request->user()->academicFaculties()->pluck('faculties.id');
         $faculties = Faculty::query()->orderBy('name')
+            ->when($scope->isNotEmpty(), fn ($query) => $query->whereIn('id', $scope))
             ->with(['departments' => fn ($query) => $query
                 ->whereHas('faculty', fn ($faculty) => $faculty->where('university_id', $departmentUniversityId ?? -1))
                 ->orderBy('name')])
@@ -45,7 +48,7 @@ final class FacultyController extends Controller
             'manageStructure' => Gate::allows('manage', AcademicProgram::class),
             'manageFaculties' => Gate::allows('manage', AcademicProgram::class) && $request->user()->delegatedAreas() === null,
             'orientationYear' => $institution ? $institution->department_choice_year : DepartmentOrientation::DEFAULT_YEAR,
-            'facultyScope' => $request->user()->academicFaculties()->pluck('faculties.id'),
+            'facultyScope' => $scope,
         ]);
     }
 
@@ -116,9 +119,10 @@ final class FacultyController extends Controller
     public function show(Request $request, int $id)
     {
         $faculty = \App\Models\Faculty::with(['levels' => fn ($query) => $query->orderBy('code')->orderBy('title')])->findOrFail($id);
+        abort_unless(TeachingScope::allows($request->user(), $id), 404);
 
         return Inertia::render('dashboard/faculties/Show', [
-            'faculty' => $faculty,
+            'faculty' => $faculty->toArray() + ['cursus' => $faculty->cursusLabel()],
             'canManage' => $request->user()->delegatedAreas() === null && Gate::allows('manage', AcademicProgram::class) && TeachingScope::allows($request->user(), $id),
         ]);
     }

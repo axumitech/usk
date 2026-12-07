@@ -2,6 +2,7 @@ import {
     alignments,
     compensations,
     emptyDecision,
+    lmdDecisions,
     emptyDraft,
     fromConfiguration,
     fromHundredths,
@@ -445,6 +446,18 @@ export default function RuleEditor({
                     </label>
                 </Section>
                 <Section title="Décisions possibles">
+                    <div className="rule-presets">
+                        <p>
+                            Remplir avec un modèle (modifiable ensuite) : 60 crédits validés = admis ; à partir de 45 = admis avec dette, jusqu’à la
+                            dernière année de Licence ; pour passer en M1, tout doit être validé.
+                        </p>
+                        <button type="button" className="admin-secondary" onClick={() => set('decisions', lmdDecisions('intermediate'))}>
+                            Modèle : L1, L2 (60 / 45)
+                        </button>
+                        <button type="button" className="admin-secondary" onClick={() => set('decisions', lmdDecisions('final'))}>
+                            Modèle : dernière année de Licence (tout validé)
+                        </button>
+                    </div>
                     {draft.decisions.map((decision, index) => (
                         <fieldset key={index}>
                             <legend>{decision.label || `Décision ${index + 1}`}</legend>

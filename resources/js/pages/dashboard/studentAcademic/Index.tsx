@@ -1,6 +1,7 @@
 import FeedbackToast, { type ToastFeedback } from '@/components/admin/FeedbackToast';
 import PageHeading from '@/components/admin/PageHeading';
 import Pagination from '@/components/admin/Pagination';
+import { usePagedList } from '@/components/design/ListPager';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
 import { EmptyState, PaymentOverview } from '@/components/student/PortalCards';
 import { labels, money, type Balance } from '@/components/student/types';
@@ -419,6 +420,8 @@ export default function Index(props: Props) {
     const { props: shared, flash } = usePage<{ uploadLimits?: UploadLimits }>();
     const limits = shared.uploadLimits ?? defaultUploadLimits;
     const tab = props.filters.tab || 'students';
+    const pagedRules = usePagedList(props.rules ?? [], 10);
+    const pagedOfferings = usePagedList(props.offerings ?? [], 10);
     const selected = props.selected;
     const [faculty, setFaculty] = useState(String(props.filters.faculty ?? ''));
     const [level, setLevel] = useState(String(props.filters.level ?? ''));
@@ -1437,44 +1440,49 @@ export default function Index(props: Props) {
                             </button>
                         </header>
                         {props.rules.length ? (
-                            <div className="academic-rules">
-                                {props.rules.map((rule) => (
-                                    <article key={rule.id}>
-                                        <ShieldCheck size={22} strokeWidth={1.4} />
-                                        <div>
-                                            <h3>{features.find((feature) => feature.value === rule.feature)?.label}</h3>
-                                            <p>
-                                                {modes.find((mode) => mode.value === rule.mode)?.label}
-                                                {rule.minimum_cents ? ` · ${money(rule.minimum_cents)}` : ''}
-                                            </p>
-                                            <small>
-                                                {rule.level_id ? props.levels.find((level) => level.id === rule.level_id)?.title : 'Tous les niveaux'}{' '}
-                                                ·{' '}
-                                                {rule.academic_year_id
-                                                    ? props.years.find((year) => year.id === rule.academic_year_id)?.title
-                                                    : 'Toutes les années'}
-                                            </small>
-                                            {rule.regulation_reference && <p>Règlement : {rule.regulation_reference}</p>}
-                                        </div>
-                                        <button className="academic-link-button" onClick={() => openRule(rule)}>
-                                            Remplacer par une nouvelle règle
-                                        </button>
-                                        <button
-                                            className="academic-link-button"
-                                            onClick={() =>
-                                                show(
-                                                    'Désactiver cette règle',
-                                                    'Le périmètre héritera des autres règles applicables, ou des conditions par défaut si aucune règle ne s’applique.',
-                                                    `${base}/rules/${rule.id}/deactivate`,
-                                                    [reason],
-                                                )
-                                            }
-                                        >
-                                            Désactiver
-                                        </button>
-                                    </article>
-                                ))}
-                            </div>
+                            <>
+                                <div className="academic-rules">
+                                    {pagedRules.visible.map((rule) => (
+                                        <article key={rule.id}>
+                                            <ShieldCheck size={22} strokeWidth={1.4} />
+                                            <div>
+                                                <h3>{features.find((feature) => feature.value === rule.feature)?.label}</h3>
+                                                <p>
+                                                    {modes.find((mode) => mode.value === rule.mode)?.label}
+                                                    {rule.minimum_cents ? ` · ${money(rule.minimum_cents)}` : ''}
+                                                </p>
+                                                <small>
+                                                    {rule.level_id
+                                                        ? props.levels.find((level) => level.id === rule.level_id)?.title
+                                                        : 'Tous les niveaux'}{' '}
+                                                    ·{' '}
+                                                    {rule.academic_year_id
+                                                        ? props.years.find((year) => year.id === rule.academic_year_id)?.title
+                                                        : 'Toutes les années'}
+                                                </small>
+                                                {rule.regulation_reference && <p>Règlement : {rule.regulation_reference}</p>}
+                                            </div>
+                                            <button className="academic-link-button" onClick={() => openRule(rule)}>
+                                                Remplacer par une nouvelle règle
+                                            </button>
+                                            <button
+                                                className="academic-link-button"
+                                                onClick={() =>
+                                                    show(
+                                                        'Désactiver cette règle',
+                                                        'Le périmètre héritera des autres règles applicables, ou des conditions par défaut si aucune règle ne s’applique.',
+                                                        `${base}/rules/${rule.id}/deactivate`,
+                                                        [reason],
+                                                    )
+                                                }
+                                            >
+                                                Désactiver
+                                            </button>
+                                        </article>
+                                    ))}
+                                </div>
+                                {pagedRules.pager}
+                            </>
                         ) : (
                             <EmptyState title="Aucune règle financière n’est encore définie." icon={ShieldCheck}>
                                 Les services essentiels sont ouverts. Les dépôts, supports et demandes réglementées attendent une configuration
@@ -1562,7 +1570,7 @@ export default function Index(props: Props) {
                                 </div>
                             </header>
                             <div className="academic-offerings">
-                                {props.offerings.map((offering) => (
+                                {pagedOfferings.visible.map((offering) => (
                                     <article key={offering.id}>
                                         <div>
                                             <strong>{offering.course.title}</strong>
@@ -1587,6 +1595,7 @@ export default function Index(props: Props) {
                                     </article>
                                 ))}
                             </div>
+                            {pagedOfferings.pager}
                             {!props.offerings.length && (
                                 <EmptyState title="Aucun enseignement affecté à une année." icon={BookOpen}>
                                     Les matières du catalogue ne sont pas automatiquement des enseignements publiés.

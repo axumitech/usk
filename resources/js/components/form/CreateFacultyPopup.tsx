@@ -11,7 +11,8 @@ export default function CreateFacultyPopup({ isEdit, closeModal, faculty }: { is
         name: isEdit ? (faculty?.name ?? '') : '',
         code: isEdit ? (faculty?.code ?? '') : '',
         description: isEdit ? (faculty?.description ?? '') : '',
-        duration_years: isEdit ? (faculty?.duration_years ?? '') : '',
+        // La durée se lit dans les programmes (Licence 3 ans, Master 2 ans) : ce champ hérité n'est plus saisi.
+        duration_years: isEdit ? (faculty?.duration_years ?? 3) : 3,
         is_active: isEdit ? (faculty?.is_active ?? true) : true,
     });
     const error = (field: keyof FacultyForm) =>
@@ -89,32 +90,6 @@ export default function CreateFacultyPopup({ isEdit, closeModal, faculty }: { is
                                 </p>
                                 {error('code')}
                             </div>
-                            <div>
-                                <label className="lf-label" htmlFor="faculty-duration">
-                                    Durée du cursus <span>*</span>
-                                </label>
-                                <div className="lf-value-input">
-                                    <input
-                                        id="faculty-duration"
-                                        name="duration_years"
-                                        type="number"
-                                        min={1}
-                                        max={10}
-                                        step={1}
-                                        value={data.duration_years}
-                                        onChange={(e) => setData('duration_years', e.target.value === '' ? '' : Number(e.target.value))}
-                                        placeholder="Ex. : 5"
-                                        required
-                                        aria-invalid={!!errors.duration_years}
-                                        aria-describedby="faculty-duration-help"
-                                    />
-                                    <span>années</span>
-                                </div>
-                                <p id="faculty-duration-help" className="lf-help">
-                                    Une durée comprise entre 1 et 10 ans.
-                                </p>
-                                {error('duration_years')}
-                            </div>
                         </div>
                     </section>
                     <section className="lf-form-section">
@@ -191,7 +166,7 @@ export default function CreateFacultyPopup({ isEdit, closeModal, faculty }: { is
                     <div className="lf-faculty-preview-meta">
                         <span>
                             <Clock3 size={15} />
-                            {data.duration_years ? `${data.duration_years} an${data.duration_years > 1 ? 's' : ''} de cursus` : 'Durée à préciser'}
+                            Durées fixées par les programmes
                         </span>
                         <span className={`lf-status ${data.is_active ? 'lf-active-status' : ''}`}>{data.is_active ? 'Active' : 'Inactive'}</span>
                     </div>

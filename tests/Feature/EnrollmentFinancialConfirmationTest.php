@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AcademicStructure\University;
 use App\Models\Student\AcademicEnrollment;
 use App\Models\Student\StudentPayment;
 use App\Models\User;
@@ -235,6 +236,18 @@ final class EnrollmentFinancialConfirmationTest extends TestCase
             ->where('enrollmentConfirmation.first_installment.activation.remaining_cents', 1));
         $this->validatePayment($this->recordPayment($entry, '0.01', 'tuition', 'ROUNDING-REMAINDER'));
         $this->assertSame('confirmed', $entry->fresh()->enrollment_status);
+    }
+
+    public function test_institution_threshold_overrides_the_configured_default(): void
+    {
+        config(['student.enrollment_activation_percentage' => 30]);
+        University::updateOrCreate(['context_key' => 'current'], ['code' => 'USK', 'name' => 'Université test', 'is_active' => true, 'enrollment_activation_percentage' => 50]);
+        [$admin, , $entry] = $this->pendingEnrollment(firstAmount: 10001);
+        $this->actingAs($admin);
+        $this->validatePayment($this->recordPayment($entry, '30.01', 'tuition', 'INSTITUTION-THRESHOLD'));
+        $this->assertSame('pending_confirmation', $entry->fresh()->enrollment_status);
+        $this->get(self::FINANCE.'?academic='.$entry->id)->assertInertia(fn (Assert $page) => $page
+            ->where('enrollmentConfirmation.first_installment.activation.required_cents', 5001));
     }
 
     public static function invalidPercentages(): array

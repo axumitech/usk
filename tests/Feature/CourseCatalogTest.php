@@ -51,6 +51,21 @@ class CourseCatalogTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('initialTab', 'cours'));
     }
 
+    public function test_a_course_created_from_a_curriculum_returns_to_the_curriculum(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::findOrCreate('admin', 'web'));
+        $faculty = DB::table('faculties')->insertGetId(['name' => 'Droit', 'code' => 'DR']);
+        $level = Level::create(['faculty_id' => $faculty, 'title' => 'Licence 1', 'code' => 'L1']);
+        LevelDetail::create(['level_id' => $level->id, 'credit_required' => 60, 'price' => 0]);
+        $curriculum = route('dashboard.admin.academic-structure.index', ['tab' => 'curriculum']);
+
+        $this->actingAs($admin)->from($curriculum)->post(route('dashboard.admin.course-catalog.store'), [
+            'faculty_id' => $faculty, 'level_id' => $level->id, 'title' => 'Histoire du droit', 'credits' => 4, 'semester' => 1, 'return' => 'curriculum',
+        ])->assertSessionHasNoErrors()->assertRedirect($curriculum);
+        $this->assertDatabaseHas('courses', ['level_id' => $level->id, 'title' => 'Histoire du droit', 'credits' => 4]);
+    }
+
     public function test_catalog_creation_validates_the_level_and_saves_an_optional_annual_assignment_atomically(): void
     {
         $admin = User::factory()->create();

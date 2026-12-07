@@ -10,7 +10,7 @@ import { Building2, Clock3, GraduationCap, Layers3, Pencil, Plus, Search, Trash2
 import { useState, type FormEvent } from 'react';
 import '../../../../css/dashboard/faculty-detail.css';
 import '../../../../css/dashboard/levels-catalog.css';
-type Faculty = { id: number; name: string; code: string; description?: string; duration_years: number; is_active: boolean; levels: CatalogLevel[] };
+type Faculty = { id: number; name: string; code: string; description?: string; duration_years: number; cursus?: string | null; is_active: boolean; levels: CatalogLevel[] };
 export default function FacultyShow({ faculty, canManage }: { faculty: Faculty; canManage: boolean }) {
     const [view, setView] = useCatalogView({ search: '', status: 'all' });
     const { search, status } = view;
@@ -76,7 +76,7 @@ export default function FacultyShow({ faculty, canManage }: { faculty: Faculty; 
                         <p>{faculty.description || 'La présentation de cette faculté reste à compléter.'}</p>
                         <span className="fd-duration">
                             <Clock3 size={15} />
-                            {faculty.duration_years} an{faculty.duration_years > 1 ? 's' : ''} de cursus
+                            {faculty.cursus ?? 'Ajoutez un programme pour fixer la durée des études'}
                         </span>
                     </div>
                     <div className="fd-emblem" aria-hidden="true">

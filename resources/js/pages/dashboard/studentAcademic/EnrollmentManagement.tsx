@@ -88,6 +88,9 @@ export default function EnrollmentManagement(props: Props) {
             [name]: value || undefined,
         }));
     };
+    // Un niveau partagé en plusieurs groupes la même année (même promotion) : sinon, le groupe n'apporte rien et son filtre reste caché.
+    const groupLevels = props.filterOptions.groups.map((item) => `${item.level_id}:${item.academic_promotion_id ?? ''}`);
+    const splitLevels = new Set(groupLevels).size < groupLevels.length;
     const extraFilters = [
         { name: 'faculty', label: 'Faculté', options: props.filterOptions.faculties.map((item) => [item.id, item.name]) },
         {
@@ -128,7 +131,7 @@ export default function EnrollmentManagement(props: Props) {
                 .map((item) => [item.id, item.intake?.name ?? `Groupe ${item.id}`]),
         },
         { name: 'status', label: 'Statut', options: props.statuses.map((status) => [status, labels[status] || status]) },
-    ];
+    ].filter(({ name, options }) => name !== 'group' || (splitLevels && options.length > 1) || Boolean(draft.group));
     return (
         <Dashboard>
             <Head title="Inscriptions et situations administratives" />

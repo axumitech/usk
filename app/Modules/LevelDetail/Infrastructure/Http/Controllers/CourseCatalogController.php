@@ -113,6 +113,11 @@ final class CourseCatalogController
             }
         });
 
+        if ($request->input('return') === 'curriculum') {
+            // Cours créé depuis une maquette : on revient sur la maquette, qui l’ajoute au brouillon en cours.
+            return back()->with('success', 'Cours créé. Il est ajouté à la maquette : enregistrez le brouillon pour le garder.');
+        }
+
         return to_route('dashboard.admin.course-catalog.index', [
             'faculty' => $data['faculty_id'],
             'level' => $data['level_id'],
