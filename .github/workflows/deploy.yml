@@ -1,4 +1,4 @@
-name: Deploy to Nitrohost
+name: Deploy to Hostinger VPS
 
 on:
   workflow_dispatch:
@@ -44,7 +44,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.2"
+          php-version: "8.4"
           extensions: mbstring, intl, bcmath, gd, pdo_mysql, pdo_pgsql, zip
           coverage: none
 
@@ -60,6 +60,12 @@ jobs:
         with: { node-version: 22 }
 
       - name: Install JS deps & Build
+        # Clé publique Reverb et adresse WebSocket, intégrées au JavaScript au moment du build.
+        env:
+          VITE_REVERB_APP_KEY: ${{ vars.VITE_REVERB_APP_KEY }}
+          VITE_REVERB_HOST: ${{ vars.VITE_REVERB_HOST }}
+          VITE_REVERB_PORT: ${{ vars.VITE_REVERB_PORT }}
+          VITE_REVERB_SCHEME: ${{ vars.VITE_REVERB_SCHEME }}
         run: |
           npm ci
           npm run build
@@ -77,13 +83,13 @@ jobs:
       - name: Upload release via SCP
         uses: appleboy/scp-action@v0.1.7
         with:
-          host: ${{ secrets.NITRO_HOST }}
-          port: ${{ secrets.NITRO_PORT }}
-          username: ${{ secrets.NITRO_USER }}
-          key: ${{ secrets.NITRO_SSH_KEY }}
-          # ou password: ${{ secrets.NITRO_PASS }}
+          host: ${{ secrets.VPS_HOST }}
+          port: ${{ secrets.VPS_PORT }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          # ou password: ${{ secrets.VPS_PASS }}
           source: "${{ env.RELEASE_DIR }}/"
-          target: "${{ secrets.NITRO_PATH }}/releases/${{ github.sha }}/"
+          target: "${{ secrets.VPS_PATH }}/releases/${{ github.sha }}/"
           overwrite: true
           strip_components: 1
 
@@ -91,15 +97,15 @@ jobs:
       - name: Activate release
         uses: appleboy/ssh-action@v1.1.0
         with:
-          host: ${{ secrets.NITRO_HOST }}
-          port: ${{ secrets.NITRO_PORT }}
-          username: ${{ secrets.NITRO_USER }}
-          key: ${{ secrets.NITRO_SSH_KEY }}
-          # ou password: ${{ secrets.NITRO_PASS }}
+          host: ${{ secrets.VPS_HOST }}
+          port: ${{ secrets.VPS_PORT }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          # ou password: ${{ secrets.VPS_PASS }}
           script: |
             set -e
-            BASE="${{ secrets.NITRO_PATH }}"
-            REL="${{ secrets.NITRO_PATH }}/releases/${{ github.sha }}"
+            BASE="${{ secrets.VPS_PATH }}"
+            REL="${{ secrets.VPS_PATH }}/releases/${{ github.sha }}"
 
             # Lier éléments "shared"
             test -f "$BASE/shared/.env"
@@ -132,12 +138,15 @@ jobs:
             }
             switch_release "$REL"
 
+            # Les workers et Reverb s'arrêtent proprement ; PM2 les relance aussitôt sur la nouvelle release.
             if ! { ${{ secrets.PHP_CLI }} artisan queue:restart &&
+              ${{ secrets.PHP_CLI }} artisan reverb:restart &&
               ${{ secrets.PHP_CLI }} artisan app:preflight --production --database --assets --http; }; then
               if [ -n "$PREVIOUS" ]; then
                 switch_release "$PREVIOUS"
                 cd "$BASE/current"
                 ${{ secrets.PHP_CLI }} artisan queue:restart
+                ${{ secrets.PHP_CLI }} artisan reverb:restart
               elif [ "$(readlink "$BASE/current")" = "$REL" ]; then
                 unlink "$BASE/current"
               fi

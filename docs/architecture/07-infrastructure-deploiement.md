@@ -12,7 +12,7 @@
 | Horizon | Pas de dépendance Laravel Horizon | Ne pas installer sans Redis et capacité opérationnelle |
 | Stockage | Local privé/public + config S3 | Permissions, sauvegardes, S3 effectif inconnus |
 | Santé | /up Laravel ; app:preflight key/db/assets | Endpoint externe et alerte non testés |
-| Déploiement | GitHub Actions Nitrohost + .cpanel.yml | Chemin réellement utilisé et exécutions non vérifiés |
+| Déploiement | GitHub Actions (VPS Hostinger) + .cpanel.yml | Chemin réellement utilisé et exécutions non vérifiés |
 
 ## CI inspectée et modification locale
 

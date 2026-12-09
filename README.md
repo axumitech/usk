@@ -96,6 +96,14 @@ php artisan schedule:run
 
 (la seconde commande chaque minute, par cron).
 
+Temps réel (mise à jour des pages sans rechargement) :
+
+```powershell
+php artisan reverb:start
+```
+
+Configuration, Supervisor et Nginx : [Temps réel avec Laravel Reverb](docs/production-readiness/23-temps-reel-reverb.md). Sans Reverb, l’application fonctionne et se rafraîchit toutes les 30 secondes.
+
 ## Sauvegarder et restaurer (SQLite)
 
 ```powershell

@@ -2,7 +2,26 @@
 
 Les workflows de validation couvrent Composer, npm, TypeScript, ESLint, tests frontend, build Vite, PHP et audits. Le job PostgreSQL construit les assets et inclut les parcours Results, Documents et Progression ainsi que les contrôles de phase 14. La syntaxe YAML a été vérifiée localement. L’exécution des jobs sur GitHub et les règles de protection des branches et de l’environnement restent à vérifier.
 
-Le workflow Nitrohost est manuel sur `main`. Il exige une référence de changement et les confirmations de restauration et de compatibilité de rollback. Le job de déploiement utilise l’environnement `production`. Configurer les réviseurs requis sur GitHub. Le point d’entrée cPanel présent dans le dépôt échoue volontairement avant toute opération de déploiement. Vérifier les webhooks et tâches externes déjà configurés.
+Le workflow de déploiement vers le VPS Hostinger est manuel sur `main`. Il exige une référence de changement et les confirmations de restauration et de compatibilité de rollback. Le job de déploiement utilise l’environnement `production`. Configurer les réviseurs requis sur GitHub. Le point d’entrée cPanel présent dans le dépôt échoue volontairement avant toute opération de déploiement. Vérifier les webhooks et tâches externes déjà configurés.
+
+## Cible : VPS Hostinger
+
+Domaine : `usk.axumindustries.com`, base PostgreSQL, processus permanents (file d’attente, Reverb) gérés par PM2
+([`deploy/ecosystem.config.cjs`](../../deploy/ecosystem.config.cjs)).
+
+Secrets de l’environnement GitHub `production` (*Settings → Environments → production*) :
+
+| Secret | Valeur |
+| --- | --- |
+| `VPS_HOST` | Adresse IP du VPS |
+| `VPS_PORT` | Port SSH (22 par défaut) |
+| `VPS_USER` | Utilisateur de déploiement (pas `root`) |
+| `VPS_SSH_KEY` | Clé privée dédiée au déploiement, dont la clé publique est autorisée pour `VPS_USER` |
+| `VPS_PATH` | Racine de l’application, par exemple `/srv/usk` (contient `releases/`, `shared/`, `current`) |
+| `PHP_CLI` | Binaire PHP du serveur, par exemple `/usr/bin/php8.4` |
+
+Sur le serveur, `VPS_PATH/shared/.env` et `VPS_PATH/shared/storage` doivent exister avant le premier déploiement.
+Nginx sert `VPS_PATH/current/public` et relaie `/app` vers Reverb (voir [23-temps-reel-reverb.md](23-temps-reel-reverb.md)).
 
 ## Hotfix CI : fixture PostgreSQL et dépendances de compilation
 
