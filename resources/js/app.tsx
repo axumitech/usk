@@ -2,6 +2,7 @@ import { ToastHost } from '@/components/admin/toast';
 import NavigationFeedback from '@/components/system/NavigationFeedback';
 import NetworkFailureNotice from '@/components/system/NetworkFailureNotice';
 import PwaExperience from '@/components/system/PwaExperience';
+import RealtimeSync from '@/components/system/RealtimeSync';
 import '../css/app.css';
 
 import { createInertiaApp } from '@inertiajs/react';
@@ -21,6 +22,7 @@ createInertiaApp({
                 <App {...props} />
                 <ToastHost />
                 <NetworkFailureNotice />
+                <RealtimeSync />
                 {isPwa && <PwaExperience />}
             </NavigationFeedback>
         );

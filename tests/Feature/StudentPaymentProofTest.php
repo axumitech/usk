@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Events\UserDataChanged;
 use App\Models\Student\AcademicAudit;
 use App\Models\Student\AcademicEnrollment;
 use App\Models\Student\StudentPayment;
@@ -12,6 +13,7 @@ use App\Modules\Student\Application\Services\StudentFinanceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -101,6 +103,23 @@ final class StudentPaymentProofTest extends TestCase
             ->where('balance.balance_cents', 13000)->where('finance_schedule.0.remaining_cents', 5000)
             ->where('finance_schedule.1.remaining_cents', 8000)
             ->where('payment_proofs.submissions.0.status', 'confirmed'));
+    }
+
+    public function test_deposit_and_confirmation_refresh_the_other_party_screen_in_real_time(): void
+    {
+        config(['broadcasting.default' => 'reverb']);
+        Event::fake([UserDataChanged::class]);
+        [$student, $entry, $admin] = $this->financeContext();
+
+        $this->actingAs($student)->post(route('dashboard.student.payments.proofs.store', ['academic' => $entry->id]), $this->deposit())
+            ->assertSessionHasNoErrors();
+        Event::assertDispatched(UserDataChanged::class, fn (UserDataChanged $event) => $event->userId === $admin->id);
+        Event::assertNotDispatched(UserDataChanged::class, fn (UserDataChanged $event) => $event->userId === $student->id);
+
+        $this->actingAs($admin)->post(route('dashboard.admin.finance.proofs.review', StudentPaymentProof::sole()), $this->decision())
+            ->assertSessionHasNoErrors();
+        Event::assertDispatched(UserDataChanged::class, fn (UserDataChanged $event) => $event->userId === $student->id
+            && $event->kind === 'FinancialOperationNotice');
     }
 
     public function test_invalid_or_duplicate_proofs_are_rejected_and_refusal_allows_a_corrected_deposit(): void
