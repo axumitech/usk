@@ -2,6 +2,8 @@ import { Link } from '@inertiajs/react';
 import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import Alert from '@/utils/sweetAlert';
+import { VenusAndMars } from 'lucide-react';
+import LineSelect from './LineSelect';
 import NationalityField from './NationalityField';
 
 const DashboardSignup = ({ nationalities }: { nationalities: Record<string, string> }) => {
@@ -158,30 +160,13 @@ const DashboardSignup = ({ nationalities }: { nationalities: Record<string, stri
                         {formErrors.post_name && <p className="text-red-500 text-sm mt-1">{formErrors.post_name}</p>}
                     </div>
 
-                    <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                            <svg className={`h-5 w-5 transition-colors duration-300 ${focusedField === 'gender' ? 'text-emerald-500' : 'text-gray-400'}`} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9" />
-                            </svg>
-                        </div>
-                        <select
-                            name="gender"
-                            aria-label="Genre"
-                            value={data.gender}
-                            onChange={handleSelectChange}
-                            className={`w-full pl-11 pr-4 py-3 bg-transparent transition-all duration-300 outline-none text-gray-700 appearance-none
-                                ${focusedField === 'gender'
-                                    ? 'border-b-2 border-emerald-500'
-                                    : 'border-b border-gray-300'
-                                }`}
-                            onFocus={() => setFocusedField('gender')}
-                            onBlur={() => setFocusedField(null)}
-                        >
-                            <option value="" className="bg-white">Genre</option>
-                            <option value="male" className="bg-white">Masculin</option>
-                            <option value="female" className="bg-white">Féminin</option>
-                            <option value="other" className="bg-white">Autre</option>
-                        </select>
+                    <div>
+                        <LineSelect icon={VenusAndMars} name="gender" aria-label="Genre" value={data.gender} onChange={handleSelectChange}>
+                            <option value="">Genre</option>
+                            <option value="male">Masculin</option>
+                            <option value="female">Féminin</option>
+                            <option value="other">Autre</option>
+                        </LineSelect>
                         {formErrors.gender && <p className="text-red-500 text-sm mt-1">{formErrors.gender}</p>}
                     </div>
 
