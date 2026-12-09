@@ -78,7 +78,14 @@ class AppServiceProvider extends ServiceProvider
             if ($event->channel !== 'database' || ! $event->notifiable instanceof \App\Models\User) {
                 return;
             }
-            \App\Events\UserDataChanged::dispatch((int) $event->notifiable->getKey(), class_basename($event->notification));
+            $userId = (int) $event->notifiable->getKey();
+            $kind = class_basename($event->notification);
+            // Simple indice de rafraîchissement : s'il ne peut pas partir (Reverb arrêté, file synchrone),
+            // l'opération en cours continue et la page se mettra à jour au rafraîchissement périodique.
+            \Illuminate\Support\Facades\DB::afterCommit(fn () => rescue(
+                fn () => \App\Events\UserDataChanged::dispatch($userId, $kind),
+                report: false,
+            ));
         });
     }
 

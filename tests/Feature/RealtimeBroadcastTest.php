@@ -59,6 +59,20 @@ final class RealtimeBroadcastTest extends TestCase
         Event::assertNotDispatched(UserDataChanged::class);
     }
 
+    public function test_an_unreachable_realtime_server_never_blocks_the_operation(): void
+    {
+        // File synchrone (scripts, données de démonstration) et Reverb arrêté : l'envoi échoue tout de suite.
+        config([
+            'queue.default' => 'sync',
+            'broadcasting.connections.reverb.options' => ['host' => '127.0.0.1', 'port' => 1, 'scheme' => 'http', 'useTLS' => false],
+        ]);
+        $user = User::factory()->create();
+
+        $user->notify(new FinancialOperationNotice(['reference' => 'VIREMENT-3', 'status' => 'confirmed']));
+
+        $this->assertSame(1, $user->notifications()->count());
+    }
+
     public function test_users_can_listen_to_their_own_channel_only(): void
     {
         $user = User::factory()->create();
