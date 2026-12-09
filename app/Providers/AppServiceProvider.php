@@ -22,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Validation\Rules\Password::defaults(fn () => \Illuminate\Validation\Rules\Password::min(8)->letters()->numbers());
         $this->constrainRouteParameters();
         $this->limitCredentialAttempts();
+        $this->broadcastDataChanges();
         \Illuminate\Support\Facades\Gate::policy(\App\Models\Student\AcademicEnrollment::class, \App\Policies\AcademicEnrollmentPolicy::class);
         \Illuminate\Support\Facades\Gate::policy(\App\Models\Student\StudentProfile::class, \App\Policies\StudentProfilePolicy::class);
         \Illuminate\Support\Facades\Gate::policy(\App\Models\AcademicStructure\AcademicProgram::class, \App\Policies\AcademicStructurePolicy::class);
@@ -60,6 +61,24 @@ class AppServiceProvider extends ServiceProvider
                 'notice' => "Vous pouvez ignorer cet email : votre mot de passe reste inchangé. Ce lien personnel expire dans {$minutes} minutes. Ne le partagez avec personne.",
                 'signature' => 'L’équipe de votre espace USK',
             ]);
+        });
+    }
+
+    /**
+     * Toute notification enregistrée pour un utilisateur (paiement validé, justificatif déposé, résultats publiés…)
+     * prévient aussi son navigateur, qui recharge la page ouverte sans attendre.
+     */
+    private function broadcastDataChanges(): void
+    {
+        \Illuminate\Support\Facades\Event::listen(function (\Illuminate\Notifications\Events\NotificationSent $event): void {
+            // Sans serveur temps réel configuré (démonstration locale), rien n'est mis en file d'attente.
+            if (in_array(config('broadcasting.default'), ['null', 'log'], true)) {
+                return;
+            }
+            if ($event->channel !== 'database' || ! $event->notifiable instanceof \App\Models\User) {
+                return;
+            }
+            \App\Events\UserDataChanged::dispatch((int) $event->notifiable->getKey(), class_basename($event->notification));
         });
     }
 
