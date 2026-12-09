@@ -96,8 +96,9 @@ body:has(#app .usk-dashboard[data-dashboard-theme='dark']) > .usk-dashboard {
     --ds-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23b2c5bd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
-/* ---------- Harmonisation of native controls in every authenticated space ---------- */
-:is(.usk-dashboard main, body:has(#app .usk-dashboard) :is(.admin-modal, [role='dialog'])) select:not([multiple], [size]) {
+/* ---------- Harmonisation of native controls in every authenticated space ----------
+   Except line-style fields (sign-up forms), which draw their own icon and chevron. */
+:is(.usk-dashboard main, body:has(#app .usk-dashboard) :is(.admin-modal, [role='dialog'])) select:not([multiple], [size], [data-field-style='line']) {
     appearance: none;
     -webkit-appearance: none;
     min-height: var(--ds-control);
