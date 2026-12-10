@@ -14,7 +14,7 @@
         "dompdf/dompdf": "3.1.6",
         "inertiajs/inertia-laravel": "^2.0",
         "intervention/image": "^3.11",
-        "laravel/framework": "^12.75",
+        "laravel/framework": "^12.77",
         "laravel/reverb": "^1.15",
         "laravel/sanctum": "^4.1",
         "laravel/socialite": "^5.23",

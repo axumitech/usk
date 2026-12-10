@@ -103,25 +103,26 @@ class AppServiceProvider extends ServiceProvider
     private function pushNotifications(): void
     {
         \Illuminate\Support\Facades\Event::listen(function (\Illuminate\Notifications\Events\NotificationSent $event): void {
+            // Le canal database renvoie la notification enregistrée : on pousse exactement ce que la cloche affichera.
+            $stored = $event->response;
             if ($event->channel !== 'database' || ! $event->notifiable instanceof \App\Models\User
+                || ! $stored instanceof \Illuminate\Notifications\DatabaseNotification
                 || ! app(\App\Support\Push\WhasendPush::class)->enabled()) {
                 return;
             }
-            $notification = $event->notification;
-            $content = app(\App\Support\Push\PushNoticePresenter::class)
-                ->present(get_class($notification), method_exists($notification, 'toDatabase')
-                    ? $notification->toDatabase($event->notifiable) : $notification->toArray($event->notifiable));
-            if ($content === null || ! is_string($notification->id)) {
+            $content = app(\App\Support\Push\PushNoticePresenter::class)->present($stored->type, (array) $stored->data);
+            if ($content === null) {
                 return;
             }
             $userId = (int) $event->notifiable->getKey();
+            $noticeId = (string) $stored->getKey();
             $payload = $content + [
-                'url' => route('push.notifications.open', $notification->id, false),
-                'tag' => $notification->id,
+                'url' => route('push.notifications.open', $noticeId, false),
+                'tag' => $noticeId,
                 'icon' => '/pwa/icon-192.png',
             ];
             \Illuminate\Support\Facades\DB::afterCommit(fn () => rescue(
-                fn () => \App\Jobs\SendPushNotification::dispatch($userId, $notification->id, $payload),
+                fn () => \App\Jobs\SendPushNotification::dispatch($userId, $noticeId, $payload),
                 report: false,
             ));
         });
