@@ -1,7 +1,8 @@
 import { DashboardDepartureContext } from '@/components/system/DashboardDeparture';
+import { usePushNotifications } from '@/hooks/use-push-notifications';
 import { Link, usePage } from '@inertiajs/react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { BookOpenText, ChevronDown, LogOut, UserRound } from 'lucide-react';
+import { Bell, BellOff, BookOpenText, ChevronDown, LogOut, UserRound } from 'lucide-react';
 import { useContext, type ReactNode } from 'react';
 
 type Identity = { role: string; roles: string[]; affiliation: string | null; initials: string };
@@ -20,6 +21,7 @@ export default function UserMenu({
 }) {
     const user = usePage<{ auth: { user: AuthUser } }>().props.auth?.user;
     const { logout } = useContext(DashboardDepartureContext);
+    const push = usePushNotifications();
     if (!user) return null;
     const identity = user.identity;
     const name = [user.first_name, user.last_name].filter(Boolean).join(' ') || user.email;
@@ -69,6 +71,28 @@ export default function UserMenu({
                             <BookOpenText size={17} aria-hidden="true" /> Aide / Guide
                         </a>
                     </DropdownMenu.Item>
+                    {push && (
+                        <DropdownMenu.Item
+                            className="usk-user-menu__item"
+                            disabled={push.busy || push.state === 'denied'}
+                            title={
+                                push.state === 'denied'
+                                    ? 'Notifications bloquées : autorisez-les dans les réglages du navigateur pour ce site.'
+                                    : undefined
+                            }
+                            onSelect={(event) => {
+                                event.preventDefault();
+                                void push.toggle();
+                            }}
+                        >
+                            {push.state === 'enabled' ? <BellOff size={17} aria-hidden="true" /> : <Bell size={17} aria-hidden="true" />}
+                            {push.state === 'enabled'
+                                ? 'Désactiver les notifications'
+                                : push.state === 'denied'
+                                  ? 'Notifications bloquées par le navigateur'
+                                  : 'Activer les notifications'}
+                        </DropdownMenu.Item>
+                    )}
                     <DropdownMenu.Separator className="usk-user-menu__sep" />
                     <DropdownMenu.Item className="usk-user-menu__item is-danger" onSelect={() => logout(true)}>
                         <LogOut size={17} aria-hidden="true" /> Se déconnecter

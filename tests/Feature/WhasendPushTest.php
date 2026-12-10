@@ -1,0 +1,133 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\SendPushNotification;
+use App\Models\User;
+use App\Notifications\FinancialOperationNotice;
+use App\Notifications\StaffInvitation;
+use App\Support\Push\WhasendPush;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Tests\TestCase;
+
+final class WhasendPushTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.whasend' => [
+            'url' => 'https://whasend.test/api/v1', 'key' => 'sk_test_key', 'push_enabled' => true,
+            'vapid_public_key' => null, 'timeout' => 5,
+        ]]);
+    }
+
+    public function test_a_stored_notification_is_queued_as_a_push_with_a_safe_click_target(): void
+    {
+        Queue::fake();
+        $user = User::factory()->create();
+
+        $user->notify(new FinancialOperationNotice(['reference' => 'Frais académiques', 'status' => 'confirmed', 'academic_enrollment_id' => 1]));
+
+        $notice = $user->notifications()->sole();
+        Queue::assertPushed(SendPushNotification::class, function (SendPushNotification $job) use ($user, $notice) {
+            $this->assertSame($user->id, $job->userId);
+            $this->assertSame($notice->id, $job->notificationId);
+            $this->assertSame('Votre versement a été confirmé', $job->notification['title']);
+            $this->assertSame('Frais académiques', $job->notification['body']);
+            $this->assertSame('/app/push/notifications/'.$notice->id, $job->notification['url']);
+
+            return true;
+        });
+    }
+
+    public function test_nothing_is_queued_when_push_is_disabled_or_the_notification_is_mail_only(): void
+    {
+        Queue::fake();
+        $user = User::factory()->create();
+
+        $user->notify(new StaffInvitation('token'));
+        config(['services.whasend.push_enabled' => false]);
+        $user->notify(new FinancialOperationNotice(['reference' => 'X', 'status' => 'confirmed']));
+
+        Queue::assertNotPushed(SendPushNotification::class);
+    }
+
+    public function test_the_job_calls_whasend_with_the_api_key_and_a_durable_idempotency_key(): void
+    {
+        Http::fake(['whasend.test/*' => Http::response(['data' => ['status' => 'sending']], 202)]);
+
+        (new SendPushNotification(7, 'abc', ['title' => 'T', 'body' => 'B', 'url' => '/app/x']))->handle(app(WhasendPush::class));
+
+        Http::assertSent(fn (Request $request) => $request->method() === 'POST'
+            && $request->url() === 'https://whasend.test/api/v1/push/notifications'
+            && $request->hasHeader('Authorization', 'Bearer sk_test_key')
+            && $request->hasHeader('Idempotency-Key', 'usk-notification-abc')
+            && $request['to_user'] === '7' && $request['title'] === 'T');
+    }
+
+    public function test_a_server_error_is_retried_but_a_rejected_request_is_not(): void
+    {
+        Http::fake(['whasend.test/*' => Http::sequence()->push([], 422)->push([], 503)]);
+        $job = new SendPushNotification(7, 'abc', ['title' => 'T', 'body' => 'B']);
+
+        $job->handle(app(WhasendPush::class));
+        $this->expectException(RequestException::class);
+        $job->handle(app(WhasendPush::class));
+    }
+
+    public function test_the_browser_subscription_is_relayed_with_the_signed_in_user(): void
+    {
+        Http::fake(['whasend.test/*' => Http::response([], 200)]);
+        $user = User::factory()->create();
+        $subscription = ['endpoint' => 'https://fcm.googleapis.com/fcm/send/abc', 'keys' => ['p256dh' => 'p', 'auth' => 'a']];
+
+        $this->actingAs($user)->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->postJson('/app/push/subscription', $subscription + ['external_user_id' => '999'])->assertNoContent();
+
+        Http::assertSent(fn (Request $request) => $request->method() === 'PUT'
+            && $request->url() === 'https://whasend.test/api/v1/push/subscriptions'
+            && $request['external_user_id'] === (string) $user->id
+            && $request['subscription'] === $subscription);
+    }
+
+    public function test_a_cross_site_request_cannot_attach_a_browser_to_an_account(): void
+    {
+        Http::fake();
+        $user = User::factory()->create();
+        $subscription = ['endpoint' => 'https://fcm.googleapis.com/fcm/send/abc', 'keys' => ['p256dh' => 'p', 'auth' => 'a']];
+
+        $this->withHeader('Sec-Fetch-Site', 'same-origin')->postJson('/app/push/subscription', $subscription)->assertUnauthorized();
+        $this->actingAs($user)->withHeader('Sec-Fetch-Site', 'cross-site')->postJson('/app/push/subscription', $subscription)->assertForbidden();
+        $this->withHeaders(['Sec-Fetch-Site' => null, 'Origin' => 'https://evil.test'])->postJson('/app/push/subscription', $subscription)->assertForbidden();
+
+        Http::assertNothingSent();
+    }
+
+    public function test_the_public_key_is_shared_only_with_signed_in_users_and_cached(): void
+    {
+        Http::fake(['whasend.test/api/v1/push/public-key' => Http::response(['data' => ['public_key' => 'BPublicKey']])]);
+
+        $this->assertSame('BPublicKey', app(WhasendPush::class)->publicKey());
+        $this->assertSame('BPublicKey', app(WhasendPush::class)->publicKey());
+
+        Http::assertSentCount(1);
+    }
+
+    public function test_opening_a_push_for_someone_else_leads_back_to_the_dashboard(): void
+    {
+        Queue::fake();
+        $owner = User::factory()->create();
+        $owner->notify(new FinancialOperationNotice(['reference' => 'X', 'status' => 'confirmed', 'academic_enrollment_id' => 1]));
+        $intruder = User::factory()->create();
+
+        $this->actingAs($intruder)->get('/app/push/notifications/'.$owner->notifications()->sole()->id)
+            ->assertRedirect('/app/dashboard');
+        $this->assertNull($owner->notifications()->sole()->read_at);
+    }
+}

@@ -23,6 +23,7 @@ class AppServiceProvider extends ServiceProvider
         $this->constrainRouteParameters();
         $this->limitCredentialAttempts();
         $this->broadcastDataChanges();
+        $this->pushNotifications();
         \Illuminate\Support\Facades\Gate::policy(\App\Models\Student\AcademicEnrollment::class, \App\Policies\AcademicEnrollmentPolicy::class);
         \Illuminate\Support\Facades\Gate::policy(\App\Models\Student\StudentProfile::class, \App\Policies\StudentProfilePolicy::class);
         \Illuminate\Support\Facades\Gate::policy(\App\Models\AcademicStructure\AcademicProgram::class, \App\Policies\AcademicStructurePolicy::class);
@@ -86,6 +87,43 @@ class AppServiceProvider extends ServiceProvider
                 fn () => \App\Events\UserDataChanged::dispatch($userId, $kind),
                 report: false,
             ));
+        });
+    }
+
+    /**
+     * Toute notification enregistrée part aussi en notification push (Whasend) vers les navigateurs
+     * où son destinataire l'a activée. L'envoi passe par la file d'attente après validation de la transaction :
+     * une panne de Whasend ne bloque jamais l'opération d'origine.
+     */
+    private function pushNotifications(): void
+    {
+        \Illuminate\Support\Facades\Event::listen(function (\Illuminate\Notifications\Events\NotificationSent $event): void {
+            if ($event->channel !== 'database' || ! $event->notifiable instanceof \App\Models\User
+                || ! app(\App\Support\Push\WhasendPush::class)->enabled()) {
+                return;
+            }
+            $notification = $event->notification;
+            $content = app(\App\Support\Push\PushNoticePresenter::class)
+                ->present(get_class($notification), method_exists($notification, 'toDatabase')
+                    ? $notification->toDatabase($event->notifiable) : $notification->toArray($event->notifiable));
+            if ($content === null || ! is_string($notification->id)) {
+                return;
+            }
+            $userId = (int) $event->notifiable->getKey();
+            $payload = $content + [
+                'url' => route('push.notifications.open', $notification->id, false),
+                'tag' => $notification->id,
+                'icon' => '/pwa/icon-192.png',
+            ];
+            \Illuminate\Support\Facades\DB::afterCommit(fn () => rescue(
+                fn () => \App\Jobs\SendPushNotification::dispatch($userId, $notification->id, $payload),
+                report: false,
+            ));
+        });
+        \App\Models\User::deleted(function (\App\Models\User $user): void {
+            if (app(\App\Support\Push\WhasendPush::class)->enabled()) {
+                rescue(fn () => \App\Jobs\ForgetPushSubscriptions::dispatch((int) $user->getKey()), report: false);
+            }
         });
     }
 
