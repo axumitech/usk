@@ -47,6 +47,12 @@ class ApplicationPreflight extends Command
             if (in_array(config('mail.default'), ['log', 'array', null], true)) {
                 $errors[] = 'Le courrier n’est pas distribué (MAIL_MAILER) : invitations, vérifications d’adresse et mots de passe oubliés seraient perdus.';
             }
+            if (! config('session.encrypt')) {
+                $this->warn('SESSION_ENCRYPT est désactivé : le contenu des sessions est lisible en base.');
+            }
+            if (! config('security.mfa.enforce')) {
+                $this->warn('SECURITY_MFA_ENFORCE est désactivé : les comptes privilégiés peuvent se connecter sans vérification en deux étapes.');
+            }
             if (config('queue.default') === 'sync') {
                 $this->warn('La file « sync » traite les notifications pendant la requête. Préférez QUEUE_CONNECTION=database avec un worker.');
             }

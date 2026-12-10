@@ -4,6 +4,8 @@ namespace App\Modules\Identity\Infrastructure\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Identity\Application\Services\SecurityMonitor;
+use App\Modules\Identity\Application\Services\TwoFactorLogin;
 use App\Modules\Identity\Application\UseCases\LoginUser;
 use App\Modules\Identity\Application\UseCases\RegisterUser;
 use App\Modules\Identity\Domain\Exceptions\InvalidCredentialsException;
@@ -81,7 +83,7 @@ class AuthController extends Controller
         return redirect()->route('dashboard.index');
     }
 
-    public function login(Request $request, LoginUser $useCase)
+    public function login(Request $request, LoginUser $useCase, SecurityMonitor $monitor)
     {
         try {
             $validated = $request->validate([
@@ -96,7 +98,14 @@ class AuthController extends Controller
 
             $userId = $useCase->execute($validated['email'], $validated['password']);
             if (User::whereKey($userId)->whereNotNull('deactivated_at')->exists()) {
+                $monitor->record('login_blocked_deactivated', SecurityMonitor::WARNING, User::find($userId), identifier: $validated['email'], request: $request);
+
                 return to_route('login.show')->withErrors(['email' => User::DEACTIVATED]);
+            }
+            if ($challenge = app(TwoFactorLogin::class)->intercept($request, $userId)) {
+                $monitor->record('login_password_accepted', SecurityMonitor::INFO, User::find($userId), ['second_factor' => 'pending'], $validated['email'], $request);
+
+                return $challenge;
             }
             Auth::loginUsingId($userId);
             $request->session()->regenerate();
@@ -107,10 +116,14 @@ class AuthController extends Controller
         } catch (ValidationException $exception) {
             throw $exception->redirectTo(route('login.show'));
         } catch (TooManyLoginAttemptsException $e) {
+            $monitor->record('login_locked', SecurityMonitor::WARNING, identifier: (string) $request->input('email'), request: $request);
+
             return to_route('login.show')->withErrors([
                 'email' => $e->getMessage(),
             ]);
-        } catch (UserNotFoundException|InvalidCredentialsException) {
+        } catch (UserNotFoundException|InvalidCredentialsException $e) {
+            $monitor->record('login_failed', SecurityMonitor::WARNING, null, ['reason' => $e instanceof UserNotFoundException ? 'unknown_account' : 'bad_password'], (string) $request->input('email'), $request);
+
             return to_route('login.show')->withErrors(['email' => 'Identifiants invalides']);
         }
     }

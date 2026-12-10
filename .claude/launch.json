@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "usk-pentest",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "source /private/tmp/claude-501/s/616175320393/scratchpad/pentest/env.sh && PHP_CLI_SERVER_WORKERS=4 php -d memory_limit=1G artisan serve --host=127.0.0.1 --port=8765"
+      ],
+      "port": 8765
+    },
+    {
+      "name": "usk-vite",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "VITE_DEV_HOST=127.0.0.1 npx vite --host 127.0.0.1 --port 5173"
+      ],
+      "port": 5173
+    }
+  ]
+}

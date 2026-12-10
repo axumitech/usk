@@ -24,6 +24,11 @@ class AppServiceProvider extends ServiceProvider
         $this->limitCredentialAttempts();
         $this->broadcastDataChanges();
         $this->pushNotifications();
+        // Lot C : toute ouverture de session (mot de passe + MFA, Google, Facebook, inscription) et toute réinitialisation.
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, fn ($event) => app(\App\Modules\Identity\Application\Services\SecurityMonitor::class)
+            ->record('login_succeeded', \App\Modules\Identity\Application\Services\SecurityMonitor::INFO, $event->user, ['guard' => $event->guard, 'remember' => $event->remember], $event->user->email ?? null));
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\PasswordReset::class, fn ($event) => app(\App\Modules\Identity\Application\Services\SecurityMonitor::class)
+            ->record('password_reset', \App\Modules\Identity\Application\Services\SecurityMonitor::WARNING, $event->user, [], $event->user->email ?? null));
         \Illuminate\Support\Facades\Gate::policy(\App\Models\Student\AcademicEnrollment::class, \App\Policies\AcademicEnrollmentPolicy::class);
         \Illuminate\Support\Facades\Gate::policy(\App\Models\Student\StudentProfile::class, \App\Policies\StudentProfilePolicy::class);
         \Illuminate\Support\Facades\Gate::policy(\App\Models\AcademicStructure\AcademicProgram::class, \App\Policies\AcademicStructurePolicy::class);

@@ -47,7 +47,8 @@ return [
     |
     */
 
-    'encrypt' => env('SESSION_ENCRYPT', false),
+    // Chiffrées par défaut en production (lot A) : le contenu des sessions en base n'est pas lisible sans APP_KEY.
+    'encrypt' => (bool) env('SESSION_ENCRYPT', env('APP_ENV') === 'production'),
 
     /*
     |--------------------------------------------------------------------------

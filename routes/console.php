@@ -81,6 +81,16 @@ Artisan::command('student:apply-effective-fee-tariffs', function () {
 
 Schedule::command('student:apply-effective-fee-tariffs')->hourly()->withoutOverlapping();
 
+// Journal d'audit scellé (lot B) : vérification et ancre envoyée hors du serveur chaque jour.
+Schedule::command('usk:audit-anchor')->dailyAt('06:00')->timezone('Africa/Kinshasa')->withoutOverlapping();
+
+// Sauvegardes (lot D) : chiffrées chaque nuit, fraîcheur et empreinte contrôlées le matin (alerte sinon).
+Schedule::command('usk:backup')->dailyAt('02:00')->timezone('Africa/Kinshasa')->withoutOverlapping(120);
+Schedule::command('usk:backup-check')->dailyAt('08:00')->timezone('Africa/Kinshasa');
+
+// Détection d'intrusion (lot C) : rapport quotidien des événements de sécurité.
+Schedule::command('usk:security-digest')->dailyAt('07:00')->timezone('Africa/Kinshasa')->withoutOverlapping();
+
 // Témoin relu par « app:preflight --runtime ».
 Schedule::call(fn () => Cache::put('usk:scheduler-heartbeat', now()->toIso8601String(), 600))->name('usk-scheduler-heartbeat')->everyMinute();
 

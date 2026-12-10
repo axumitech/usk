@@ -1,3 +1,4 @@
+import TwoFactorPanel, { type TwoFactorState } from '@/components/account/TwoFactorPanel';
 import FeedbackToast from '@/components/admin/FeedbackToast';
 import PageHeading from '@/components/admin/PageHeading';
 import Dashboard from '@/components/layouts/Dashboard/Dashboard';
@@ -15,7 +16,7 @@ type Account = {
     initials: string;
 };
 
-export default function AccountShow({ account, success }: { account: Account; success?: string }) {
+export default function AccountShow({ account, success, warning, twoFactor }: { account: Account; success?: string; warning?: string; twoFactor: TwoFactorState }) {
     const [notice, setNotice] = useState<string | null>(success ?? null);
     useEffect(() => setNotice(success ?? null), [success]);
     const form = useForm({ current_password: '', password: '', password_confirmation: '' });
@@ -27,7 +28,12 @@ export default function AccountShow({ account, success }: { account: Account; su
         <Dashboard>
             <Head title="Mon compte" />
             {notice && <FeedbackToast feedback={{ id: 0, tone: 'success', message: notice }} onDismiss={() => setNotice(null)} />}
-            <PageHeading title="Mon compte" description="Vos informations et votre mot de passe." />
+            <PageHeading title="Mon compte" description="Vos informations, votre mot de passe et la vérification en deux étapes." />
+            {warning && (
+                <p className="account-alert" role="alert">
+                    {warning}
+                </p>
+            )}
             <div className="account-page">
                 <section className="ds-card account-card">
                     <span className="usk-user-menu__avatar is-large" aria-hidden="true">
@@ -88,6 +94,7 @@ export default function AccountShow({ account, success }: { account: Account; su
                         {form.processing ? 'Enregistrement…' : 'Enregistrer le mot de passe'}
                     </button>
                 </form>
+                <TwoFactorPanel state={twoFactor} />
             </div>
         </Dashboard>
     );

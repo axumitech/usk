@@ -1,0 +1,10 @@
+# Gitleaks (lot F) : règles par défaut, plus une seule exception, limitée aux tests automatisés.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Données de test : clés d'idempotence, mots de passe factices, vecteur TOTP public (RFC 6238)"
+condition = "AND"
+paths = ['''^tests/''']
+regexTarget = "line"
+regexes = ['''(operation_key|password_confirmation|password|\$secret)'?\s*(=>|=)\s*''']

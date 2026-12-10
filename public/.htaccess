@@ -33,6 +33,10 @@
     <FilesMatch "\.(?:woff2|webp|avif|png|jpe?g|svg|css|js)$">
         Header set Cache-Control "public, max-age=604800"
     </FilesMatch>
+    # Lot F (ZAP 10021) : les fichiers servis sans PHP n'héritent pas des en-têtes de SecurityHeaders.
+    <FilesMatch "\.(?:woff2|webp|avif|png|jpe?g|svg|css|js|webmanifest|json|txt|xml|ico)$">
+        Header always set X-Content-Type-Options "nosniff"
+    </FilesMatch>
 </IfModule>
 
 <IfModule mod_mime.c>

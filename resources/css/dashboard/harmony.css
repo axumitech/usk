@@ -506,6 +506,50 @@
 .usk-dashboard .account-error {
     color: var(--ds-danger);
 }
+.usk-dashboard .account-alert {
+    margin: 0 0 14px;
+    padding: 10px 14px;
+    border: 1px solid var(--ds-warning, #b7791f);
+    border-radius: var(--ds-radius);
+    background: color-mix(in srgb, var(--ds-warning, #b7791f) 10%, var(--ds-surface));
+    font-weight: 600;
+}
+.usk-dashboard .account-two-factor__form {
+    display: grid;
+    gap: 12px;
+}
+.usk-dashboard .account-two-factor__form p {
+    margin: 0;
+}
+.usk-dashboard .account-two-factor__qr {
+    width: 220px;
+    height: 220px;
+    padding: 8px;
+    border-radius: var(--ds-radius);
+    background: #fff;
+}
+.usk-dashboard .account-two-factor__secret {
+    font-weight: 600;
+    word-break: break-all;
+}
+.usk-dashboard .account-two-factor__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.usk-dashboard .account-recovery {
+    padding: 14px;
+    border: 1px dashed var(--ds-border);
+    border-radius: var(--ds-radius);
+}
+.usk-dashboard .account-recovery ol {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 18px;
+    margin: 10px 0 0;
+    padding-left: 22px;
+    font-family: ui-monospace, monospace;
+}
 /* The top bar styles every span as a caption: the account button keeps its own look. */
 .admin-topbar .usk-user-menu span,
 .admin-topbar .usk-user-menu strong {

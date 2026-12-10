@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Account\AccountController;
+use App\Http\Controllers\Account\TwoFactorSettingsController;
 use App\Http\Controllers\DelegationWorkspaceController;
 use App\Http\Controllers\PlatformController;
 use App\Http\Controllers\PushSubscriptionController;
@@ -9,6 +10,8 @@ use App\Http\Middleware\EnsureAcademicStaffScope;
 use App\Http\Middleware\EnsureInstitutionWideScope;
 use App\Http\Middleware\EnsureResultsWorkspace;
 use App\Http\Middleware\EnsureUniversityDelegation;
+use App\Http\Middleware\RequireRecentTwoFactor;
+use App\Http\Middleware\RequireTwoFactorEnrollment;
 use App\Http\Middleware\RestrictPlatformWorkspace;
 use App\Modules\AcademicYear\Infrastructure\Http\Controllers\AcademicCalendarController;
 use App\Modules\AcademicYear\Infrastructure\Http\Controllers\AcademicYearController;
@@ -32,6 +35,8 @@ use App\Modules\Identity\Infrastructure\Http\Controllers\EmailVerificationContro
 use App\Modules\Identity\Infrastructure\Http\Controllers\InstitutionalAccountController;
 use App\Modules\Identity\Infrastructure\Http\Controllers\PasswordResetController;
 use App\Modules\Identity\Infrastructure\Http\Controllers\SocialAuthController;
+use App\Modules\Identity\Infrastructure\Http\Controllers\TwoFactorChallengeController;
+use App\Modules\Identity\Infrastructure\Http\Controllers\TwoFactorConfirmController;
 use App\Modules\Level\Infrastructure\Http\Controllers\LevelController;
 use App\Modules\LevelDetail\Infrastructure\Http\Controllers\CourseCatalogController;
 use App\Modules\LevelDetail\Infrastructure\Http\Controllers\LevelDetailController;
@@ -85,6 +90,10 @@ Route::middleware('guest')->group(function () {
 
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login.show');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login-ip')->name('login');
+
+    // Second facteur (SEC-V06) : l'utilisateur n'est pas encore connecté à cette étape.
+    Route::get('/two-factor-challenge', [TwoFactorChallengeController::class, 'show'])->name('two-factor.challenge');
+    Route::post('/two-factor-challenge', [TwoFactorChallengeController::class, 'store'])->middleware('throttle:10,1')->name('two-factor.verify');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])
@@ -162,9 +171,17 @@ Route::prefix('invitation-enseignant')->name('professor-invitation.')->middlewar
         Route::post('/{professor}/{token}', 'activate')->where('token', '[A-Za-z0-9]{64}')->name('activate');
     });
 
-Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', 'verified', RestrictPlatformWorkspace::class])->group(function () use ($learningRoutes, $assessmentRoutes) {
+Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', 'verified', RestrictPlatformWorkspace::class, RequireTwoFactorEnrollment::class, RequireRecentTwoFactor::class])->group(function () use ($learningRoutes, $assessmentRoutes) {
     Route::get('/account', [AccountController::class, 'show'])->name('account');
     Route::put('/account/password', [AccountController::class, 'password'])->middleware('throttle:6,1')->name('account.password');
+    Route::prefix('/account/two-factor')->name('account.two-factor.')->middleware('throttle:10,1')->controller(TwoFactorSettingsController::class)->group(function () {
+        Route::post('/', 'begin')->name('begin');
+        Route::post('/confirm', 'confirm')->name('confirm');
+        Route::post('/recovery-codes', 'recoveryCodes')->name('recovery-codes');
+        Route::delete('/', 'disable')->name('disable');
+    });
+    Route::get('/account/two-factor/verify', [TwoFactorConfirmController::class, 'show'])->name('account.two-factor.verify');
+    Route::post('/account/two-factor/verify', [TwoFactorConfirmController::class, 'store'])->middleware('throttle:10,1')->name('account.two-factor.verify.store');
     Route::get('/guide', function (\Illuminate\Http\Request $request) {
         [$file, $label] = \App\Support\RoleGuide::for($request->user());
 

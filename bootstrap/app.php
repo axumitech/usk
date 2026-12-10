@@ -5,6 +5,8 @@ use App\Http\Middleware\EnsureApplicationKey;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ObserveHttp;
+use App\Http\Middleware\PinApplicationUrl;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SeoResponse;
 use App\Http\Middleware\StartNavigationSession;
 use Illuminate\Auth\AuthenticationException;
@@ -30,7 +32,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->redirectGuestsTo(fn () => route('login.show'));
         $middleware->redirectUsersTo(fn () => route('dashboard.index'));
-        $middleware->prepend([ObserveHttp::class, EnsureApplicationKey::class]);
+        $middleware->prepend([ObserveHttp::class, EnsureApplicationKey::class, PinApplicationUrl::class]);
+        $middleware->append(SecurityHeaders::class);
+        // Hors local et tests : seuls le domaine d'APP_URL, ses sous-domaines et SECURITY_TRUSTED_HOSTS sont servis (SEC-V02).
+        $middleware->trustHosts(at: fn () => config('security.trusted_hosts'));
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'usk_audience']);
         $middleware->alias([
             'role' => RoleMiddleware::class,
@@ -46,7 +51,10 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             \App\Http\Middleware\BlockPausedModules::class,
             AddLinkHeadersForPreloadedAssets::using(24),
+            // Lot F : analyse antivirus de tout fichier téléversé (si SECURITY_CLAMAV_SOCKET est configuré).
+            \App\Http\Middleware\ScanUploadedFiles::class,
         ]);
+        $middleware->api(append: [\App\Http\Middleware\ScanUploadedFiles::class]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->dontFlash(['email_current_password', 'uid']);
@@ -58,6 +66,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
             if ($response->getStatusCode() >= 400) {
                 $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+            }
+            // Lot C : chaque refus d'accès est enregistré ; une rafale déclenche une alerte (balayage IDOR, compte compromis).
+            if ($response->getStatusCode() === 403) {
+                app(\App\Modules\Identity\Application\Services\SecurityMonitor::class)->record('access_denied', 'warning', $request->user(), ['exception' => class_basename($exception)], request: $request);
             }
 
             if ($request->is('app', 'app/*')) {

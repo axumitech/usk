@@ -23,6 +23,8 @@ final class LoginUser
 
         $user = $this->repo->findByEmail($email);
         if (! $user) {
+            // Hash fictif public (aucun compte) : égalise le temps de réponse contre l'énumération des comptes.
+            // nosemgrep: generic.secrets.security.detected-bcrypt-hash.detected-bcrypt-hash
             $this->hasher->verify($password, '$2y$12$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.');
             $this->limiter->hit($email);
             throw new UserNotFoundException('Utilisateur introuvable');

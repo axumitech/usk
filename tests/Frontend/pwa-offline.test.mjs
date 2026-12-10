@@ -37,7 +37,9 @@ test('Le Service Worker refuse une autre page HTML même si elle répond 200', a
 });
 
 const head = await readFile(new URL('../../resources/views/pwa-head.blade.php', import.meta.url), 'utf8');
-const launchScript = head.slice(head.indexOf('<script>') + 8, head.indexOf('</script>'));
+// La balise porte un nonce CSP (`<script nonce="…">`) : on extrait le contenu après la fin de la balise ouvrante.
+const scriptStart = head.indexOf('>', head.indexOf('<script')) + 1;
+const launchScript = head.slice(scriptStart, head.indexOf('</script>', scriptStart));
 
 function launchShell({ online }) {
     const listeners = new Map();
