@@ -71,10 +71,15 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: '8.4'
+      # Python fixé : avec le Python 3.14 de l'image ubuntu-latest, la dépendance protobuf de Semgrep
+      # plante à l'import (« Metaclasses with custom tp_new are not supported »).
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
       - name: Semgrep (OWASP Top 10, PHP, React, TypeScript, secrets)
         run: |
-          python3 -m pip install --quiet --user 'semgrep==1.136.0'
-          ~/.local/bin/semgrep scan --metrics=off --error \
+          python -m pip install --quiet 'semgrep==1.136.0'
+          semgrep scan --metrics=off --error \
             --config p/owasp-top-ten --config p/php --config p/react --config p/typescript --config p/secrets \
             app routes config bootstrap database resources/js resources/views deploy .github
       - name: Larastan (niveau 5, ligne de base phpstan-baseline.neon)
