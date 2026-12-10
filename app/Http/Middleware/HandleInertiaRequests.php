@@ -92,6 +92,8 @@ class HandleInertiaRequests extends Middleware
                     'hasAcademicFacultyScope' => $request->user()->hasRole('admin') && $request->user()->academicFaculties()->exists(),
                 ] : null,
             ],
+            // Clé publique VAPID (non secrète) : présente seulement si le push Whasend est configuré.
+            'push' => fn () => $request->user() && ($key = app(\App\Support\Push\WhasendPush::class)->publicKey()) ? ['public_key' => $key] : null,
             'workspaces' => fn () => $request->user() && $request->is('app/dashboard', 'app/dashboard/*') ? Workspaces::for($request->user()) : [],
             'site' => $this->getSiteInfo->execute(),
             'studentPortalActive' => fn () => $request->user()?->hasRole('student') && $request->user()->studentProfile()->exists(),

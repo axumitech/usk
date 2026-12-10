@@ -3,6 +3,7 @@
 use App\Http\Controllers\Account\AccountController;
 use App\Http\Controllers\DelegationWorkspaceController;
 use App\Http\Controllers\PlatformController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Middleware\AuthorizeLevelManagement;
 use App\Http\Middleware\EnsureAcademicStaffScope;
 use App\Http\Middleware\EnsureInstitutionWideScope;
@@ -89,6 +90,16 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
+
+// Notifications push (Whasend). Sans jeton CSRF : le service worker doit pouvoir renouveler l'abonnement ;
+// le contrôleur n'accepte en contrepartie que les requêtes de la même origine.
+Route::middleware('auth')->prefix('push')->name('push.')->controller(PushSubscriptionController::class)->group(function () {
+    Route::post('/subscription', 'store')->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)
+        ->middleware('throttle:20,1')->name('subscription.store');
+    Route::delete('/subscription', 'destroy')->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)
+        ->middleware('throttle:20,1')->name('subscription.destroy');
+    Route::get('/notifications/{notification}', 'open')->name('notifications.open');
+});
 
 Route::get('/email/verify', [EmailVerificationController::class, 'notice'])
     ->middleware('auth')

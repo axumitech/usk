@@ -1,3 +1,4 @@
+import { releasePushOnLogout } from '@/lib/push';
 import { router } from '@inertiajs/react';
 import { createContext, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DashboardCurtain } from './DashboardArrival';
@@ -23,13 +24,16 @@ export default function DashboardDeparture({ children }: { children: ReactNode }
         if (!animated && current.current !== null) return;
 
         move(animated ? 'waiting' : 'immediate');
-        router.post(
-            '/app/logout',
-            {},
-            {
-                showProgress: false,
-                onFinish: () => move(animated && !window.matchMedia(reducedMotion).matches ? 'revealing' : null),
-            },
+        // Ce navigateur cesse de recevoir les notifications push du compte avant la fin de la session.
+        void releasePushOnLogout().finally(() =>
+            router.post(
+                '/app/logout',
+                {},
+                {
+                    showProgress: false,
+                    onFinish: () => move(animated && !window.matchMedia(reducedMotion).matches ? 'revealing' : null),
+                },
+            ),
         );
     }, [move]);
 

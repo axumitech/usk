@@ -43,3 +43,62 @@ self.addEventListener('fetch', (event) => {
         return (await cache.match(offlinePath)) ?? Response.error();
     }));
 });
+
+// --- Notifications push (Whasend) ---------------------------------------------------------------
+// Seules des pages de cette application peuvent être ouvertes au clic, jamais une adresse externe.
+const pushTarget = (url) => {
+    const target = new URL(url || '/app/dashboard', self.location.origin);
+    return target.origin === self.location.origin && target.pathname.startsWith('/app/') ? target : new URL('/app/dashboard', self.location.origin);
+};
+
+self.addEventListener('push', (event) => {
+    let notification = {};
+    try {
+        notification = event.data ? event.data.json() : {};
+    } catch {
+        notification = { title: 'USK', body: event.data ? event.data.text() : '' };
+    }
+
+    event.waitUntil(
+        self.registration.showNotification(notification.title || 'USK', {
+            body: notification.body || '',
+            icon: notification.icon || '/pwa/icon-192.png',
+            badge: '/pwa/icon-192.png',
+            lang: 'fr',
+            // Même tag : la nouvelle notification remplace l'ancienne au lieu de s'empiler.
+            tag: notification.tag || notification.id,
+            data: { id: notification.id, url: pushTarget(notification.url).href },
+        }),
+    );
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const target = pushTarget(event.notification.data?.url);
+
+    event.waitUntil((async () => {
+        const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        // Réutiliser un onglet de l'application déjà ouvert plutôt que d'en empiler un nouveau.
+        const open = windows.find((client) => new URL(client.url).pathname.startsWith('/app/') && 'navigate' in client);
+        if (open) {
+            await open.focus();
+            return open.navigate(target.href);
+        }
+        return self.clients.openWindow(target.href);
+    })());
+});
+
+// Le navigateur a renouvelé l'abonnement : on le renvoie au serveur, qui reconnaît l'utilisateur à sa session.
+self.addEventListener('pushsubscriptionchange', (event) => {
+    event.waitUntil((async () => {
+        const options = event.oldSubscription?.options;
+        const subscription = event.newSubscription || (options ? await self.registration.pushManager.subscribe(options) : null);
+        if (!subscription) return;
+        await fetch('/app/push/subscription', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(subscription),
+        });
+    })());
+});

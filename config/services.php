@@ -47,5 +47,15 @@ return [
         'redirect' => env('FACEBOOK_REDIRECT_URI'),
     ],
 
+    // Notifications push web relayées par Whasend (https://whasend.net/docs#push).
+    // La clé API reste côté serveur ; seule la clé publique VAPID est transmise au navigateur.
+    'whasend' => [
+        'url' => env('WHASEND_URL', 'https://whasend.net/api/v1'),
+        'key' => env('WHASEND_API_KEY'),
+        'push_enabled' => (bool) env('WHASEND_PUSH_ENABLED', false),
+        // Facultatif : sans valeur, la clé est lue une fois via GET /push/public-key puis mise en cache.
+        'vapid_public_key' => env('WHASEND_VAPID_PUBLIC_KEY'),
+        'timeout' => (int) env('WHASEND_TIMEOUT', 10),
+    ],
 
 ];
