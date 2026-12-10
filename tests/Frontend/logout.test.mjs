@@ -75,16 +75,21 @@ test('La déconnexion partagée conserve POST, le contrôle Inertia et la protec
         react: { ...React, useCallback: (callback) => callback, useEffect: () => {}, useRef: (current) => ({ current }), useState: (state) => [state, () => {}] },
         '@inertiajs/react': { router: { post: (...args) => requests.push(args) } },
         './DashboardArrival': { DashboardCurtain: () => null },
+        // Le navigateur se désabonne des notifications push avant la fin de la session.
+        '@/lib/push': { releasePushOnLogout: () => Promise.resolve() },
     });
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
     const departure = Departure({ children: null }).props.value;
     departure.logout(false);
     departure.logout(false);
+    await settle();
     assert.equal(requests.length, 1);
     assert.equal(requests[0][0], '/app/logout');
     assert.equal(Object.keys(requests[0][1]).length, 0);
     assert.equal(typeof requests[0][2].onFinish, 'function');
     requests[0][2].onFinish();
     departure.logout(false);
+    await settle();
     assert.equal(requests.length, 2, 'Une requête terminée ne doit pas laisser le bouton bloqué.');
 });
 
