@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Account;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Identity\Application\Services\RevokeCredentials;
+use App\Modules\Identity\Application\Services\TwoFactorAuthentication;
 use App\Modules\Student\Application\Services\Audit;
 use App\Support\AccountIdentity;
 use Illuminate\Http\Request;
@@ -12,12 +13,13 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 
-/** « Mon compte » for every member of staff: who I am, where I work, my password. */
+/** « Mon compte » for every member of staff: who I am, where I work, my password, my second factor. */
 final class AccountController extends Controller
 {
-    public function show(Request $request)
+    public function show(Request $request, TwoFactorAuthentication $twoFactor)
     {
         $user = $request->user();
+        $enabled = $twoFactor->enabled($user);
 
         return Inertia::render('dashboard/account/Show', [
             'account' => [
@@ -27,6 +29,15 @@ final class AccountController extends Controller
                 'last_login_at' => $user->last_login_at ?? null,
             ] + AccountIdentity::for($user),
             'success' => session('success'),
+            'warning' => session('warning'),
+            'twoFactor' => [
+                'enabled' => $enabled,
+                'required' => $twoFactor->required($user),
+                'qrCode' => $twoFactor->qrCode($user),
+                'secret' => ! $enabled ? $user->two_factor_secret : null,
+                'remainingRecoveryCodes' => $enabled ? $twoFactor->remainingRecoveryCodes($user) : 0,
+                'recoveryCodes' => session('twoFactorRecoveryCodes'),
+            ],
         ]);
     }
 

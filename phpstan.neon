@@ -1,0 +1,13 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    # Existant au 10/12/2026 (trié dans docs/security-audit/11) : seuls les nouveaux écarts font échouer la CI.
+    - phpstan-baseline.neon
+
+parameters:
+    paths:
+        - app/
+        - config/
+        - routes/
+    # Niveau 5 : types des arguments et retours, appels de méthodes inexistantes, code mort évident.
+    level: 5
+    tmpDir: storage/framework/cache/phpstan

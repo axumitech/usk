@@ -2,27 +2,43 @@
 
 namespace App\Console\Commands;
 
-use App\Support\SqliteBackups;
+use App\Modules\Identity\Application\Services\SecurityMonitor;
+use App\Support\DatabaseBackups;
 use Illuminate\Console\Command;
 
 class BackupDatabase extends Command
 {
-    protected $signature = 'usk:backup {--to= : Dossier recevant les sauvegardes (storage/app/backups par défaut)}';
+    protected $signature = 'usk:backup {--to= : Dossier recevant les sauvegardes (BACKUP_DIRECTORY, storage/app/backups par défaut)}';
 
-    protected $description = 'Sauvegarder à chaud la base SQLite et les fichiers, avec contrôle d’intégrité.';
+    protected $description = 'Sauvegarder à chaud la base (SQLite ou PostgreSQL) et les fichiers, contrôler leur intégrité et les chiffrer.';
 
-    public function handle(SqliteBackups $backups): int
+    public function handle(DatabaseBackups $backups, SecurityMonitor $monitor): int
     {
-        try {
-            $result = $backups->create($this->option('to') ?: storage_path('app/backups'));
-        } catch (\Throwable $exception) {
-            $this->error('Sauvegarde non conservée : '.$exception->getMessage());
-
-            return self::FAILURE;
+        $key = (string) config('backup.public_key');
+        if ($key === '' && config('backup.require_encryption')) {
+            return $this->failed($monitor, 'BACKUP_PUBLIC_KEY absente : aucune sauvegarde en clair n’est conservée en production (php artisan usk:backup-keygen).');
         }
-        $this->info('Sauvegarde vérifiée : '.$result['directory']);
-        $this->line($result['tables'].' tables, '.$result['rows'].' lignes, '.$result['files'].' fichiers.');
+        try {
+            $result = $backups->create($this->option('to') ?: config('backup.directory'));
+            $location = $key !== '' ? $backups->seal($result['directory'], $key) : $result['directory'];
+        } catch (\Throwable $exception) {
+            return $this->failed($monitor, $exception->getMessage());
+        }
+        $monitor->record('backup_completed', SecurityMonitor::INFO, context: ['file' => basename($location), 'engine' => $result['engine'], 'encrypted' => $key !== '']);
+        $this->info('Sauvegarde vérifiée'.($key !== '' ? ' et chiffrée' : '').' : '.$location);
+        $this->line($result['tables'].' tables ('.$result['engine'].'), '.$result['files'].' fichiers.');
+        if ($key === '') {
+            $this->warn('Sauvegarde NON chiffrée (BACKUP_PUBLIC_KEY absente) : acceptable en développement seulement.');
+        }
 
         return self::SUCCESS;
+    }
+
+    private function failed(SecurityMonitor $monitor, string $message): int
+    {
+        $monitor->record('backup_failed', SecurityMonitor::CRITICAL, context: ['message' => $message]);
+        $this->error('Sauvegarde non conservée : '.$message);
+
+        return self::FAILURE;
     }
 }

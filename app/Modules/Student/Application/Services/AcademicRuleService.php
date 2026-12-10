@@ -2,8 +2,11 @@
 
 namespace App\Modules\Student\Application\Services;
 
+use App\Models\Level;
 use App\Models\Student\AccessRule;
 use App\Models\User;
+use App\Modules\Teaching\Application\Services\TeachingScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -12,6 +15,8 @@ final class AcademicRuleService
     public function save(User $actor, array $data): AccessRule
     {
         abort_unless($actor->can('manage academic access'), 403);
+        // A faculty-scoped officer only governs the levels of its faculties; university-wide rules stay institutional (SEC-V01).
+        abort_unless(self::governs($actor, isset($data['level_id']) ? (int) $data['level_id'] : null), 403);
         if ($data['mode'] === 'minimum' && (! isset($data['minimum']) || Money::cents($data['minimum']) <= 0)) {
             throw ValidationException::withMessages(['minimum' => 'Un acompte positif est obligatoire pour ce mode.']);
         }
@@ -26,5 +31,41 @@ final class AcademicRuleService
 
             return $rule;
         });
+    }
+
+    public function deactivate(User $actor, int $ruleId, string $reason): void
+    {
+        abort_unless($actor->can('manage academic access'), 403);
+        DB::transaction(function () use ($actor, $ruleId, $reason) {
+            $entity = AccessRule::lockForUpdate()->findOrFail($ruleId);
+            abort_unless(self::governs($actor, $entity->level_id === null ? null : (int) $entity->level_id), 403);
+            $entity->update(['is_active' => false]);
+            Audit::record($actor->id, 'academic_access_rule_disabled', $entity, $reason);
+        });
+    }
+
+    /** Rules a member of staff may consult: those of its faculties' levels and the university-wide ones that also apply there. */
+    public static function visibleTo(User $actor): Builder
+    {
+        $query = AccessRule::query();
+        if ($actor->academicFaculties()->exists()) {
+            $query->where(fn ($rules) => $rules->whereNull('level_id')
+                ->orWhereIn('level_id', Level::whereIn('faculty_id', $actor->academicFaculties()->select('faculties.id'))->select('id')));
+        }
+
+        return $query;
+    }
+
+    public static function governs(User $actor, ?int $levelId): bool
+    {
+        if (! $actor->academicFaculties()->exists()) {
+            return true;
+        }
+        if ($levelId === null) {
+            return false;
+        }
+        $faculty = Level::whereKey($levelId)->value('faculty_id');
+
+        return $faculty !== null && TeachingScope::allows($actor, (int) $faculty);
     }
 }

@@ -95,6 +95,9 @@ class SocialAuthController extends Controller
         if (\App\Models\User::whereKey($user->id())->whereNotNull('deactivated_at')->exists()) {
             return to_route('login.show')->withErrors(['email' => \App\Models\User::DEACTIVATED]);
         }
+        if ($challenge = app(\App\Modules\Identity\Application\Services\TwoFactorLogin::class)->intercept($request, $user->id())) {
+            return $challenge;
+        }
         Auth::loginUsingId($user->id());
         $request->session()->regenerate();
         Inertia::clearHistory();

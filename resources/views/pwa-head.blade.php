@@ -17,7 +17,7 @@
         @keyframes usk-launch-in { from { opacity:.4; transform:translateY(5px); } }
     }
 </style>
-<script>
+<script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
     (() => {
         let theme = 'system';
         try { theme = localStorage.getItem('usk-dashboard-theme') || 'system'; } catch {}

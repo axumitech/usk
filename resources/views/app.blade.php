@@ -17,7 +17,7 @@
         <meta name="robots" content="noindex, nofollow, noarchive" inertia="robots">
     @endif
 
-    @routes
+    @routes(nonce: \Illuminate\Support\Facades\Vite::cspNonce())
     @viteReactRefresh
     @php
         $vite = app(\Illuminate\Foundation\Vite::class);

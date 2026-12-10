@@ -14,7 +14,6 @@ use App\Models\Student\AcademicProgression;
 use App\Models\Student\AcademicResource;
 use App\Models\Student\AcademicSession;
 use App\Models\Student\AcademicSubmission;
-use App\Models\Student\AccessRule;
 use App\Models\Student\CourseException;
 use App\Models\Student\FinancialAdjustment;
 use App\Models\Student\ServiceRequest;
@@ -196,7 +195,7 @@ class AcademicAdministrationController extends Controller
                 'id', 'reference', 'amount_cents', 'currency', 'status', 'method', 'confirmed_at',
             ]) + ['kind_label' => $statement['kind_titles'][$payment->kind] ?? $payment->kind]) : [],
             'adjustments' => $entry && $finance ? $entry->adjustments()->latest()->get() : [],
-            'rules' => $access ? AccessRule::where('is_active', true)->latest()->get() : [],
+            'rules' => $access ? AcademicRuleService::visibleTo($r->user())->where('is_active', true)->latest()->get() : [],
             'levels' => \App\Models\Level::with(['faculty:id,name', 'departmentOptions' => fn ($q) => $q->where('is_active', true)->orderBy('name')])->get(['id', 'faculty_id', 'title']),
             'years' => \App\Models\AcademicYear::orderByDesc('start_date')->get(['id', 'title']),
             'groups' => $entry ? \App\Models\Classes::with('intake')->where('level_id', $entry->level_id)->where('faculty_id', $entry->level->faculty_id)->get() : [],
@@ -542,11 +541,7 @@ class AcademicAdministrationController extends Controller
     {
         $this->authorizeStaff($r, 'manage academic access');
         $data = $r->validate(['reason' => 'required|string|min:10|max:1000']);
-        DB::transaction(function () use ($r, $rule, $data) {
-            $entity = AccessRule::lockForUpdate()->findOrFail($rule);
-            $entity->update(['is_active' => false]);
-            Audit::record($r->user()->id, 'academic_access_rule_disabled', $entity, $data['reason']);
-        });
+        app(AcademicRuleService::class)->deactivate($r->user(), $rule, $data['reason']);
 
         return back()->with('success', 'Règle désactivée. Le périmètre hérite des autres règles applicables.');
     }
