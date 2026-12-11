@@ -7,12 +7,13 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * Les fichiers privés doivent rester lisibles par le groupe du serveur web : sinon les sauvegardes
- * (lancées par l'utilisateur de déploiement) et les workers ne lisent pas ce que le site a déposé.
+ * Les fichiers privés sont partagés avec le groupe du serveur web : le site (www-data) doit pouvoir écrire
+ * dans un dossier créé par un worker ou une commande (deploy), et la sauvegarde lire ce que le site a déposé.
+ * En prod, un dossier en 750 créé par deploy empêchait l'envoi d'un justificatif de paiement.
  */
 final class PrivateStoragePermissionsTest extends TestCase
 {
-    public function test_private_files_are_group_readable_but_closed_to_others(): void
+    public function test_private_files_are_shared_with_the_group_but_closed_to_others(): void
     {
         foreach (['local', 'private'] as $disk) {
             $root = storage_path('framework/testing/permissions-'.$disk.'-'.uniqid());
@@ -22,8 +23,8 @@ final class PrivateStoragePermissionsTest extends TestCase
             try {
                 Storage::disk($disk)->put('enrollments/42/piece.pdf', 'contenu', 'private');
 
-                $this->assertSame('640', $this->mode($root.'/enrollments/42/piece.pdf'), "Fichier du disque $disk");
-                $this->assertSame('750', $this->mode($root.'/enrollments/42'), "Dossier du disque $disk");
+                $this->assertSame('660', $this->mode($root.'/enrollments/42/piece.pdf'), "Fichier du disque $disk");
+                $this->assertSame('770', $this->mode($root.'/enrollments/42'), "Dossier du disque $disk");
             } finally {
                 File::deleteDirectory($root);
                 Storage::forgetDisk($disk);

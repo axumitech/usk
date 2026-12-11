@@ -11,7 +11,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Le site (www-data) et les workers ou commandes (deploy, membre de www-data) partagent le stockage :
+        // sans écriture de groupe, un dossier créé par l'un bloque les envois de l'autre (mkdir applique ce masque).
+        umask(0002);
     }
 
     /**
