@@ -84,11 +84,13 @@ export const studentModules: StudentModule[] = [
         title: 'Mon compte',
         icon: UserRound,
         description: 'Votre profil, votre parcours et votre carte étudiante.',
-        sections: ['profile', 'pathway', 'card'],
+        sections: ['profile', 'pathway', 'card', 'colleagues', 'teachers'],
         items: [
             { label: 'Profil', section: 'profile' },
             { label: 'Parcours académique', section: 'pathway' },
             { label: 'Carte étudiante NFC', section: 'card' },
+            { label: 'Mes collègues', section: 'colleagues' },
+            { label: 'Mes professeurs', section: 'teachers' },
         ],
     },
 ];
@@ -98,6 +100,8 @@ export const studentSectionLabels: Record<string, string> = {
     profile: 'Profil',
     pathway: 'Parcours académique',
     card: 'Carte étudiante NFC',
+    colleagues: 'Mes collègues',
+    teachers: 'Mes professeurs',
     documents: 'Documents',
     program: 'Agenda académique',
     academics: 'Programme de formation',

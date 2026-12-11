@@ -1,0 +1,580 @@
+/* Mes collègues, Mes professeurs et préférences de partage. */
+.peers-page {
+    --peers-raised: var(--usk-night-raised, #edf5ef);
+}
+
+.peers-content {
+    display: grid;
+    gap: 1.1rem;
+    min-width: 0;
+    padding: 0.35rem clamp(0.82rem, 3vw, 1.45rem) 1.4rem;
+}
+
+.peers-intro {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.4rem 0.8rem;
+    padding-block: 0.4rem 0.2rem;
+}
+
+.peers-intro-icon {
+    display: grid;
+    place-items: center;
+    width: 2.8rem;
+    aspect-ratio: 1;
+    border-radius: 0.85rem;
+    background: var(--sp-tint);
+    color: var(--sp-accent);
+}
+
+.peers-intro h2,
+.peers-class,
+.peers-privacy,
+.peers-empty {
+    margin: 0;
+}
+
+.peers-class {
+    color: var(--sp-muted);
+    font-size: 0.8rem;
+    font-weight: 650;
+}
+
+.peers-intro h2 {
+    font-size: clamp(1.08rem, 4.2vw, 1.32rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+
+.peers-privacy {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    border-radius: 0.85rem;
+    padding: 0.65rem 0.8rem;
+    background: var(--peers-raised);
+    color: var(--sp-muted);
+    font-size: 0.82rem;
+    line-height: 1.45;
+}
+
+.peers-privacy svg {
+    flex: none;
+    margin-top: 0.1rem;
+    color: var(--sp-accent);
+}
+
+.peers-privacy a {
+    color: var(--sp-accent);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.peers-empty {
+    border: 1px dashed var(--sp-line);
+    border-radius: 1rem;
+    padding: 1.4rem 1rem;
+    color: var(--sp-muted);
+    text-align: center;
+    font-size: 0.9rem;
+}
+
+.peers-search {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 48px;
+    border: 1px solid var(--sp-line);
+    border-radius: 0.85rem;
+    padding-inline: 0.85rem;
+    background: var(--sp-surface);
+    color: var(--sp-muted);
+}
+
+.peers-search:focus-within {
+    border-color: var(--sp-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sp-accent) 20%, transparent);
+}
+
+.peers-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--sp-ink);
+    font-size: 0.95rem;
+    outline: none;
+}
+
+/* Portraits : photo partagée ou monogramme dans les teintes des raccourcis. */
+.peer-portrait {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    flex: none;
+    aspect-ratio: 1;
+    background: var(--peer-bg);
+    color: var(--peer-fg);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.peer-portrait img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.peer-portrait[data-size='tile'] {
+    width: 100%;
+    border-radius: 1.1rem;
+    font-size: clamp(1.5rem, 7vw, 2.1rem);
+}
+
+.peer-portrait[data-size='row'] {
+    width: 3.4rem;
+    border-radius: 50%;
+    font-size: 1.05rem;
+}
+
+.peer-portrait[data-size='sheet'] {
+    width: 6.6rem;
+    margin-inline: auto;
+    border-radius: 1.6rem;
+    box-shadow:
+        0 0 0 5px var(--usk-night-surface, #fff),
+        0 8px 22px #173b2824;
+    font-size: 2.3rem;
+}
+
+.peer-portrait[data-tint='sky'] {
+    --peer-bg: #e0f2fa;
+    --peer-fg: #176480;
+}
+.peer-portrait[data-tint='lime'] {
+    --peer-bg: #ecf3d9;
+    --peer-fg: #4d6921;
+}
+.peer-portrait[data-tint='lilac'] {
+    --peer-bg: #f0e5fb;
+    --peer-fg: #69489a;
+}
+.peer-portrait[data-tint='sand'] {
+    --peer-bg: #faedd8;
+    --peer-fg: #805021;
+}
+.peer-portrait[data-tint='mint'] {
+    --peer-bg: #daf3e9;
+    --peer-fg: #1e6954;
+}
+.peer-portrait[data-tint='rose'] {
+    --peer-bg: #fce7e9;
+    --peer-fg: #9b4055;
+}
+
+/* Trombinoscope des collègues. */
+.colleagues-grid,
+.teachers-list,
+.peer-course-list,
+.sp-sharing ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.colleagues-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(9.2rem, 44%), 1fr));
+    gap: 1.1rem 0.85rem;
+}
+
+.colleague-tile {
+    display: grid;
+    gap: 0.5rem;
+    width: 100%;
+    border-radius: 1.1rem;
+    padding: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.colleague-name {
+    display: grid;
+    min-width: 0;
+    line-height: 1.25;
+}
+
+.colleague-name strong {
+    overflow-wrap: anywhere;
+    font-size: 0.95rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+}
+
+.colleague-name span {
+    overflow-wrap: anywhere;
+    font-size: 0.88rem;
+}
+
+.colleague-tile small {
+    color: var(--sp-muted);
+    font-size: 0.74rem;
+    line-height: 1.3;
+}
+
+@media (hover: hover) {
+    .colleague-tile:hover .peer-portrait {
+        box-shadow: 0 0 0 3px var(--sp-accent);
+    }
+    .teacher-row:hover {
+        border-color: var(--sp-accent);
+    }
+}
+
+/* Liste des enseignants. */
+.teachers-list {
+    display: grid;
+    gap: 0.6rem;
+}
+
+.teacher-row {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    width: 100%;
+    min-height: 4.6rem;
+    border: 1px solid var(--sp-line);
+    border-radius: 1rem;
+    padding: 0.7rem 0.8rem;
+    background: var(--sp-surface);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.teacher-row > svg {
+    flex: none;
+    color: var(--sp-muted);
+}
+
+.teacher-row-body {
+    display: grid;
+    flex: 1;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.teacher-row-body strong {
+    font-size: 0.98rem;
+    font-weight: 750;
+}
+
+.teacher-speciality {
+    color: var(--sp-muted);
+    font-size: 0.8rem;
+}
+
+.teacher-courses {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.15rem;
+}
+
+.teacher-courses span {
+    max-width: 100%;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    padding: 0.15rem 0.5rem;
+    background: var(--peers-raised);
+    font-size: 0.74rem;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Fiche détaillée dans la bottom sheet. */
+.peer-sheet {
+    padding-top: 0.75rem;
+}
+
+.peer-sheet-close {
+    position: absolute;
+    top: 0.7rem;
+    right: 0.8rem;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 0.75rem;
+    background: var(--usk-night-raised, #edf5ef);
+    cursor: pointer;
+}
+
+.peer-card {
+    display: grid;
+    gap: 0.35rem;
+    padding-top: 0.9rem;
+    text-align: center;
+}
+
+.peer-card p.peer-card-name {
+    margin: 0.65rem 0 0;
+    color: inherit;
+    font-size: 1.3rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.peer-card p.peer-card-meta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    margin: 0;
+    font-size: 0.86rem;
+}
+
+.peer-card p.peer-card-bio {
+    margin: 0.5rem 0 0;
+    color: inherit;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    text-align: left;
+    white-space: pre-line;
+}
+
+.peer-card p.peer-card-note {
+    margin: 0.9rem 0 0.3rem;
+    border-radius: 0.85rem;
+    padding: 0.75rem;
+    background: var(--usk-night-raised, #edf5ef);
+}
+
+.peer-details {
+    display: grid;
+    margin: 0.9rem 0 0;
+    text-align: left;
+}
+
+.peer-details > div {
+    display: grid;
+    grid-template-columns: 1.4rem minmax(0, 1fr);
+    gap: 0 0.6rem;
+    border-top: 1px solid var(--usk-night-border, #e1ebe5);
+    padding-block: 0.65rem;
+}
+
+.peer-details svg {
+    grid-row: span 2;
+    margin-top: 0.15rem;
+    color: var(--student-app-accent, #176951);
+}
+
+.peer-details dt {
+    color: var(--usk-night-muted, #506b5e);
+    font-size: 0.76rem;
+}
+
+.peer-details dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-weight: 650;
+}
+
+.peer-details a {
+    color: var(--student-app-accent, #176951);
+}
+
+.peer-card-section {
+    margin: 1rem 0 0.2rem;
+    font-size: 0.9rem;
+    font-weight: 750;
+    text-align: left;
+}
+
+.peer-course-list a {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 48px;
+    border-top: 1px solid var(--usk-night-border, #e1ebe5);
+    padding: 0.55rem 0.2rem;
+    color: inherit;
+    text-align: left;
+    text-decoration: none;
+}
+
+.peer-course-list a > span {
+    flex: 1;
+    font-weight: 650;
+}
+
+.peer-course-list small {
+    display: block;
+    color: var(--usk-night-muted, #506b5e);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.peer-sheet :is(a, button):focus-visible,
+.peers-page :is(a, button):focus-visible {
+    outline: 2px solid var(--student-app-accent, #176951);
+    outline-offset: 3px;
+}
+
+/* Paramètres : contenu à partager. */
+.sp-sharing {
+    display: grid;
+    gap: 0.7rem;
+    width: min(100%, 39rem);
+    margin: 0.4rem auto 1.2rem;
+    padding-inline: 0.82rem;
+}
+
+.sp-sharing header {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.sp-sharing h2 {
+    margin: 0.15rem 0 0.2rem;
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.sp-sharing header p {
+    margin: 0;
+    color: var(--sp-muted);
+    font-size: 0.84rem;
+    line-height: 1.45;
+}
+
+.sp-sharing ul {
+    overflow: hidden;
+    border: 1px solid var(--sp-line);
+    border-radius: 1rem;
+    background: var(--sp-surface);
+}
+
+.sp-sharing li + li {
+    border-top: 1px solid var(--sp-line);
+}
+
+.sp-sharing-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem;
+    min-height: 52px;
+    padding: 0.55rem 0.9rem;
+    font-size: 0.92rem;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.sp-sharing-item.is-fixed {
+    background: var(--sp-tint);
+    cursor: default;
+}
+
+.sp-sharing-item.is-fixed svg {
+    color: var(--sp-accent);
+}
+
+.sp-sharing-item small {
+    display: block;
+    color: var(--sp-muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+/* #app : passe devant le style global des cases à cocher du tableau de bord. */
+#app .sp-sharing .sp-sharing-item > input.sp-switch[type='checkbox'] {
+    position: relative;
+    flex: none;
+    width: 2.75rem;
+    height: 1.6rem;
+    margin: 0;
+    border: 0;
+    border-radius: 1rem;
+    background: var(--usk-night-field-border, #acc4b6);
+    transition: background-color 150ms ease;
+    appearance: none;
+    cursor: pointer;
+}
+
+#app .sp-sharing .sp-sharing-item > input.sp-switch[type='checkbox']::after {
+    position: absolute;
+    top: 0.2rem;
+    left: 0.2rem;
+    width: 1.2rem;
+    height: 1.2rem;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px #0003;
+    transition: transform 150ms ease;
+    content: '';
+}
+
+#app .sp-sharing .sp-sharing-item > input.sp-switch[type='checkbox']:checked {
+    background: var(--sp-accent);
+}
+
+#app .sp-sharing .sp-sharing-item > input.sp-switch[type='checkbox']:checked::after {
+    transform: translateX(1.15rem);
+}
+
+#app .sp-sharing .sp-sharing-item > input.sp-switch[type='checkbox']:focus-visible {
+    outline: 2px solid var(--sp-accent);
+    outline-offset: 3px;
+}
+
+.sp-sharing-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.sp-sharing-actions small,
+.sp-sharing-error {
+    margin: 0;
+    color: var(--sp-muted);
+    font-size: 0.8rem;
+}
+
+.sp-sharing-error {
+    color: #b42318;
+}
+
+.sp-sharing-actions button {
+    min-height: 44px;
+    border-radius: 0.75rem;
+    padding: 0.5rem 1.1rem;
+    background: var(--sp-accent);
+    color: #fff;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.sp-sharing-actions button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #app .sp-sharing .sp-sharing-item > input.sp-switch[type='checkbox'],
+    #app .sp-sharing .sp-sharing-item > input.sp-switch[type='checkbox']::after {
+        transition: none;
+    }
+}

@@ -53,6 +53,7 @@ const Dashboard = ({
     const isStudentWork = component === 'dashboard/student/Portal' && ['assignments', 'evaluations'].includes(props.section ?? '');
     const isStudentSchoolServices = component === 'dashboard/student/Portal' && ['services', 'requests'].includes(props.section ?? '');
     const isStudentPathway = component === 'dashboard/student/Pathway';
+    const isStudentPeers = component === 'dashboard/student/Colleagues' || component === 'dashboard/student/Teachers';
     const isStudentProgram = component === 'dashboard/student/Program';
     const isStudentMaterials = component === 'dashboard/student/Materials';
     const isStudentAnnouncements = component === 'dashboard/student/Announcements';
@@ -64,6 +65,7 @@ const Dashboard = ({
         isStudentWork ||
         isStudentSchoolServices ||
         isStudentPathway ||
+        isStudentPeers ||
         isStudentProgram ||
         isStudentMaterials ||
         isStudentAnnouncements ||
@@ -195,7 +197,7 @@ const Dashboard = ({
         <div
             className={`usk-dashboard ${authPage ? 'usk-auth-page' : ''} ${isAdminApps && !studentApp && !teacherApp ? 'usk-admin-apps' : ''} ${studentApp ? 'usk-student-app' : ''} ${teacherApp ? 'usk-teacher-app' : ''} ${isStudentOverview ? 'usk-student-overview-shell' : ''} ${isStudentCourse ? 'usk-student-course-shell' : ''} ${isStudentProfile ? 'usk-student-profile-shell' : ''} relative min-h-screen overflow-x-clip bg-gray-50`}
             data-dashboard-theme={themeEnabled ? resolved : undefined}
-            data-profile-view={profileView ?? (isStudentDocuments ? 'documents' : isStudentPathway ? 'pathway' : undefined)}
+            data-profile-view={profileView ?? (isStudentDocuments ? 'documents' : isStudentPathway ? 'pathway' : isStudentPeers ? 'peers' : undefined)}
             data-profile-year={profileYear && !profileYear.is_current ? 'archive' : undefined}
             data-dashboard-arrival={arriving ? '' : undefined}
             data-dashboard-departure={leaving ? '' : undefined}

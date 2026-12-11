@@ -11,7 +11,7 @@ class StudentProfile extends Model
 
     protected $fillable = ['user_id', 'matricule', 'student_status'];
 
-    protected $casts = ['welcome_seen_at' => 'datetime', 'personal_details' => 'array'];
+    protected $casts = ['welcome_seen_at' => 'datetime', 'personal_details' => 'array', 'shared_fields' => 'array'];
 
     public function cardPhotoVersion(): ?string
     {
