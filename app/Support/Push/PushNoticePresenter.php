@@ -78,9 +78,12 @@ final class PushNoticePresenter
             in_array($type, [TeacherAnnouncementNotice::class, PromotionMessage::class, StaffActionNotice::class], true) ? ($data['comment'] ?? null) : null,
         ], fn ($part) => is_string($part) && trim($part) !== '');
 
+        $text = trim(strip_tags(implode(' — ', $body)));
+
         return [
             'title' => mb_strimwidth(trim(strip_tags((string) $title)), 0, 120, '…'),
-            'body' => mb_strimwidth(trim(strip_tags(implode(' — ', $body))), 0, 240, '…'),
+            // Whasend refuse un corps vide (422) : la notification serait perdue.
+            'body' => $text === '' ? 'Ouvrez USK pour voir le détail.' : mb_strimwidth($text, 0, 240, '…'),
         ];
     }
 

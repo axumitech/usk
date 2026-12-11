@@ -46,6 +46,10 @@ final class SendPushNotification implements ShouldQueue
 
         // 409 : déjà envoyée avec cette clé. 4xx (hors 429) : requête refusée, une relance n'y changerait rien.
         if ($response->successful() || $response->status() === 409) {
+            if ($response->json('data.status') === 'no_subscribers') {
+                Log::info('Notification push sans appareil abonné.', ['user' => $this->userId, 'notification' => $this->notificationId]);
+            }
+
             return;
         }
         if ($response->clientError() && $response->status() !== 429) {

@@ -1,3 +1,4 @@
+import { showToast } from '@/components/admin/toast';
 import { disablePush, enablePush, pushState, resyncPush, type PushState } from '@/lib/push';
 import { usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
@@ -31,11 +32,17 @@ export function usePushNotifications() {
             if (state === 'enabled') {
                 await disablePush(userId);
                 setState('disabled');
+                showToast('Cet appareil ne recevra plus les notifications.', 'info');
             } else {
-                setState(await enablePush(userId, publicKey));
+                const next = await enablePush(userId, publicKey);
+                setState(next);
+                if (next === 'enabled') showToast('Cet appareil recevra les notifications, même application fermée.', 'success');
+                else if (next === 'denied')
+                    showToast('Notifications bloquées : autorisez-les dans les réglages du navigateur pour ce site.', 'warning');
             }
         } catch (error) {
             console.warn('USK : notifications push indisponibles', error);
+            showToast('Les notifications n’ont pas pu être activées sur cet appareil. Réessayez dans un instant.', 'error');
             setState(await pushState(userId));
         } finally {
             setBusy(false);
