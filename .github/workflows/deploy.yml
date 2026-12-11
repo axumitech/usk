@@ -22,14 +22,42 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  validation:
+  # Les tests ont déjà tourné au push sur main : on vérifie qu'un run « tests » a réussi sur ce commit exact
+  # au lieu de les relancer. Le code déployé reste ainsi du code testé, sans 13 minutes d'attente.
+  tested-commit:
     if: github.ref == 'refs/heads/main' && inputs.change_reference != '' && inputs.restore_verified && inputs.rollback_compatible
+    runs-on: ubuntu-latest
+    outputs:
+      tested: ${{ steps.check.outputs.tested }}
+    steps:
+      - name: Rechercher un run « tests » réussi sur ce commit
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow tests.yml --commit "$GITHUB_SHA" --status success --limit 1 --json databaseId --jq length)
+          if [ "$count" -gt 0 ]; then
+            echo "Tests déjà réussis sur $GITHUB_SHA : ils ne sont pas relancés."
+            echo "tested=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Aucun run « tests » réussi sur $GITHUB_SHA : la suite complète va tourner avant le déploiement."
+            echo "tested=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Filet : sans run réussi sur ce commit (tests en échec, en cours ou jamais lancés), la suite complète tourne ici.
+  validation:
+    needs: tested-commit
+    if: needs.tested-commit.outputs.tested != 'true'
     uses: ./.github/workflows/tests.yml
 
   build-and-deploy:
-    needs: validation
+    needs: [tested-commit, validation]
+    if: >-
+      always() && needs.tested-commit.result == 'success' &&
+      (needs.tested-commit.outputs.tested == 'true' || needs.validation.result == 'success')
     environment: production
     runs-on: ubuntu-latest
     env:
