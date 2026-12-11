@@ -4,6 +4,7 @@ namespace App\Models\AcademicStructure;
 
 use App\Models\Faculty;
 use App\Models\Level;
+use App\Modules\Platform\Application\InstitutionContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -15,7 +16,7 @@ class AcademicProgram extends Model
 
     public function scopeOpenForAdmission(Builder $query)
     {
-        return $query->where('is_active', true)->whereHas('faculty', fn ($q) => $q->where('is_active', true))->whereHas('cycle', fn ($q) => $q->where('is_active', true)->whereHas('university', fn ($q) => $q->where('context_key', 'current')->where('is_active', true)));
+        return $query->where('is_active', true)->whereHas('faculty', fn ($q) => $q->where('is_active', true))->whereHas('cycle', fn ($q) => $q->where('is_active', true)->whereHas('university', fn ($q) => InstitutionContext::constrain($q)->where('is_active', true)));
     }
 
     public function faculty()

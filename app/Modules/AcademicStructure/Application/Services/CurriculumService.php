@@ -16,6 +16,7 @@ use App\Models\Student\AcademicEnrollment;
 use App\Models\Student\AcademicOffering;
 use App\Models\Student\AcademicSession;
 use App\Models\User;
+use App\Modules\Platform\Application\InstitutionContext;
 use App\Modules\Student\Application\Services\Audit;
 use App\Modules\Teaching\Application\Services\DraftCurriculumSchedule;
 use App\Modules\Teaching\Application\Services\LegacyOfferingScope;
@@ -590,7 +591,7 @@ class CurriculumService
                 if ($action === 'publish' && $owned->academic_year_id !== null) {
                     AcademicYear::lockForUpdate()->findOrFail($owned->academic_year_id);
                 }
-                University::where('context_key', 'current')->lockForUpdate()->firstOrFail();
+                InstitutionContext::query()->lockForUpdate()->firstOrFail();
             }
             $version = $this->locked($owned);
             $this->checkRevision($version, $revision);
@@ -799,7 +800,7 @@ class CurriculumService
 
     public function resolveNew(AcademicEnrollment $entry, User $actor, ?int $programId = null): void
     {
-        if (! Gate::forUser($actor)->allows('manage', $entry) || ! University::where('context_key', 'current')->exists() || $entry->curriculum_version_id !== null) {
+        if (! Gate::forUser($actor)->allows('manage', $entry) || ! InstitutionContext::query()->exists() || $entry->curriculum_version_id !== null) {
             return;
         }
 

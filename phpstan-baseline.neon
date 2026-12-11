@@ -94,19 +94,19 @@ parameters:
 			message: '#^Relation ''academicFaculties'' is not found in App\\Models\\User model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
-			path: app/Http/Controllers/PlatformController.php
+			path: app/Modules/Platform/Infrastructure/Http/Controllers/PlatformAdministratorController.php
 
 		-
 			message: '#^Relation ''actor'' is not found in App\\Models\\Student\\AcademicAudit model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
-			path: app/Http/Controllers/PlatformController.php
+			path: app/Modules/Platform/Application/PlatformActivity.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>full_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
-			path: app/Http/Controllers/PlatformController.php
+			path: app/Modules/Platform/Application/PlatformActivity.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\Level\:\:\$faculty\.$#'

@@ -581,7 +581,8 @@ body:has(#app .usk-dashboard[data-dashboard-theme='dark']) .admin-modal-overlay 
         [class~='bg-green-50'],
         [class~='bg-indigo-100'],
         [class~='bg-purple-100'],
-        [class~='hover:bg-emerald-50']:hover
+        [class~='hover:bg-emerald-50']:hover,
+        [class~='aria-[current=page]:bg-emerald-50'][aria-current='page']
     ) {
     background-color: var(--usk-night-positive);
 }

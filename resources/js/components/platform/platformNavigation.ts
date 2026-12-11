@@ -1,0 +1,64 @@
+import { Building2, FileWarning, LayoutDashboard, PauseCircle, UserCog, Wrench, type LucideIcon } from 'lucide-react';
+
+export type PlatformSection = { id: string; label: string; description: string; href: string; icon: LucideIcon; permission: string };
+
+const base = '/app/dashboard/platform';
+
+/**
+ * Sections de la console plateforme, dans l'ordre de la barre latérale. Chaque section n'apparaît que si le compte
+ * détient sa permission ; le serveur applique la même permission sur la route (le menu n'est jamais une protection).
+ * Les sections du cahier des charges encore à livrer (sécurité, monitoring, comptes, paramètres) s'ajoutent ici.
+ */
+export const platformSections: PlatformSection[] = [
+    {
+        id: 'overview',
+        label: 'Vue d’ensemble',
+        description: 'État de la plateforme et activité récente',
+        href: base,
+        icon: LayoutDashboard,
+        permission: 'view platform',
+    },
+    {
+        id: 'institution',
+        label: 'Établissement',
+        description: 'Nom officiel, code et sigle',
+        href: `${base}/institution`,
+        icon: Building2,
+        permission: 'configure platform institution',
+    },
+    {
+        id: 'modules',
+        label: 'Modules',
+        description: 'Mise en pause pendant une réparation',
+        href: `${base}/modules`,
+        icon: PauseCircle,
+        permission: 'view platform',
+    },
+    {
+        id: 'logs',
+        label: 'Journal technique',
+        description: 'Erreurs et avertissements de l’application',
+        href: `${base}/logs`,
+        icon: FileWarning,
+        permission: 'view platform monitoring',
+    },
+    {
+        id: 'administrators',
+        label: 'Administrateurs',
+        description: 'Administrateur de l’université',
+        href: `${base}/administrators`,
+        icon: UserCog,
+        permission: 'delegate institutional administration',
+    },
+    {
+        id: 'operations',
+        label: 'Opérations',
+        description: 'Maintenance sans effet sur les données',
+        href: `${base}/operations`,
+        icon: Wrench,
+        permission: 'maintain permission cache',
+    },
+];
+
+export const visiblePlatformSections = (permissions: readonly string[] | undefined) =>
+    platformSections.filter((section) => permissions?.includes(section.permission));

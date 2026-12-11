@@ -9,7 +9,6 @@ use App\Models\AcademicStructure\AcademicProgram;
 use App\Models\AcademicStructure\AcademicPromotion;
 use App\Models\AcademicStructure\AdmissionCohort;
 use App\Models\AcademicStructure\CurriculumVersion;
-use App\Models\AcademicStructure\University;
 use App\Models\AcademicYear;
 use App\Models\Classes;
 use App\Models\Courses;
@@ -23,6 +22,7 @@ use App\Modules\AcademicStructure\Application\Services\AnnualCurriculumFees;
 use App\Modules\AcademicStructure\Application\Services\CurriculumService;
 use App\Modules\AcademicStructure\Application\Services\StructureService;
 use App\Modules\AcademicStructure\Infrastructure\Http\Requests\SaveStructureRequest;
+use App\Modules\Platform\Application\InstitutionContext;
 use App\Modules\Student\Application\Services\AcademicStaffScope;
 use App\Modules\Teaching\Application\Services\TeachingScope;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -45,7 +45,7 @@ class StructureController extends Controller
             return redirect()->route('dashboard.admin.faculties.index');
         }
 
-        $institution = University::with('site')->where('context_key', 'current')->first();
+        $institution = InstitutionContext::query()->with('site')->first();
         $scope = fn ($q) => $q->where('university_id', $institution?->id ?? -1);
         $program = ! empty($filters['program']) ? $this->structure->program($filters['program']) : null;
         $version = ! empty($filters['version']) ? $this->curricula->owned($filters['version'])->load('units.items') : null;

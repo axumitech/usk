@@ -4,7 +4,6 @@ namespace App\Modules\Faculty\Infrastructure\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\AcademicStructure\AcademicProgram;
-use App\Models\AcademicStructure\University;
 use App\Models\Faculty;
 use App\Modules\Faculty\Application\UseCases\CreateFaculty;
 use App\Modules\Faculty\Application\UseCases\DeleteFaculty;
@@ -13,6 +12,7 @@ use App\Modules\Faculty\Domain\Exceptions\DuplicateFacultyException;
 use App\Modules\Faculty\Domain\Repositories\FacultyRepository;
 use App\Modules\Faculty\Infrastructure\Http\Requests\StoreFacultyRequest;
 use App\Modules\Faculty\Infrastructure\Http\Requests\UpdateFacultyRequest;
+use App\Modules\Platform\Application\InstitutionContext;
 use App\Modules\Teaching\Application\Services\TeachingScope;
 use App\Modules\Student\Application\Services\DepartmentOrientation;
 use Illuminate\Http\Request;
@@ -24,7 +24,7 @@ final class FacultyController extends Controller
     public function index(Request $request)
     {
         $selection = $request->validate(['faculty' => 'nullable|integer']);
-        $institution = University::where('context_key', 'current')->first(['id', 'name', 'department_choice_year']);
+        $institution = InstitutionContext::query()->first(['id', 'name', 'department_choice_year']);
         $viewDepartments = Gate::allows('viewAny', AcademicProgram::class);
         $departmentUniversityId = $viewDepartments ? $institution?->id : null;
         // Un responsable rattaché à des facultés (doyen, vice-doyen…) ne voit que les siennes.

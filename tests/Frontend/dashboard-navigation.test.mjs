@@ -28,6 +28,9 @@ vm.runInNewContext(compile(adminSource), { module: admin, exports: admin.exports
 const studentSource = await readFile(new URL('../../resources/js/components/student/navigation.ts', import.meta.url), 'utf8');
 const student = { exports: {} };
 vm.runInNewContext(compile(studentSource), { module: student, exports: student.exports, URL, URLSearchParams, require: name => name === 'lucide-react' ? icons : require(name) });
+const platformSource = await readFile(new URL('../../resources/js/components/platform/platformNavigation.ts', import.meta.url), 'utf8');
+const platform = { exports: {} };
+vm.runInNewContext(compile(platformSource), { module: platform, exports: platform.exports, require: name => name === 'lucide-react' ? icons : require(name) });
 let page;
 function sidebarModule(react = React, environment = {}) {
     const module = { exports: {} };
@@ -39,6 +42,7 @@ function sidebarModule(react = React, environment = {}) {
     require(name) {
         if (name === '@/components/layouts/Dashboard/adminNavigation') return admin.exports;
         if (name === '@/components/student/navigation') return student.exports;
+        if (name === '@/components/platform/platformNavigation') return platform.exports;
         if (name === '@/utils/sweetAlert') return {};
         if (name === '@inertiajs/react') return { usePage: () => page };
         if (name === 'lucide-react') return icons;
@@ -171,12 +175,27 @@ test('Le mobile masque un panneau fermé et conserve le lien actif dans le panne
     assert.match(linkTag(opened, '/app/dashboard/admin/finance'), /aria-current="page"/);
 });
 
+const PLATFORM_GRANTS = ['view platform', 'configure platform institution', 'delegate institutional administration', 'maintain permission cache', 'view platform monitoring'];
+
 test('Le super-admin plateforme ne reçoit pas la navigation institutionnelle', () => {
-    const user = actor([], true);
-    const markup = sidebar('super-admin', 'platform', { props: propsFor(user) });
+    const user = actor(PLATFORM_GRANTS, true);
+    const markup = sidebar('super-admin', 'platform', { props: propsFor(user), url: '/app/dashboard/platform/modules' });
     assert.ok(linkTag(markup, '/app/dashboard/platform'));
+    assert.match(linkTag(markup, '/app/dashboard/platform/modules'), /aria-current="page"/);
     assert.equal(linkTag(markup, '/app/dashboard/admin/finance'), undefined);
     assert.equal(linkTag(markup, '/app/dashboard/admin/schedule/resources'), undefined);
+});
+
+test('La console plateforme ne montre que les sections dont le compte détient la permission', () => {
+    const all = sidebar('super-admin', 'platform', { props: propsFor(actor(PLATFORM_GRANTS)) });
+    for (const section of platform.exports.platformSections) {
+        assert.ok(linkTag(all, section.href), section.href);
+    }
+    const reader = sidebar('super-admin', 'platform', { props: propsFor(actor(['view platform'])) });
+    assert.ok(linkTag(reader, '/app/dashboard/platform/modules'));
+    for (const href of ['/app/dashboard/platform/institution', '/app/dashboard/platform/logs', '/app/dashboard/platform/administrators', '/app/dashboard/platform/operations']) {
+        assert.equal(linkTag(reader, href), undefined, href);
+    }
 });
 
 test('L’espace étudiant conserve les destinations de son année et ses accès propres', () => {

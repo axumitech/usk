@@ -5,8 +5,8 @@ namespace App\Modules\AcademicStructure\Application\Services;
 use App\Models\AcademicStructure\AcademicProgram;
 use App\Models\AcademicStructure\AcademicPromotion;
 use App\Models\AcademicStructure\AdmissionCohort;
-use App\Models\AcademicStructure\University;
 use App\Models\AcademicYear;
+use App\Modules\Platform\Application\InstitutionContext;
 use App\Modules\Student\Application\Services\Audit;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -17,7 +17,7 @@ final class AnnualProgramPreparation
     /** Runs inside the year opening transaction. */
     public function prepareYear(AcademicYear $year, ?int $actorId): void
     {
-        $institutionId = University::where('context_key', 'current')->where('is_active', true)->value('id');
+        $institutionId = InstitutionContext::query()->where('is_active', true)->value('id');
         if ($institutionId === null || ($year->university_id !== null && (int) $year->university_id !== (int) $institutionId)) {
             return;
         }

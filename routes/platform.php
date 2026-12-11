@@ -1,0 +1,38 @@
+<?php
+
+use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformAdministratorController;
+use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformInstitutionController;
+use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformLogController;
+use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformModuleController;
+use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformOperationsController;
+use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformOverviewController;
+use Illuminate\Support\Facades\Route;
+
+/*
+ * Console plateforme (super administrateur), incluse dans le groupe `dashboard.` de routes/application.php :
+ * elle hérite de auth, verified, RestrictPlatformWorkspace, RequireTwoFactorEnrollment et RequireRecentTwoFactor.
+ * Toute route d'écriture doit figurer dans security.mfa.step_up_routes (vérifié par PlatformStepUpCoverageTest).
+ */
+Route::prefix('platform')->name('platform.')->middleware(['role:super-admin', 'can:view platform'])->group(function () {
+    Route::get('/', PlatformOverviewController::class)->name('index');
+
+    Route::middleware('can:configure platform institution')->controller(PlatformInstitutionController::class)->group(function () {
+        Route::get('/institution', 'edit')->name('institution.edit');
+        Route::put('/institution', 'update')->name('institution');
+    });
+
+    Route::get('/modules', [PlatformModuleController::class, 'index'])->name('modules.index');
+    Route::post('/modules/{module}', [PlatformModuleController::class, 'update'])->middleware(['can:maintain permission cache', 'throttle:10,1'])->name('module');
+
+    Route::get('/logs', PlatformLogController::class)->middleware('can:view platform monitoring')->name('logs');
+
+    Route::middleware('can:delegate institutional administration')->controller(PlatformAdministratorController::class)->group(function () {
+        Route::get('/administrators', 'index')->name('administrators.index');
+        Route::post('/administrators', 'store')->middleware('throttle:5,1')->name('delegate');
+    });
+
+    Route::middleware('can:maintain permission cache')->controller(PlatformOperationsController::class)->group(function () {
+        Route::get('/operations', 'index')->name('operations');
+        Route::post('/permission-cache', 'refresh')->middleware('throttle:5,1')->name('refresh');
+    });
+});

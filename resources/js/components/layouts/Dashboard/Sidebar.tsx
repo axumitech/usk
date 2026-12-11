@@ -1,4 +1,5 @@
 import { activeAdminDestination, visibleAdminNavigation } from '@/components/layouts/Dashboard/adminNavigation';
+import { visiblePlatformSections } from '@/components/platform/platformNavigation';
 import { studentHref, studentModules, studentSectionAccess } from '@/components/student/navigation';
 import type { Permission } from '@/components/student/types';
 import Alert from '@/utils/sweetAlert';
@@ -158,8 +159,8 @@ const Sidebar = ({
         },
         {
             id: 'platform',
-            label: 'Technique',
-            ariaLabel: 'Espace technique',
+            label: 'Plateforme',
+            ariaLabel: 'Console plateforme',
             icon: <Wrench size={22} />,
         },
     ];
@@ -260,9 +261,14 @@ const Sidebar = ({
                     ],
                 },
                 platform: {
-                    title: 'Espace technique',
-                    description: 'État, journal, modules en pause',
-                    items: [{ id: 'platform-home', label: 'Espace technique', icon: <Wrench size={18} />, href: route('dashboard.platform.index') }],
+                    title: 'Console plateforme',
+                    description: 'Supervision technique de l’installation',
+                    items: visiblePlatformSections(page.props.auth?.user?.permissions).map((section) => ({
+                        id: `platform-${section.id}`,
+                        label: section.label,
+                        icon: <section.icon size={18} />,
+                        href: section.href,
+                    })),
                 },
                 enrollments: {
                     title: 'Inscriptions',

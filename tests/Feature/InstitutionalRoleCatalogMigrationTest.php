@@ -19,6 +19,7 @@ final class InstitutionalRoleCatalogMigrationTest extends TestCase
 
     private const CATALOG = 'migrations/2026_11_19_202000_install_institutional_role_catalog.php';
     private const PLATFORM = 'migrations/2026_11_19_200000_separate_platform_administration.php';
+    private const CONSOLE = 'migrations/2026_12_12_100000_grant_platform_console_permissions.php';
 
     public function test_migrate_without_seeding_installs_the_catalog_without_assigning_accounts(): void
     {
@@ -101,6 +102,8 @@ final class InstitutionalRoleCatalogMigrationTest extends TestCase
         if (DB::getDriverName() === 'mysql') {
             DB::connection()->commit();
         }
+        // migrate:rollback retire d'abord les migrations plus récentes qui écrivent dans le même journal.
+        (require database_path(self::CONSOLE))->down();
         $catalog->down();
         $platform->down();
         $this->assertFalse(Schema::hasTable('department_staff'));

@@ -2,10 +2,10 @@
 
 namespace App\Modules\Student\Application\Services;
 
-use App\Models\AcademicStructure\University;
 use App\Models\Student\AcademicEnrollment;
 use App\Models\Student\StudentPayment;
 use App\Modules\Documents\Application\DocumentPdf;
+use App\Modules\Platform\Application\InstitutionContext;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
@@ -24,7 +24,7 @@ final class FinanceReceiptService
             'reference' => $payment->reference, 'uuid' => $payment->uuid, 'amount_cents' => (int) $payment->amount_cents, 'currency' => $payment->currency, 'method' => $payment->method,
             'name' => trim(implode(' ', array_filter([$entry->profile->user->last_name, $entry->profile->user->post_name, $entry->profile->user->first_name]))),
             'matricule' => $entry->profile->matricule ?? $entry->matricule, 'faculty' => $entry->level->faculty->name, 'level' => $entry->level->title, 'year' => $entry->academicYear->title,
-            'institution' => University::where('context_key', 'current')->value('name') ?? config('app.name'), 'confirmed_at' => $payment->confirmed_at->toIso8601String(), 'confirmed_by' => $payment->confirmed_by,
+            'institution' => InstitutionContext::query()->value('name') ?? config('app.name'), 'confirmed_at' => $payment->confirmed_at->toIso8601String(), 'confirmed_by' => $payment->confirmed_by,
             'kind_title' => $this->kindTitle($entry, $payment->kind),
         ]]));
     }
