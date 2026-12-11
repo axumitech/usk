@@ -5,12 +5,15 @@ namespace Tests\Feature;
 use App\Jobs\SendPushNotification;
 use App\Models\User;
 use App\Notifications\FinancialOperationNotice;
+use App\Notifications\AcademicEnrollmentChanged;
 use App\Notifications\StaffInvitation;
+use App\Support\Push\PushNoticePresenter;
 use App\Support\Push\WhasendPush;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
@@ -129,5 +132,30 @@ final class WhasendPushTest extends TestCase
         $this->actingAs($intruder)->get('/app/push/notifications/'.$owner->notifications()->sole()->id)
             ->assertRedirect('/app/dashboard');
         $this->assertNull($owner->notifications()->sole()->read_at);
+    }
+
+    public function test_a_notice_without_details_still_gets_a_body(): void
+    {
+        $content = app(PushNoticePresenter::class)->present(AcademicEnrollmentChanged::class, ['status' => 'confirmed']);
+
+        $this->assertSame('Votre inscription académique est confirmée', $content['title']);
+        $this->assertNotSame('', $content['body']);
+    }
+
+    public function test_a_refused_subscription_and_a_push_without_devices_are_logged(): void
+    {
+        Http::fake(['whasend.test/*' => Http::sequence()
+            ->push(['error' => ['code' => 'validation_failed']], 422)
+            ->push(['data' => ['status' => 'no_subscribers']], 202)]);
+        Log::spy();
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->postJson('/app/push/subscription', ['endpoint' => 'https://push.example/abc', 'keys' => ['p256dh' => 'p', 'auth' => 'a']])
+            ->assertStatus(502);
+        (new SendPushNotification($user->id, 'n-1', ['title' => 'T', 'body' => 'B']))->handle(app(WhasendPush::class));
+
+        Log::shouldHaveReceived('warning')->withArgs(fn ($message, $context) => str_contains($message, 'Abonnement push refusé') && $context['code'] === 'validation_failed')->once();
+        Log::shouldHaveReceived('info')->withArgs(fn ($message, $context) => str_contains($message, 'sans appareil abonné') && $context['user'] === $user->id)->once();
     }
 }

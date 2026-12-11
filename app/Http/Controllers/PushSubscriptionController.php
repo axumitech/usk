@@ -8,6 +8,7 @@ use App\Notifications\AcademicScheduleNotice;
 use App\Notifications\EnrollmentDocumentReplacement;
 use App\Support\Push\WhasendPush;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -33,6 +34,11 @@ final class PushSubscriptionController
             'endpoint' => $subscription['endpoint'],
             'keys' => ['p256dh' => $subscription['keys']['p256dh'], 'auth' => $subscription['keys']['auth']],
         ], $request->userAgent()), report: false);
+
+        if (! $response?->successful()) {
+            // Sans cette trace, un abonnement refusé ne laisse que « Activer » réaffiché côté navigateur.
+            Log::warning('Abonnement push refusé par Whasend.', ['user' => $request->user()->id, 'status' => $response?->status(), 'code' => $response?->json('error.code')]);
+        }
 
         return response()->noContent($response?->successful() ? 204 : 502);
     }
