@@ -59,7 +59,8 @@ self.addEventListener('push', (event) => {
         notification = { title: 'USK', body: event.data ? event.data.text() : '' };
     }
 
-    event.waitUntil(
+    event.waitUntil(Promise.all([
+        setBadge(notification.data?.badge),
         self.registration.showNotification(notification.title || 'USK', {
             body: notification.body || '',
             icon: notification.icon || '/pwa/icon-192.png',
@@ -69,8 +70,19 @@ self.addEventListener('push', (event) => {
             tag: notification.tag || notification.id,
             data: { id: notification.id, url: pushTarget(notification.url).href },
         }),
-    );
+    ]));
 });
+
+// Pastille de l'icône de l'app installée : nombre de non-lus envoyé avec chaque push.
+async function setBadge(count) {
+    if (!Number.isInteger(count) || !('setAppBadge' in self.navigator)) return;
+    try {
+        if (count > 0) await self.navigator.setAppBadge(count);
+        else await self.navigator.clearAppBadge();
+    } catch {
+        // Non pris en charge ici (onglet non installé, réglage du système) : la notification s'affiche quand même.
+    }
+}
 
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();

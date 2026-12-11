@@ -51,7 +51,7 @@ export default function Notifications({ notifications, studentChrome }: { notifi
     const { filter, items, unread_count: unread } = notifications;
     const selected = studentChrome.options.find((option) => option.id === studentChrome.academic_id);
     const home = selected ? studentHref('overview', selected.id) : '/app/dashboard/enrollments';
-    usePoll(30000, { only: ['notifications'] });
+    usePoll(30000, { only: ['notifications', 'notificationBadge'] });
 
     return (
         <Dashboard>

@@ -130,6 +130,8 @@ class HandleInertiaRequests extends Middleware
                     ]),
                 ];
             },
+            // Pastille de l'icône de l'app installée (API Badging).
+            'notificationBadge' => fn () => $request->user() && $request->is('app/*') ? app(StudentNotifications::class)->badgeCount($request->user()) : null,
             'studentNotifications' => function () use ($request) {
                 $user = $request->user();
 

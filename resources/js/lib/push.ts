@@ -78,6 +78,7 @@ export async function disablePush(userId: number): Promise<void> {
  * mais le choix de l'utilisateur est conservé et l'abonnement est recréé à sa prochaine connexion.
  */
 export async function releasePushOnLogout(): Promise<void> {
+    setAppBadge(0);
     if (!isPushSupported()) return;
     await Promise.race([unsubscribeBrowser().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 2500))]);
 }
@@ -110,4 +111,11 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
     const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
     const raw = atob((base64String + padding).replace(/-/g, '+').replace(/_/g, '/'));
     return Uint8Array.from(raw, (char) => char.charCodeAt(0));
+}
+
+/** Pastille de l'icône de l'app installée (API Badging) ; sans effet là où elle n'existe pas. */
+export function setAppBadge(count: number | null | undefined): void {
+    if (typeof navigator === 'undefined' || !('setAppBadge' in navigator) || typeof count !== 'number') return;
+    const update = count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge();
+    void update.catch(() => {});
 }

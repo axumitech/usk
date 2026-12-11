@@ -158,4 +158,32 @@ final class WhasendPushTest extends TestCase
         Log::shouldHaveReceived('warning')->withArgs(fn ($message, $context) => str_contains($message, 'Abonnement push refusé') && $context['code'] === 'validation_failed')->once();
         Log::shouldHaveReceived('info')->withArgs(fn ($message, $context) => str_contains($message, 'sans appareil abonné') && $context['user'] === $user->id)->once();
     }
+
+    public function test_each_push_carries_the_unread_count_for_the_app_icon_badge(): void
+    {
+        Queue::fake();
+        $user = User::factory()->create();
+        $user->notify(new FinancialOperationNotice(['reference' => 'A', 'status' => 'confirmed', 'academic_enrollment_id' => 1]));
+        $user->notifications()->update(['read_at' => now()]);
+
+        $user->notify(new FinancialOperationNotice(['reference' => 'B', 'status' => 'confirmed', 'academic_enrollment_id' => 1]));
+        $user->notify(new FinancialOperationNotice(['reference' => 'C', 'status' => 'cancelled', 'academic_enrollment_id' => 1]));
+
+        $badges = Queue::pushed(SendPushNotification::class)->map(fn (SendPushNotification $job) => $job->notification['data']['badge'])->all();
+        $this->assertSame([1, 1, 2], $badges);
+    }
+
+    public function test_the_badge_counts_only_unread_notices_shown_in_a_bell(): void
+    {
+        Queue::fake();
+        $user = User::factory()->create();
+        $badge = fn () => app(\App\Modules\Student\Application\Services\StudentNotifications::class)->badgeCount($user);
+        $user->notify(new FinancialOperationNotice(['reference' => 'A', 'status' => 'confirmed', 'academic_enrollment_id' => 1]));
+        $user->notify(new FinancialOperationNotice(['reference' => 'B', 'status' => 'confirmed', 'academic_enrollment_id' => 1]));
+        $user->notifications()->create(['id' => (string) \Illuminate\Support\Str::uuid(), 'type' => 'App\\Notifications\\Unknown', 'data' => []]);
+        $this->assertSame(2, $badge());
+
+        $user->notifications()->where('type', FinancialOperationNotice::class)->limit(1)->get()->each->markAsRead();
+        $this->assertSame(1, $badge());
+    }
 }

@@ -1,4 +1,5 @@
 import { ToastHost } from '@/components/admin/toast';
+import AppBadgeSync from '@/components/system/AppBadgeSync';
 import NavigationFeedback from '@/components/system/NavigationFeedback';
 import NetworkFailureNotice from '@/components/system/NetworkFailureNotice';
 import PwaExperience from '@/components/system/PwaExperience';
@@ -23,6 +24,7 @@ createInertiaApp({
                 <ToastHost />
                 <NetworkFailureNotice />
                 <RealtimeSync />
+                <AppBadgeSync initial={(props.initialPage.props as { notificationBadge?: number | null }).notificationBadge} />
                 {isPwa && <PwaExperience />}
             </NavigationFeedback>
         );
