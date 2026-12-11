@@ -27,7 +27,7 @@ export default function AdminNotifications({ audience = 'admin' }: { audience?: 
     const [open, setOpen] = useState(false);
     const panel = useRef<HTMLDivElement>(null);
     const toggle = useRef<HTMLButtonElement>(null);
-    usePoll(30000, { only: [propName[audience]] });
+    usePoll(30000, { only: [propName[audience], 'notificationBadge'] });
     useEffect(() => {
         if (!open) return;
         const close = (event: PointerEvent) => {

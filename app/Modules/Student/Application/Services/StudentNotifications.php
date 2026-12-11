@@ -65,6 +65,17 @@ final class StudentNotifications
         return $query;
     }
 
+    /**
+     * Pastille de l'icône de l'app : notifications non lues que l'utilisateur retrouve dans une cloche
+     * (étudiant, enseignant ou personnel). Même valeur dans l'app ouverte et dans chaque push.
+     */
+    public function badgeCount(User $user): int
+    {
+        return $user->unreadNotifications()
+            ->whereIn('type', [...array_keys(self::KINDS), EnrollmentDocumentReplacement::class, StaffActionNotice::class])
+            ->count();
+    }
+
     public function summary(User $user, bool $teacherOnly = false): array
     {
         $notifications = $this->query($user, $teacherOnly);

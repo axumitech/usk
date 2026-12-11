@@ -5,7 +5,7 @@ import { studentHref } from './navigation';
 
 export default function StudentNotificationBell({ academic, active }: { academic?: number | null; active?: boolean }) {
     const { studentNotifications } = usePage<{ studentNotifications?: { unread_count: number } | null }>().props;
-    usePoll(30000, { only: ['studentNotifications'] });
+    usePoll(30000, { only: ['studentNotifications', 'notificationBadge'] });
     const unread = studentNotifications?.unread_count ?? 0;
 
     return (

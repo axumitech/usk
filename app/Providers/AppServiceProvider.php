@@ -116,17 +116,19 @@ class AppServiceProvider extends ServiceProvider
             if ($content === null) {
                 return;
             }
-            $userId = (int) $event->notifiable->getKey();
+            $user = $event->notifiable;
+            $userId = (int) $user->getKey();
             $noticeId = (string) $stored->getKey();
             $payload = $content + [
                 'url' => route('push.notifications.open', $noticeId, false),
                 'tag' => $noticeId,
                 'icon' => '/pwa/icon-192.png',
             ];
-            \Illuminate\Support\Facades\DB::afterCommit(fn () => rescue(
-                fn () => \App\Jobs\SendPushNotification::dispatch($userId, $noticeId, $payload),
-                report: false,
-            ));
+            \Illuminate\Support\Facades\DB::afterCommit(fn () => rescue(function () use ($user, $userId, $noticeId, $payload) {
+                // Pastille de l'icône : nombre de non-lus une fois la notification enregistrée.
+                $payload['data'] = ['badge' => app(\App\Modules\Student\Application\Services\StudentNotifications::class)->badgeCount($user)];
+                \App\Jobs\SendPushNotification::dispatch($userId, $noticeId, $payload);
+            }, report: false));
         });
         \App\Models\User::deleted(function (\App\Models\User $user): void {
             if (app(\App\Support\Push\WhasendPush::class)->enabled()) {
