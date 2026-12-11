@@ -1,5 +1,13 @@
 <?php
 
+// Privé = lisible par le groupe du serveur web (www-data), fermé aux autres comptes du serveur.
+// Le site (PHP-FPM, www-data) et les workers ou sauvegardes (deploy, membre de www-data) lisent
+// les fichiers les uns des autres ; les dossiers transmettent leur groupe (setgid).
+$groupReadable = [
+    'file' => ['public' => 0644, 'private' => 0640],
+    'dir' => ['public' => 0755, 'private' => 0750],
+];
+
 return [
 
     /*
@@ -33,6 +41,7 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
+            'permissions' => $groupReadable,
             'serve' => true,
             'throw' => false,
             'report' => false,
@@ -51,6 +60,7 @@ return [
             'driver' => 'local',
             'root' => storage_path('app/private'),
             'visibility' => 'private', // (ignoré en local driver mais ok)
+            'permissions' => $groupReadable,
             'throw' => false,
         ],
 
