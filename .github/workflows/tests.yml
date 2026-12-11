@@ -27,7 +27,8 @@ jobs:
           php-version: 8.4
           tools: composer:v2
           extensions: gd, pdo_sqlite, zip
-          coverage: xdebug
+          # Aucun rapport de couverture n'est produit : Xdebug ne ferait que ralentir PHP.
+          coverage: none
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -37,6 +38,13 @@ jobs:
 
       - name: Install Node Dependencies
         run: npm ci
+
+      - name: Cache Composer packages
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
 
       - name: Install Dependencies
         run: composer install --no-interaction --prefer-dist --optimize-autoloader
@@ -62,7 +70,8 @@ jobs:
         run: php artisan key:generate
 
       - name: Tests
-        run: ./vendor/bin/phpunit
+        # Un processus par cœur (ParaTest), chacun avec sa propre base SQLite en mémoire.
+        run: php artisan test --parallel
 
   postgres-integration:
     runs-on: ubuntu-latest
@@ -90,6 +99,14 @@ jobs:
         with:
           php-version: '8.2'
           extensions: pdo_pgsql, gd, zip
+          coverage: none
+      - name: Cache Composer packages
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
       - run: composer install --no-interaction --prefer-dist --optimize-autoloader
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:

@@ -24,6 +24,7 @@
     },
     "require-dev": {
         "barryvdh/laravel-ide-helper": "^3.6",
+        "brianium/paratest": "^7.8",
         "fakerphp/faker": "^1.23",
         "larastan/larastan": "^3.16",
         "laravel/pail": "^1.2.2",
