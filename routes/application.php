@@ -61,6 +61,7 @@ use App\Modules\Student\Infrastructure\Http\Controllers\StudentMaterialsControll
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentNfcCardController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentNotificationsController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentPathwayController;
+use App\Modules\Student\Infrastructure\Http\Controllers\StudentPeersController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentPaymentProofController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentPortalController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentProfileController;
@@ -499,6 +500,11 @@ Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', 'verified', 
         Route::get('/profile/photo', [StudentProfileController::class, 'photo'])->name('profile.photo');
         Route::get('/submissions/{submission}/download', 'downloadSubmission')->name('submissions.download');
         Route::get('/pathway', StudentPathwayController::class)->name('pathway');
+        Route::get('/colleagues', [StudentPeersController::class, 'colleagues'])->name('colleagues');
+        Route::get('/colleagues/{key}/photo', [StudentPeersController::class, 'colleaguePhoto'])->where('key', '[a-f0-9]{24}')->name('colleagues.photo');
+        Route::get('/teachers', [StudentPeersController::class, 'teachers'])->name('teachers');
+        Route::get('/teachers/{key}/photo', [StudentPeersController::class, 'teacherPhoto'])->where('key', '[a-f0-9]{24}')->name('teachers.photo');
+        Route::put('/sharing', [StudentPeersController::class, 'updateSharing'])->middleware('throttle:20,1')->name('sharing.update');
         Route::get('/program', [StudentProgramController::class, 'show'])->name('program');
         Route::get('/program/calendar.ics', [StudentProgramController::class, 'calendar'])->name('program.calendar');
         Route::get('/program/{event}/calendar.ics', [StudentProgramController::class, 'calendar'])

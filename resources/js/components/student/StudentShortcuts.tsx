@@ -55,7 +55,16 @@ const groups = [
     },
     { label: 'Annonces', icon: Megaphone, color: 'rose', items: [['Annonces de l’université', 'announcements']] },
     { label: 'Paiements', icon: CreditCard, color: 'sky', items: [['Historique et reçus', 'transactions']] },
-    { label: 'Mon compte', icon: UserRound, color: 'sand', items: [['Carte étudiante', 'card']] },
+    {
+        label: 'Mon compte',
+        icon: UserRound,
+        color: 'sand',
+        items: [
+            ['Carte étudiante', 'card'],
+            ['Mes collègues', 'colleagues'],
+            ['Mes professeurs', 'teachers'],
+        ],
+    },
 ] as const;
 
 export default function StudentShortcuts({

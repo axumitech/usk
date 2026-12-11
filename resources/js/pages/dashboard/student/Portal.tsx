@@ -23,6 +23,7 @@ import StudentOverview from '@/components/student/StudentOverview';
 import StudentProfileForm, { StudentPasswordModal } from '@/components/student/StudentProfileForm';
 import StudentSchedule from '@/components/student/StudentSchedule';
 import StudentSchoolServices from '@/components/student/StudentSchoolServices';
+import StudentSharingSettings from '@/components/student/StudentSharingSettings';
 import StudentShortcuts from '@/components/student/StudentShortcuts';
 import StudentWelcome from '@/components/student/StudentWelcome';
 import { labels, type AssessmentActivity, type PortalProps, type Resource } from '@/components/student/types';
@@ -496,11 +497,14 @@ export default function Portal(props: PortalProps) {
                         <>
                             <ProfileSubpageHeading academic={academic.id} title={title} />
                             {view === 'settings' ? (
-                                <ProfileSettings
-                                    academic={academic.id}
-                                    onPassword={() => setPasswordOpen(true)}
-                                    onGuide={() => setGuideRequest((value) => value + 1)}
-                                />
+                                <>
+                                    <ProfileSettings
+                                        academic={academic.id}
+                                        onPassword={() => setPasswordOpen(true)}
+                                        onGuide={() => setGuideRequest((value) => value + 1)}
+                                    />
+                                    {props.sharing && <StudentSharingSettings academic={academic.id} sharing={props.sharing} onFeedback={notify} />}
+                                </>
                             ) : (
                                 props.profile_form && (
                                     <StudentProfileForm

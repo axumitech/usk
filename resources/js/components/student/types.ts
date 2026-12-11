@@ -241,6 +241,7 @@ export type PortalProps = {
     studentChrome?: import('./StudentChrome').StudentChromeData | null;
     profile_view?: 'overview' | 'personal' | 'photo' | 'settings' | null;
     profile_edit_field?: string | null;
+    sharing?: import('./StudentSharingSettings').StudentSharing | null;
     profile_completion?: StudentProfileCompletion | null;
     finance_schedule?: FinanceDueLine[];
     first_installment?: FirstInstallment | null;

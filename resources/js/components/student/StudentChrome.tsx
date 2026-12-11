@@ -33,7 +33,7 @@ const tabGroups: Record<string, string[]> = {
     courses: ['program', 'academics', 'schedule', 'attendance', 'absences', 'materials', 'assignments', 'evaluations', 'course-detail'],
     results: ['assessments'],
     fees: ['annual-fees', 'transactions'],
-    profile: ['card', 'documents', 'pathway'],
+    profile: ['card', 'documents', 'pathway', 'colleagues', 'teachers'],
 };
 
 export function studentChromeHref(section: string, academic?: number | null) {
@@ -73,6 +73,8 @@ function yearDestination(section: string) {
         'transactions',
         'profile',
         'pathway',
+        'colleagues',
+        'teachers',
         'card',
         'documents',
         'requests',

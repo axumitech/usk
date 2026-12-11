@@ -412,6 +412,10 @@ class StudentPortalController extends Controller
                 return $eligibility->summary($eligibility->query()->findOrFail($entry->id));
             })() : null,
             'profile_form' => $section === 'profile' ? ['values' => array_merge(array_fill_keys(config('student_profile.detail_fields'), null), $entry->profile->personal_details ?? [], $entry->profile->user->only(['first_name', 'last_name', 'post_name', 'gender', 'email'])), 'provinces' => config('student_profile.provinces')] : null,
+            'sharing' => $section === 'profile' && $request->query('view') === 'settings' ? [
+                'fields' => collect(\App\Modules\Student\Application\Services\StudentPeers::SHAREABLE)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values(),
+                'selected' => \App\Modules\Student\Application\Services\StudentPeers::sharedFields($entry->getRelationValue('profile')),
+            ] : null,
             'profile_view' => $section === 'profile' ? match ($request->query('view')) {
                 'personal' => 'personal', 'photo' => 'photo', 'settings' => 'settings', default => 'overview',
             } : null,
