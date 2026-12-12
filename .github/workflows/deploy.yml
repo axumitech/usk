@@ -154,7 +154,7 @@ jobs:
             ${{ secrets.PHP_CLI }} artisan route:cache
             ${{ secrets.PHP_CLI }} artisan view:cache
             # Lot D : sauvegarde chiffrée avant toute migration ; en échec (clé absente, pg_dump), le déploiement s'arrête ici.
-            ${{ secrets.PHP_CLI }} artisan usk:backup
+            ${{ secrets.PHP_CLI }} artisan usk:backup --trigger=deploy
             ${{ secrets.PHP_CLI }} artisan migrate --force
             ${{ secrets.PHP_CLI }} artisan app:preflight --production --database --assets --runtime
 
@@ -180,5 +180,8 @@ jobs:
               elif [ "$(readlink "$BASE/current")" = "$REL" ]; then
                 unlink "$BASE/current"
               fi
+              # Historique de la console : au mieux, l'échec reste celui du déploiement.
+              (cd "$REL" && ${{ secrets.PHP_CLI }} artisan usk:deployment-record "${{ github.sha }}" --source=ci --status=rolled_back --actor="${{ github.actor }}") || true
               exit 1
             fi
+            ${{ secrets.PHP_CLI }} artisan usk:deployment-record "${{ github.sha }}" --source=ci --actor="${{ github.actor }}" || true

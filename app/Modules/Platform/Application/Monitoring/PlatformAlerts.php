@@ -38,6 +38,7 @@ final class PlatformAlerts
         $oldest = rescue(fn () => DB::table('jobs')->min('available_at'), null, false);
         $backup = $this->backupAge();
         $maxBackup = (int) config('backup.max_age_hours');
+        $lastBackup = rescue(fn () => DB::table('backup_runs')->where('kind', 'backup')->whereIn('status', ['succeeded', 'failed'])->orderByDesc('id')->first(['status', 'message']), null, false);
 
         return [
             $this->rule('database', 'Base de données inaccessible', SecurityMonitor::CRITICAL, 'select 1 refusé',
@@ -53,6 +54,9 @@ final class PlatformAlerts
             $this->rule('backup', 'Sauvegarde absente ou ancienne', SecurityMonitor::CRITICAL, 'plus de '.$maxBackup.' h',
                 $backup === null || $backup > $maxBackup * 3600 ? self::ALERT : self::OK,
                 $backup === null ? 'Aucune sauvegarde chiffrée trouvée.' : 'Dernière sauvegarde il y a '.intdiv($backup, 3600).' h.'),
+            $this->rule('backup_failed', 'Dernière sauvegarde en échec', SecurityMonitor::CRITICAL, 'la dernière sauvegarde enregistrée a échoué',
+                $lastBackup === null ? self::UNKNOWN : ($lastBackup->status === 'failed' ? self::ALERT : self::OK),
+                $lastBackup === null ? 'Aucune sauvegarde au registre.' : ($lastBackup->status === 'failed' ? 'Échec : '.($lastBackup->message ?? 'cause inconnue') : 'La dernière sauvegarde a réussi.')),
             $this->rule('error_rate', 'Taux d’erreurs serveur élevé', SecurityMonitor::CRITICAL, 'plus de '.$t['error_rate_percent'].' % de 5xx sur '.$t['error_rate_minutes'].' min (dès '.$t['error_rate_min_requests'].' requêtes)',
                 $requests === null ? self::UNKNOWN : ($requests >= $t['error_rate_min_requests'] && $errors / $requests * 100 > $t['error_rate_percent'] ? self::ALERT : self::OK),
                 $requests === null ? 'Pas de mesure récente des requêtes.' : $errors.' erreur(s) 5xx sur '.$requests.' requête(s).'),
