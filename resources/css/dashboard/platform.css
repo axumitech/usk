@@ -262,3 +262,74 @@
     color: var(--ds-muted);
     font-size: 12px;
 }
+.pf-fieldset {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius);
+}
+.pf-fieldset legend {
+    padding: 0 6px;
+    font-weight: 600;
+}
+.pf-status-line {
+    margin: 0;
+}
+.pf-check {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+}
+.pf-check small {
+    display: block;
+}
+.pf-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+    margin: 0;
+}
+.pf-stats > div {
+    padding: 12px 14px;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius);
+}
+.pf-stats dt {
+    color: var(--ds-muted);
+    font-size: 13px;
+}
+.pf-stats dd {
+    margin: 4px 0 0;
+    font-size: 20px;
+    font-weight: 700;
+}
+.pf-unavailable {
+    display: grid;
+    min-height: 100vh;
+    place-items: center;
+    padding: 24px;
+    background: var(--ds-bg);
+    color: var(--ds-text);
+    font-family: var(--ds-font);
+}
+.pf-unavailable .ds-card {
+    display: grid;
+    max-width: 560px;
+    gap: 12px;
+    justify-items: center;
+    padding: 32px;
+    text-align: center;
+}
+.pf-unavailable h1 {
+    margin: 0;
+    font-size: 24px;
+}
+.pf-unavailable .ds-muted {
+    margin: 0;
+}
+.pf-unavailable__reason {
+    margin: 0;
+    font-weight: 600;
+}

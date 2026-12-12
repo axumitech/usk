@@ -1147,12 +1147,6 @@ parameters:
 			path: app/Modules/AcademicStructure/Infrastructure/Http/Controllers/StructureController.php
 
 		-
-			message: '#^Relation ''site'' is not found in App\\Models\\AcademicStructure\\University model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Modules/AcademicStructure/Infrastructure/Http/Controllers/StructureController.php
-
-		-
 			message: '#^Relation ''units'' is not found in App\\Models\\AcademicStructure\\CurriculumVersion model\.$#'
 			identifier: larastan.relationExistence
 			count: 1

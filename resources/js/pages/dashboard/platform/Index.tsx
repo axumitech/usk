@@ -22,6 +22,7 @@ const actionLabels: Record<string, string> = {
     platform_module_paused: 'Module mis en maintenance',
     platform_module_resumed: 'Module rouvert',
     platform_module_disabled: 'Module désactivé',
+    platform_institution_status_changed: 'Statut de l’établissement modifié',
 };
 const readable = (action: string) => actionLabels[action] ?? action.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 

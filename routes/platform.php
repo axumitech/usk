@@ -19,6 +19,7 @@ Route::prefix('platform')->name('platform.')->middleware(['role:super-admin', 'c
     Route::middleware('can:configure platform institution')->controller(PlatformInstitutionController::class)->group(function () {
         Route::get('/institution', 'edit')->name('institution.edit');
         Route::put('/institution', 'update')->name('institution');
+        Route::post('/institution/status', 'status')->middleware(['can:manage platform institutions', 'throttle:5,1'])->name('institution.status');
     });
 
     Route::get('/modules', [PlatformModuleController::class, 'index'])->name('modules.index');
