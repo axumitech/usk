@@ -6,6 +6,7 @@ import {
     Palette,
     PauseCircle,
     ShieldCheck,
+    SlidersHorizontal,
     UserCog,
     Users,
     Wrench,
@@ -101,6 +102,14 @@ export const platformSections: PlatformSection[] = [
         href: `${base}/operations`,
         icon: Wrench,
         permission: 'maintain permission cache',
+    },
+    {
+        id: 'settings',
+        label: 'Paramètres',
+        description: 'Seuils d’alerte, destinataires, secrets',
+        href: `${base}/settings`,
+        icon: SlidersHorizontal,
+        permission: 'configure platform settings',
     },
 ];
 

@@ -75,6 +75,7 @@ const actionLabels: Record<string, string> = {
     platform_branding_draft_saved: 'Brouillon d’identité visuelle enregistré',
     platform_branding_published: 'Identité visuelle publiée',
     platform_branding_rolled_back: 'Identité visuelle : retour à la version précédente',
+    platform_settings_updated: 'Paramètres globaux modifiés',
     platform_account_recovered: 'Super administrateur récupéré depuis le serveur',
     institutional_account_activated: 'Compte activé par l’administration',
     institutional_account_deactivated: 'Compte désactivé par l’administration',

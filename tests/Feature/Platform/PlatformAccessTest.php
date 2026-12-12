@@ -22,6 +22,7 @@ final class PlatformAccessTest extends TestCase
         'dashboard.platform.administrators.index' => 'dashboard/platform/Administrators',
         'dashboard.platform.operations' => 'dashboard/platform/Operations',
         'dashboard.platform.branding' => 'dashboard/platform/Branding',
+        'dashboard.platform.settings' => 'dashboard/platform/Settings',
     ];
 
     protected function setUp(): void

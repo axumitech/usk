@@ -10,6 +10,7 @@ use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformMonitoringContr
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformOperationsController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformOverviewController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformSecurityController;
+use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformSettingsController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -31,6 +32,11 @@ Route::prefix('platform')->name('platform.')->middleware(['role:super-admin', 'c
         Route::put('/branding/draft', 'draft')->middleware('throttle:20,1')->name('branding.draft');
         Route::post('/branding/publish', 'publish')->middleware('throttle:10,1')->name('branding.publish');
         Route::post('/branding/rollback', 'rollback')->middleware('throttle:10,1')->name('branding.rollback');
+    });
+
+    Route::middleware('can:configure platform settings')->controller(PlatformSettingsController::class)->group(function () {
+        Route::get('/settings', 'index')->name('settings');
+        Route::put('/settings', 'update')->middleware('throttle:10,1')->name('settings.update');
     });
 
     Route::get('/modules', [PlatformModuleController::class, 'index'])->name('modules.index');
