@@ -51,7 +51,7 @@ final class ModuleCatalog
             'paths' => [
                 '=app', 'app/login', 'app/logout', 'app/register', 'app/auth', 'app/forgot-password', 'app/reset-password',
                 'app/two-factor-challenge', 'app/email', 'app/invitation-enseignant', 'app/demo', '=app/dashboard',
-                self::D.'account', self::D.'guide', self::A.'accounts', '='.self::D.'student', self::S.'overview', self::S.'profile', self::S.'welcome',
+                self::D.'account', self::D.'guide', self::A.'accounts', self::A.'support-access', '='.self::D.'student', self::S.'overview', self::S.'profile', self::S.'welcome',
             ],
             'tasks' => [],
             'notifications' => [StaffInvitation::class],
