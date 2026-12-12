@@ -113,7 +113,9 @@ final class SupportAccessTest extends TestCase
 
         $this->ask();
         $this->approve();
-        $this->actingAs($this->platform->fresh())->post(route('dashboard.platform.support.end', $this->grant()))->assertSessionHasNoErrors();
+        // Terminé depuis un écran d'administration : retour à la console, jamais vers la page devenue interdite.
+        $this->actingAs($this->platform->fresh())->from(route('dashboard.admin.faculties.index'))->post(route('dashboard.platform.support.end', $this->grant()))
+            ->assertSessionHasNoErrors()->assertRedirect(route('dashboard.platform.support'));
         $this->get(route('dashboard.admin.faculties.index'))->assertForbidden();
         $this->assertDatabaseHas('academic_audits', ['action' => 'platform_support_access_ended', 'actor_id' => $this->platform->id]);
     }

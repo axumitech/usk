@@ -26,7 +26,9 @@ l'université qui décide.
 2. **Décision** (administration, « Administration système › Accès d'assistance ») : approuver (commentaire facultatif)
    ou refuser (motif obligatoire). Double authentification récente exigée.
 3. **Accès** : un bandeau avec compte à rebours reste affiché chez le demandeur, et chez les administrateurs de
-   l'université tant que l'accès dure. Toute tentative d'écriture est refusée.
+   l'université tant que l'accès dure. Toute tentative d'écriture est refusée par le serveur ; à l'écran, les
+   commandes de modification (créer, modifier, supprimer, valider, exporter…) sont masquées, et une tentative
+   restante est arrêtée avec le message « Lecture seule ».
 4. **Fin** : expiration automatique, révocation par l'université, ou fin anticipée par le demandeur.
 
 ## Journalisation

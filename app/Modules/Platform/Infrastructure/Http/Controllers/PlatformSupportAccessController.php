@@ -39,6 +39,7 @@ final class PlatformSupportAccessController
         $data = $request->validate(['reason' => 'nullable|string|max:500']);
         $support->revoke($grant, $request->user(), trim((string) ($data['reason'] ?? '')) ?: 'Fin anticipée par le demandeur');
 
-        return back(303)->with('success', 'Accès d’assistance terminé.');
+        // Retour à la console : l'écran d'administration d'où l'on termine n'est plus lisible.
+        return redirect()->route('dashboard.platform.support', status: 303)->with('success', 'Accès d’assistance terminé.');
     }
 }
