@@ -1,7 +1,7 @@
 import HomeHero from '@/components/home/HomeHero';
 import App from '@/components/layouts/Home/App';
 import PublicImage from '@/components/seo/PublicImage';
-import { fields } from '@/lib/usk';
+import { fields } from '@/lib/fields';
 import { Link, usePage } from '@inertiajs/react';
 import { ArrowUpRight, BookOpen, Globe2, GraduationCap, MoveUpRight } from 'lucide-react';
 

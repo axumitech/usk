@@ -21,6 +21,7 @@ final class PlatformAccessTest extends TestCase
         'dashboard.platform.logs' => 'dashboard/platform/Logs',
         'dashboard.platform.administrators.index' => 'dashboard/platform/Administrators',
         'dashboard.platform.operations' => 'dashboard/platform/Operations',
+        'dashboard.platform.branding' => 'dashboard/platform/Branding',
     ];
 
     protected function setUp(): void
@@ -49,6 +50,7 @@ final class PlatformAccessTest extends TestCase
         $writes = [
             ['put', route('dashboard.platform.institution')], ['post', route('dashboard.platform.delegate')],
             ['post', route('dashboard.platform.module', 'finance')], ['post', route('dashboard.platform.refresh')],
+            ['put', route('dashboard.platform.branding.draft')], ['post', route('dashboard.platform.branding.publish')],
         ];
         foreach ($roles as $role) {
             $this->actingAs(User::factory()->create()->assignRole($role));

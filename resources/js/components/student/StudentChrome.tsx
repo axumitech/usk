@@ -1,7 +1,7 @@
 import UserMenu from '@/components/layouts/Dashboard/UserMenu';
 import StudentNotificationBell from '@/components/student/StudentNotificationBell';
 import { useModuleAccess } from '@/lib/modules';
-import { usk } from '@/lib/usk';
+import { useInstitution } from '@/lib/useInstitution';
 import { Link, router } from '@inertiajs/react';
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Select from '@radix-ui/react-select';
@@ -121,6 +121,7 @@ export function StudentYearSelect({ context, section }: { context: StudentChrome
 }
 
 export function StudentTopHeader({ context, section, layout }: { context: StudentChromeData; section: string; layout?: 'profile' }) {
+    const usk = useInstitution();
     const selected = context.options.find((option) => option.id === context.academic_id);
     const sameYearCount = context.options.filter((option) => option.year_id === selected?.year_id).length;
     const archived = Boolean(selected && !selected.is_current);

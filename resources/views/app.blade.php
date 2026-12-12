@@ -7,7 +7,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1{{ $pwa ? ', viewport-fit=cover' : '' }}">
     @if($pwa) @include('pwa-head') @endif
     <link rel="icon" type="image/png" href="/assets/usk/logo.png">
-    <meta name="theme-color" content="#073e32">
+    @php $branding = app(\App\Modules\Platform\Application\Branding\BrandingService::class); @endphp
+    <meta name="theme-color" content="{{ $branding->themeColor() }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     @if(isset($seo))
@@ -31,6 +32,7 @@
         }
     @endphp
     {{ $assets }}
+    @if($brandingCss = $branding->stylesheet())<style nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" data-branding>{!! $brandingCss !!}</style>@endif
     @if(!isset($seo)) @inertiaHead @endif
 </head>
 

@@ -1,6 +1,12 @@
-import { usk } from '@/lib/usk';
 import { usePage } from '@inertiajs/react';
-export function useInstitution() {
-    const { publicSettings } = usePage<{ publicSettings?: { identity?: Partial<typeof usk> } }>().props;
-    return { ...usk, ...publicSettings?.identity };
+
+/** Identité de l'établissement partagée par le serveur (prop `branding`, publiée depuis la console plateforme). */
+export type InstitutionIdentity = { name: string; motto: string; logo: string; phone: string; email: string; address: string };
+
+const fallback: InstitutionIdentity = { name: '', motto: '', logo: '/assets/usk/logo.png', phone: '', email: '', address: '' };
+
+export function useInstitution(): InstitutionIdentity {
+    const { branding, publicSettings } = usePage<{ branding?: InstitutionIdentity; publicSettings?: { identity?: Partial<InstitutionIdentity> } }>()
+        .props;
+    return { ...fallback, ...branding, ...publicSettings?.identity };
 }

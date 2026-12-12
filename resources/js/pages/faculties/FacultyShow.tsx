@@ -1,7 +1,7 @@
 import App from '@/components/layouts/Home/App';
 import PublicImage from '@/components/seo/PublicImage';
 import { admissionFaculties, normalizeFacultyName } from '@/lib/admissions';
-import { fields } from '@/lib/usk';
+import { fields } from '@/lib/fields';
 import { Link } from '@inertiajs/react';
 import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, Building2, Check, Clock3, GraduationCap, Languages, Mail } from 'lucide-react';
 import '../../../css/public-faculty.css';

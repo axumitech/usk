@@ -2,6 +2,7 @@
 
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformAccountController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformAdministratorController;
+use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformBrandingController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformInstitutionController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformLogController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformModuleController;
@@ -23,6 +24,13 @@ Route::prefix('platform')->name('platform.')->middleware(['role:super-admin', 'c
         Route::get('/institution', 'edit')->name('institution.edit');
         Route::put('/institution', 'update')->name('institution');
         Route::post('/institution/status', 'status')->middleware(['can:manage platform institutions', 'throttle:5,1'])->name('institution.status');
+    });
+
+    Route::middleware('can:manage platform branding')->controller(PlatformBrandingController::class)->group(function () {
+        Route::get('/branding', 'index')->name('branding');
+        Route::put('/branding/draft', 'draft')->middleware('throttle:20,1')->name('branding.draft');
+        Route::post('/branding/publish', 'publish')->middleware('throttle:10,1')->name('branding.publish');
+        Route::post('/branding/rollback', 'rollback')->middleware('throttle:10,1')->name('branding.rollback');
     });
 
     Route::get('/modules', [PlatformModuleController::class, 'index'])->name('modules.index');

@@ -1,4 +1,16 @@
-import { Building2, FileWarning, Gauge, LayoutDashboard, PauseCircle, ShieldCheck, UserCog, Users, Wrench, type LucideIcon } from 'lucide-react';
+import {
+    Building2,
+    FileWarning,
+    Gauge,
+    LayoutDashboard,
+    Palette,
+    PauseCircle,
+    ShieldCheck,
+    UserCog,
+    Users,
+    Wrench,
+    type LucideIcon,
+} from 'lucide-react';
 
 export type PlatformSection = { id: string; label: string; description: string; href: string; icon: LucideIcon; permission: string };
 
@@ -25,6 +37,14 @@ export const platformSections: PlatformSection[] = [
         href: `${base}/institution`,
         icon: Building2,
         permission: 'configure platform institution',
+    },
+    {
+        id: 'branding',
+        label: 'Identité visuelle',
+        description: 'Couleurs et devise, aperçu, publication',
+        href: `${base}/branding`,
+        icon: Palette,
+        permission: 'manage platform branding',
     },
     {
         id: 'modules',
