@@ -5,19 +5,21 @@ namespace App\Modules\Student\Application\Services;
 use App\Models\AcademicStructure\CurriculumVersion;
 use App\Models\AcademicStructure\University;
 use App\Models\AcademicYear;
-use App\Models\Student\AcademicDeliberation;
-use App\Models\Student\AcademicResultRule;
-use App\Models\Student\OfficialDocumentType;
-use App\Models\Student\ServiceRequest;
 use App\Models\Enrollment;
 use App\Models\EnrollmentEvent;
+use App\Models\Student\AcademicDeliberation;
 use App\Models\Student\AcademicEnrollment;
+use App\Models\Student\AcademicResultRule;
 use App\Models\Student\AcademicSession;
+use App\Models\Student\OfficialDocumentType;
+use App\Models\Student\ServiceRequest;
 use App\Models\Student\StudentPayment;
 use App\Models\Student\StudentProfile;
 use App\Models\User;
 use App\Modules\Enrollment\Domain\Enums\EnrollmentStatus;
+use App\Modules\Platform\Application\FeatureManager;
 use App\Modules\Platform\Application\InstitutionContext;
+use App\Modules\Platform\Application\ModuleCatalog;
 use App\Modules\Results\Application\ResultsAccess;
 use App\Modules\Teaching\Application\Services\TeachingScope;
 use Carbon\CarbonImmutable;
@@ -213,9 +215,15 @@ final class AdminDashboard
 
         // A delegated function (dean, registrar, admissions, finance…) only sees destinations it may open.
         $areas = $actor->delegatedAreas();
-        $reachable = fn (array $item) => $areas === null || in_array($this->area($item['href']), $areas, true);
+        // A module disabled from the platform console drops out of the dashboard too.
+        $features = app(FeatureManager::class);
+        $open = fn (string $href) => ! $features->disabled(ModuleCatalog::forPath($href));
+        $reachable = fn (array $item) => $open($item['href']) && ($areas === null || in_array($this->area($item['href']), $areas, true));
         [$metrics, $actions, $shortcuts, $alerts] = array_map(fn (array $items) => array_values(array_filter($items, $reachable)), [$metrics, $actions, $shortcuts, $alerts]);
         $activity = array_map(fn (array $event) => ! empty($event['href']) && ! $reachable($event) ? ['href' => null] + $event : $event, $activity);
+        $admissions = $features->disabled('admissions') ? null : $admissions;
+        $finance = $features->disabled('finance') ? null : $finance;
+        $schedule = $features->disabled('teaching') ? null : $schedule;
         if ($areas !== null) {
             $admissions = in_array('enrollments', $areas, true) ? $admissions : null;
             $finance = in_array('finance', $areas, true) ? $finance : null;
@@ -223,7 +231,7 @@ final class AdminDashboard
         }
 
         return [
-            'setup' => $faculties->isEmpty() && $actor->hasAnyRole(['admin', 'super-admin']) ? $this->setup($year) : null,
+            'setup' => $faculties->isEmpty() && $actor->hasAnyRole(['admin', 'super-admin']) ? array_values(array_filter($this->setup($year), fn (array $step) => $open($step['href']))) : null,
             'focus' => $this->focus($actor),
             'alerts' => $alerts,
             'year' => $year?->only(['id', 'title']),

@@ -95,3 +95,6 @@ Schedule::command('usk:security-digest')->dailyAt('07:00')->timezone('Africa/Kin
 Schedule::call(fn () => Cache::put('usk:scheduler-heartbeat', now()->toIso8601String(), 600))->name('usk-scheduler-heartbeat')->everyMinute();
 
 Schedule::command('assessment:publish-scheduled')->everyMinute()->withoutOverlapping(10);
+
+// Doit rester en dernier : suspend les tâches d'un module en maintenance ou désactivé depuis la console plateforme.
+\App\Modules\Platform\Application\ModuleSchedule::guard(app(\Illuminate\Console\Scheduling\Schedule::class));

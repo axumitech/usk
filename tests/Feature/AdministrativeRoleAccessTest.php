@@ -200,8 +200,8 @@ final class AdministrativeRoleAccessTest extends TestCase
         $platform = User::factory()->create()->assignRole('super-admin');
         $admin = User::factory()->create()->assignRole('admin');
 
-        $this->actingAs($platform)->post(route('dashboard.platform.module', 'finance'), ['operation' => 'pause', 'reason' => 'court'])->assertSessionHasErrors('reason');
-        $this->post(route('dashboard.platform.module', 'finance'), ['operation' => 'pause', 'reason' => 'Correction du calcul des soldes'])->assertSessionHasNoErrors();
+        $this->actingAs($platform)->post(route('dashboard.platform.module', 'finance'), ['state' => 'maintenance', 'revision' => 0, 'reason' => 'court'])->assertSessionHasErrors('reason');
+        $this->post(route('dashboard.platform.module', 'finance'), ['state' => 'maintenance', 'revision' => 0, 'reason' => 'Correction du calcul des soldes'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('academic_audits', ['action' => 'platform_module_paused', 'actor_id' => $platform->id]);
 
         $this->actingAs($admin)->get(self::DASHBOARD.'/admin/finance')->assertStatus(503)
@@ -209,8 +209,8 @@ final class AdministrativeRoleAccessTest extends TestCase
         $this->post(self::DASHBOARD.'/admin/finance/tariffs', [])->assertSessionHasErrors('module');
         $this->get(self::DASHBOARD.'/admin/enrollments')->assertOk();
 
-        $this->actingAs($platform)->post(route('dashboard.platform.module', 'finance'), ['operation' => 'resume', 'reason' => 'Correction terminée et vérifiée'])->assertSessionHasNoErrors();
+        $this->actingAs($platform)->post(route('dashboard.platform.module', 'finance'), ['state' => 'enabled', 'revision' => 1, 'reason' => 'Correction terminée et vérifiée'])->assertSessionHasNoErrors();
         $this->actingAs($admin)->get(self::DASHBOARD.'/admin/finance')->assertOk();
-        $this->actingAs($admin)->post(route('dashboard.platform.module', 'finance'), ['operation' => 'pause', 'reason' => 'Tentative non autorisée'])->assertForbidden();
+        $this->actingAs($admin)->post(route('dashboard.platform.module', 'finance'), ['state' => 'maintenance', 'revision' => 2, 'reason' => 'Tentative non autorisée'])->assertForbidden();
     }
 }

@@ -1,11 +1,14 @@
 export type Tone = 'success' | 'warning' | 'danger' | 'neutral';
 export type Institution = { name: string; code: string; acronym: string | null; revision: number };
+export type ModuleState = 'enabled' | 'maintenance' | 'disabled';
 export type PlatformModule = {
     key: string;
     name: string;
     description: string;
     essential: boolean;
     depends: string[];
+    state: ModuleState;
+    revision: number;
     paused: boolean;
     reason: string | null;
     since: string | null;

@@ -19,20 +19,21 @@ const actionLabels: Record<string, string> = {
     institutional_admin_granted: 'Administrateur désigné',
     institutional_admin_revoked: 'Administrateur retiré',
     platform_permission_cache_refreshed: 'Droits d’accès rechargés',
-    platform_module_paused: 'Module mis en pause',
+    platform_module_paused: 'Module mis en maintenance',
     platform_module_resumed: 'Module rouvert',
+    platform_module_disabled: 'Module désactivé',
 };
 const readable = (action: string) => actionLabels[action] ?? action.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
 export default function Overview({ institution, health, modules, logs, activity }: Props) {
     const permissions = usePage<{ auth: { user: { permissions: string[] } } }>().props.auth.user.permissions;
     const sections = visiblePlatformSections(permissions).filter((section) => section.id !== 'overview');
-    const paused = modules.filter((module) => module.paused).length;
+    const closed = modules.filter((module) => module.state !== 'enabled').length;
 
     return (
         <PlatformPage
             title="Vue d’ensemble"
-            description={`Surveiller ${institution?.name ?? 'la plateforme'}, lire les journaux, mettre un module en pause pendant une réparation. La gestion de l’université se fait avec le compte administrateur.`}
+            description={`Surveiller ${institution?.name ?? 'la plateforme'}, lire les journaux, fermer un module pendant une réparation. La gestion de l’université se fait avec le compte administrateur.`}
             actions={
                 <Button variant="secondary" onClick={() => router.reload({ only: ['health', 'logs', 'activity', 'modules'] })}>
                     <RefreshCw size={16} aria-hidden="true" /> Actualiser
@@ -46,10 +47,10 @@ export default function Overview({ institution, health, modules, logs, activity 
                         <dd>{item.value}</dd>
                     </div>
                 ))}
-                <div className={`pf-health__item is-${paused ? 'warning' : 'success'}`}>
-                    <dt>Modules en pause</dt>
+                <div className={`pf-health__item is-${closed ? 'warning' : 'success'}`}>
+                    <dt>Modules fermés</dt>
                     <dd>
-                        <Link href="/app/dashboard/platform/modules">{paused}</Link>
+                        <Link href="/app/dashboard/platform/modules">{closed}</Link>
                     </dd>
                 </div>
             </dl>

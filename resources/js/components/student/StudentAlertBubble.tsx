@@ -10,6 +10,7 @@ type Props = {
     alerts: StudentOverviewData['alerts'];
     announcements: StudentOverviewData['announcements'];
     permissions: Record<string, Permission>;
+    isOpen?: (href: string) => boolean;
     profile?: StudentProfileCompletion | null;
 };
 
@@ -49,7 +50,7 @@ function ProfileCompleteness({ profile }: { profile: StudentProfileCompletion })
     );
 }
 
-export default function StudentAlertBubble({ academic, alerts, announcements, permissions, profile }: Props) {
+export default function StudentAlertBubble({ academic, alerts, announcements, permissions, profile, isOpen }: Props) {
     const missing = profile?.missing.length ?? 0;
     const count = alerts.length + announcements.length + missing;
     if (!count) return null;
@@ -59,7 +60,7 @@ export default function StudentAlertBubble({ academic, alerts, announcements, pe
     const label = critical ? 'Alerte importante' : profileOnly ? 'Profil à compléter' : 'Infos à consulter';
     const severity = critical ? 'critical' : profileOnly ? 'profile' : 'warning';
     const renderAlert = (alert: Props['alerts'][number]) => {
-        const access = studentSectionAccess(alert.section, permissions);
+        const access = studentSectionAccess(alert.section, permissions, isOpen);
         const application = alert.section === 'application';
         const destination = application
             ? `/app/dashboard/enrollments/${academic.application_uuid}`

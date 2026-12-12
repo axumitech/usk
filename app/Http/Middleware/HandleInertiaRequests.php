@@ -94,6 +94,8 @@ class HandleInertiaRequests extends Middleware
             ],
             // Clé publique VAPID (non secrète) : présente seulement si le push Whasend est configuré.
             'push' => fn () => $request->user() && ($key = app(\App\Support\Push\WhasendPush::class)->publicKey()) ? ['public_key' => $key] : null,
+            // Modules désactivés depuis la console plateforme : leurs menus disparaissent.
+            'moduleAccess' => fn () => $request->user() && $request->is('app/dashboard', 'app/dashboard/*') ? app(\App\Modules\Platform\Application\FeatureManager::class)->frontend() : null,
             'workspaces' => fn () => $request->user() && $request->is('app/dashboard', 'app/dashboard/*') ? Workspaces::for($request->user()) : [],
             'site' => $this->getSiteInfo->execute(),
             'studentPortalActive' => fn () => $request->user()?->hasRole('student') && $request->user()->studentProfile()->exists(),

@@ -175,10 +175,10 @@ final class ModuleCatalog
         return self::MODULES[$key]['essential'] ?? false;
     }
 
-    /** Module auquel appartient une URL (avec ou sans « / » initial) : le chemin déclaré le plus long l'emporte. */
+    /** Module auquel appartient une URL (avec ou sans « / » initial, requête et ancre ignorées) : le chemin déclaré le plus long l'emporte. */
     public static function forPath(string $path): string
     {
-        return self::match(trim($path, '/'))[0];
+        return self::match(trim((string) parse_url($path, PHP_URL_PATH), '/'))[0];
     }
 
     /**
@@ -227,6 +227,17 @@ final class ModuleCatalog
     {
         foreach (self::MODULES as $key => $module) {
             if (in_array($task, $module['tasks'], true)) {
+                return $key;
+            }
+        }
+
+        return null;
+    }
+
+    public static function forNotification(string $class): ?string
+    {
+        foreach (self::MODULES as $key => $module) {
+            if (in_array($class, $module['notifications'], true)) {
                 return $key;
             }
         }

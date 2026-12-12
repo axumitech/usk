@@ -3,6 +3,7 @@
 namespace Tests\Feature\Platform;
 
 use App\Modules\Identity\Application\Services\SecurityMonitor;
+use App\Modules\Platform\Application\FeatureManager;
 use App\Modules\Platform\Application\PlatformActivity;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
@@ -48,7 +49,7 @@ final class PlatformCoverageTest extends TestCase
         }
         $source = implode("\n", array_map(fn ($file) => $file->getContents(), iterator_to_array(Finder::create()->files()->in(app_path('Modules/Platform'))->name('*.php'))));
         preg_match_all("/Audit::record\([^,]+,\s*(?:\\\$pause \? )?'([a-z_]+)'(?: : '([a-z_]+)')?/", $source, $matches);
-        $recorded = array_filter([...$matches[1], ...$matches[2]]);
+        $recorded = array_filter([...$matches[1], ...$matches[2], ...array_values(FeatureManager::AUDIT_ACTIONS)]);
         $this->assertNotEmpty($recorded);
         foreach ($recorded as $action) {
             $this->assertContains($action, PlatformActivity::PLATFORM_ACTIONS, $action.' doit être listé dans PlatformActivity::PLATFORM_ACTIONS.');

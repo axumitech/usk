@@ -142,12 +142,13 @@ const sectionVisibility: Record<string, string> = {
     evaluations: 'evaluations_participate',
 };
 
-export function studentSectionAccess(section: string, permissions?: Record<string, Permission>) {
+/** `isOpen` (useModuleAccess) masque les sections d’un module désactivé depuis la console plateforme. */
+export function studentSectionAccess(section: string, permissions?: Record<string, Permission>, isOpen?: (href: string) => boolean) {
     const pagePermission = pagePermissions[section];
     const decision = permissions?.[pagePermission];
     const visibility = permissions?.[sectionVisibility[section]];
     return {
-        visible: decision?.visible !== false && visibility?.visible !== false,
+        visible: decision?.visible !== false && visibility?.visible !== false && isOpen?.(studentHref(section)) !== false,
         allowed: !pagePermission || decision?.allowed === true,
         reason: decision?.reason ?? (pagePermission && !decision ? 'Consultez la vue d’ensemble pour vérifier votre accès.' : null),
     };

@@ -12,7 +12,7 @@ final class PlatformActivity
     public function __construct(private readonly FeatureManager $features) {}
 
     /** Actions effectuées depuis la console plateforme, mises en évidence dans l'activité récente. */
-    public const PLATFORM_ACTIONS = ['academic_structure_university_saved', 'institutional_admin_granted', 'institutional_admin_revoked', 'platform_permission_cache_refreshed', 'platform_module_paused', 'platform_module_resumed'];
+    public const PLATFORM_ACTIONS = ['academic_structure_university_saved', 'institutional_admin_granted', 'institutional_admin_revoked', 'platform_permission_cache_refreshed', 'platform_module_paused', 'platform_module_resumed', 'platform_module_disabled'];
 
     /** @return list<array<string, mixed>> */
     public function recent(int $limit = 40): array
@@ -32,14 +32,16 @@ final class PlatformActivity
         $names = User::whereIn('id', collect($states)->pluck('changed_by')->filter())->get(['id', 'first_name', 'last_name'])->keyBy('id');
 
         return collect(ModuleCatalog::MODULES)->map(function (array $module, string $key) use ($states, $names) {
-            $state = $states[$key] ?? null;
-            $paused = ($state['state'] ?? null) === FeatureManager::MAINTENANCE;
+            $state = $module['essential'] ? null : ($states[$key] ?? null);
+            $current = $state['state'] ?? FeatureManager::ENABLED;
+            $closed = $current !== FeatureManager::ENABLED;
 
             return [
                 'key' => $key, 'name' => $module['name'], 'description' => $module['description'], 'essential' => $module['essential'],
-                'depends' => $module['depends'], 'paused' => $paused, 'reason' => $paused ? $state['reason'] : null,
-                'since' => $paused ? $state['updated_at'] : null,
-                'by' => $paused && $state['changed_by'] !== null ? $names->get($state['changed_by'])?->full_name : null,
+                'depends' => $module['depends'], 'state' => $current, 'revision' => $state['revision'] ?? 0,
+                'paused' => $current === FeatureManager::MAINTENANCE, 'reason' => $closed ? $state['reason'] : null,
+                'since' => $closed ? $state['updated_at'] : null,
+                'by' => $closed && $state['changed_by'] !== null ? $names->get($state['changed_by'])?->full_name : null,
             ];
         })->sortBy(fn (array $module) => $module['essential'] ? 0 : 1)->values()->all();
     }

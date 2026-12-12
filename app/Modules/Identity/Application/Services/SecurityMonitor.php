@@ -31,7 +31,7 @@ final class SecurityMonitor
         'institutional_account_activated', 'institutional_account_deactivated',
         'academic_access_rule_created', 'academic_access_rule_disabled',
         'two_factor_disabled', 'two_factor_reset', 'two_factor_recovery_code_used',
-        'platform_module_paused', 'platform_module_resumed',
+        'platform_module_paused', 'platform_module_resumed', 'platform_module_disabled',
         'institution_installed', 'audit_pending_rows_sealed',
     ];
 

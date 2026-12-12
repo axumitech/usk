@@ -71,10 +71,12 @@ export default function StudentShortcuts({
     academic,
     permissions,
     onGuide,
+    isOpen,
 }: {
     academic: number;
     permissions: Record<string, Permission>;
     onGuide: () => void;
+    isOpen?: (href: string) => boolean;
 }) {
     return (
         <section id="student-shortcuts" className="student-shortcuts" aria-labelledby="student-shortcuts-title">
@@ -82,7 +84,7 @@ export default function StudentShortcuts({
             <div className="student-shortcuts-grid">
                 {groups.map(({ label, icon: Icon, color, items }) => {
                     const destinations = items
-                        .map(([title, section]) => ({ title, section, ...studentSectionAccess(section, permissions) }))
+                        .map(([title, section]) => ({ title, section, ...studentSectionAccess(section, permissions, isOpen) }))
                         .filter((item) => item.visible);
                     if (!destinations.length) return null;
                     const account = label === 'Mon compte';

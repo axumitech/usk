@@ -4,6 +4,7 @@ namespace App\Modules\Platform\Infrastructure\Http\Controllers;
 
 use App\Modules\Platform\Application\FeatureManager;
 use App\Modules\Platform\Application\ModuleCatalog;
+use App\Modules\Platform\Application\ModuleChangeRefused;
 use App\Modules\Platform\Application\ModuleInventory;
 use App\Modules\Platform\Application\PlatformActivity;
 use App\Modules\Student\Application\Services\Audit;
@@ -11,7 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
-/** Catalogue des modules, aperçu d'impact et mise en maintenance pendant une réparation ; aucune donnée n'est touchée. */
+/** Catalogue des modules, aperçu d'impact, maintenance et désactivation ; aucune donnée n'est touchée. */
 final class PlatformModuleController
 {
     public function index(PlatformActivity $activity, ModuleInventory $inventory, FeatureManager $features)
@@ -30,14 +31,25 @@ final class PlatformModuleController
         if (ModuleCatalog::isEssential($module)) {
             return back(303)->withErrors(['module' => "« {$name} » est un socle de l’application : il ne peut pas être fermé."]);
         }
-        $data = $request->validate(['operation' => ['required', Rule::in(['pause', 'resume'])], 'reason' => 'required|string|min:8|max:500']);
-        $pause = $data['operation'] === 'pause';
-        $changed = $features->change($module, $pause ? FeatureManager::MAINTENANCE : FeatureManager::ENABLED, $data['reason'], $request->user());
-        if (! $changed) {
-            return back(303)->with('success', $pause ? "« {$name} » était déjà en maintenance." : "« {$name} » était déjà ouvert.");
+        $data = $request->validate([
+            'state' => ['required', Rule::in(FeatureManager::STATES)],
+            'reason' => 'required|string|min:8|max:500',
+            'revision' => 'required|integer|min:0',
+        ]);
+        try {
+            $changed = $features->change($module, $data['state'], $data['reason'], $request->user(), (int) $data['revision']);
+        } catch (ModuleChangeRefused $refused) {
+            return back(303)->withErrors(['module' => $refused->getMessage()]);
         }
-        Audit::record($request->user()->id, $pause ? 'platform_module_paused' : 'platform_module_resumed', $request->user(), $data['reason'], ['module' => $module]);
+        if (! $changed) {
+            return back(303)->with('success', "« {$name} » était déjà dans cet état.");
+        }
+        Audit::record($request->user()->id, FeatureManager::AUDIT_ACTIONS[$data['state']], $request->user(), $data['reason'], ['module' => $module]);
 
-        return back(303)->with('success', $pause ? "« {$name} » est en maintenance : les autres comptes voient un message de maintenance." : "« {$name} » est de nouveau ouvert.");
+        return back(303)->with('success', match ($data['state']) {
+            FeatureManager::MAINTENANCE => "« {$name} » est en maintenance : les autres comptes voient un message de maintenance.",
+            FeatureManager::DISABLED => "« {$name} » est désactivé : ses pages, menus, tâches et notifications sont coupés. Ses données sont conservées.",
+            default => "« {$name} » est de nouveau ouvert.",
+        });
     }
 }
