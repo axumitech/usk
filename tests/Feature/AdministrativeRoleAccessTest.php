@@ -32,7 +32,7 @@ final class AdministrativeRoleAccessTest extends TestCase
         $platform = User::factory()->create()->assignRole('super-admin');
         $this->actingAs($platform)->get(self::DASHBOARD)->assertRedirect(route('dashboard.platform.index'));
         $this->get(route('dashboard.platform.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('dashboard/platform/Index')->has('health')->has('modules', 6)->has('logs')->has('activity')->missing('students')->missing('finance'));
+            ->component('dashboard/platform/Index')->has('health')->has('modules', 13)->has('logs')->has('activity')->missing('students')->missing('finance'));
         foreach (['finance', 'enrollments', 'academic-results', 'official-documents', 'progression'] as $area) {
             $this->get(self::DASHBOARD.'/admin/'.$area)->assertForbidden();
         }

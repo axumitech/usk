@@ -197,3 +197,51 @@
 .pf-shortcut:focus-visible {
     border-color: var(--ds-link);
 }
+.pf-module__meta {
+    color: var(--ds-muted);
+    font-size: 12px;
+}
+.pf-impact {
+    margin-top: 8px;
+    font-size: 13px;
+}
+.pf-impact summary {
+    cursor: pointer;
+    color: var(--ds-muted);
+}
+.pf-impact dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 6px 12px;
+    margin: 8px 0 0;
+}
+.pf-impact dt { font-weight: 600; color: var(--ds-text); }
+.pf-impact dd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0;
+    min-width: 0;
+}
+.pf-impact code,
+.pf-history time {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+.pf-history {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+}
+.pf-history li {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 12px;
+}
+@media (max-width: 640px) {
+    .pf-impact dl,
+    .pf-history li { grid-template-columns: 1fr; }
+}
