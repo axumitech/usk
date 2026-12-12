@@ -12,7 +12,7 @@ final class PlatformActivity
     public function __construct(private readonly FeatureManager $features) {}
 
     /** Actions effectuées depuis la console plateforme, mises en évidence dans l'activité récente. */
-    public const PLATFORM_ACTIONS = ['academic_structure_university_saved', 'institutional_admin_granted', 'institutional_admin_revoked', 'platform_permission_cache_refreshed', 'platform_module_paused', 'platform_module_resumed', 'platform_module_disabled', 'platform_institution_status_changed', 'platform_security_exported', 'platform_security_exported_full', 'platform_incident_updated'];
+    public const PLATFORM_ACTIONS = ['academic_structure_university_saved', 'institutional_admin_granted', 'institutional_admin_revoked', 'platform_permission_cache_refreshed', 'platform_module_paused', 'platform_module_resumed', 'platform_module_disabled', 'platform_institution_status_changed', 'platform_security_exported', 'platform_security_exported_full', 'platform_incident_updated', 'platform_account_suspended', 'platform_account_reactivated', 'platform_sessions_revoked'];
 
     /** @return list<array<string, mixed>> */
     public function recent(int $limit = 40): array

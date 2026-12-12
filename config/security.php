@@ -57,7 +57,7 @@ return [
         'step_up_seconds' => (int) env('SECURITY_MFA_STEP_UP_SECONDS', 600),
         'step_up_routes' => [
             // Droits, comptes et plateforme
-            'dashboard.platform.delegate', 'dashboard.platform.module', 'dashboard.platform.institution', 'dashboard.platform.institution.status', 'dashboard.platform.security.export', 'dashboard.platform.security.incident', 'dashboard.platform.refresh',
+            'dashboard.platform.delegate', 'dashboard.platform.module', 'dashboard.platform.institution', 'dashboard.platform.institution.status', 'dashboard.platform.security.export', 'dashboard.platform.security.incident', 'dashboard.platform.accounts.suspend', 'dashboard.platform.accounts.reactivate', 'dashboard.platform.accounts.revoke', 'dashboard.platform.refresh',
             'dashboard.admin.accounts.store', 'dashboard.admin.accounts.access', 'dashboard.admin.accounts.activation', 'dashboard.admin.accounts.identity',
             'dashboard.admin.professors.account', 'dashboard.admin.student-academic.account', 'dashboard.admin.student-academic.profile.password',
             'dashboard.admin.student-academic.rules', 'dashboard.admin.student-academic.rules.deactivate',
