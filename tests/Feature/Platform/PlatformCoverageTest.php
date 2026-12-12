@@ -32,7 +32,7 @@ final class PlatformCoverageTest extends TestCase
 
     public function test_every_platform_route_is_reserved_to_super_admin(): void
     {
-        $this->assertCount(11, $this->platformRoutes());
+        $this->assertCount(14, $this->platformRoutes());
         foreach ($this->platformRoutes() as $route) {
             $middleware = $route->gatherMiddleware();
             $this->assertContains('role:super-admin', $middleware, $route->getName());

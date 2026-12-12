@@ -1,4 +1,4 @@
-import { Building2, FileWarning, LayoutDashboard, PauseCircle, UserCog, Wrench, type LucideIcon } from 'lucide-react';
+import { Building2, FileWarning, LayoutDashboard, PauseCircle, ShieldCheck, UserCog, Wrench, type LucideIcon } from 'lucide-react';
 
 export type PlatformSection = { id: string; label: string; description: string; href: string; icon: LucideIcon; permission: string };
 
@@ -7,7 +7,7 @@ const base = '/app/dashboard/platform';
 /**
  * Sections de la console plateforme, dans l'ordre de la barre latérale. Chaque section n'apparaît que si le compte
  * détient sa permission ; le serveur applique la même permission sur la route (le menu n'est jamais une protection).
- * Les sections du cahier des charges encore à livrer (sécurité, monitoring, comptes, paramètres) s'ajoutent ici.
+ * Les sections du cahier des charges encore à livrer (monitoring, comptes, paramètres) s'ajoutent ici.
  */
 export const platformSections: PlatformSection[] = [
     {
@@ -21,7 +21,7 @@ export const platformSections: PlatformSection[] = [
     {
         id: 'institution',
         label: 'Établissement',
-        description: 'Nom officiel, code et sigle',
+        description: 'Fiche, statut et chiffres clés',
         href: `${base}/institution`,
         icon: Building2,
         permission: 'configure platform institution',
@@ -33,6 +33,14 @@ export const platformSections: PlatformSection[] = [
         href: `${base}/modules`,
         icon: PauseCircle,
         permission: 'view platform',
+    },
+    {
+        id: 'security',
+        label: 'Centre de sécurité',
+        description: 'Connexions, audit et incidents',
+        href: `${base}/security`,
+        icon: ShieldCheck,
+        permission: 'view platform security',
     },
     {
         id: 'logs',

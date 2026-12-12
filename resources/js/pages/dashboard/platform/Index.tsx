@@ -4,7 +4,7 @@ import { PlatformPage, PlatformSection, platformDate } from '@/components/platfo
 import { Link, router, usePage } from '@inertiajs/react';
 import { Activity, FileWarning, RefreshCw } from 'lucide-react';
 import { LogList } from './Logs';
-import type { ActivityRow, Institution, LogEntry, PlatformModule, Tone } from './types';
+import { readableAction as readable, type ActivityRow, type Institution, type LogEntry, type PlatformModule, type Tone } from './types';
 
 type Props = {
     institution: Institution | null;
@@ -13,18 +13,6 @@ type Props = {
     logs: LogEntry[];
     activity: ActivityRow[];
 };
-
-const actionLabels: Record<string, string> = {
-    academic_structure_university_saved: 'Établissement modifié',
-    institutional_admin_granted: 'Administrateur désigné',
-    institutional_admin_revoked: 'Administrateur retiré',
-    platform_permission_cache_refreshed: 'Droits d’accès rechargés',
-    platform_module_paused: 'Module mis en maintenance',
-    platform_module_resumed: 'Module rouvert',
-    platform_module_disabled: 'Module désactivé',
-    platform_institution_status_changed: 'Statut de l’établissement modifié',
-};
-const readable = (action: string) => actionLabels[action] ?? action.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
 export default function Overview({ institution, health, modules, logs, activity }: Props) {
     const permissions = usePage<{ auth: { user: { permissions: string[] } } }>().props.auth.user.permissions;

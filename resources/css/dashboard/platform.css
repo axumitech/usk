@@ -333,3 +333,70 @@
     margin: 0;
     font-weight: 600;
 }
+.pf-incidents {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.pf-incident {
+    display: grid;
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius);
+}
+.pf-incident.is-open {
+    box-shadow: inset 3px 0 0 var(--ds-danger, #b42318);
+}
+.pf-incident__main {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+}
+.pf-incident__main .ds-btn {
+    margin-left: auto;
+}
+.pf-incident__notes {
+    margin: 0;
+    color: var(--ds-muted);
+    font: inherit;
+    font-size: 13px;
+    white-space: pre-wrap;
+}
+.pf-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    align-items: end;
+    margin: 12px 0 16px;
+}
+.pf-journal td {
+    vertical-align: top;
+}
+.pf-journal__device {
+    display: block;
+}
+.pf-pager {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    align-items: center;
+    margin-top: 12px;
+}
+.pf-pager [aria-disabled='true'] {
+    color: var(--ds-muted);
+}
+.pf-export {
+    display: grid;
+    gap: 10px;
+    max-width: 560px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--ds-border);
+}
+.pf-export .ds-btn {
+    justify-self: start;
+}

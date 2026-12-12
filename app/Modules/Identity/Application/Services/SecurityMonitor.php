@@ -4,6 +4,7 @@ namespace App\Modules\Identity\Application\Services;
 
 use App\Models\Student\AcademicAudit;
 use App\Models\User;
+use App\Modules\Platform\Application\PlatformIncidents;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -31,13 +32,13 @@ final class SecurityMonitor
         'institutional_account_activated', 'institutional_account_deactivated',
         'academic_access_rule_created', 'academic_access_rule_disabled',
         'two_factor_disabled', 'two_factor_reset', 'two_factor_recovery_code_used',
-        'platform_module_paused', 'platform_module_resumed', 'platform_module_disabled', 'platform_institution_status_changed',
+        'platform_module_paused', 'platform_module_resumed', 'platform_module_disabled', 'platform_institution_status_changed', 'platform_security_exported_full',
         'institution_installed', 'audit_pending_rows_sealed',
     ];
 
     /** Opérations administratives sensibles : reprises dans le rapport quotidien. */
     public const DIGEST_ACTIONS = [
-        'institutional_account_identity', 'professor_account_link_changed', 'platform_permission_cache_refreshed', 'academic_structure_university_saved',
+        'institutional_account_identity', 'professor_account_link_changed', 'platform_permission_cache_refreshed', 'academic_structure_university_saved', 'platform_incident_updated', 'platform_security_exported',
         'enrollment_activation_threshold_changed', 'two_factor_enabled', 'two_factor_recovery_codes_regenerated',
         'finance_tariff_created', 'finance_tariff_updated', 'finance_tariff_activated', 'finance_tariff_repriced', 'finance_tariff_archived',
     ];
@@ -147,6 +148,12 @@ final class SecurityMonitor
     /** Envoie une alerte une seule fois par clé et par fenêtre, à l'équipe de sécurité (et éventuellement au titulaire). */
     private function alert(string $key, string $subject, string $body, array $row, array $extra = [], int $window = 3600): void
     {
+        // Chaque détection ouvre un incident, ou en incrémente un déjà ouvert pour la même clé (Centre de sécurité).
+        // Les changements faits par le super administrateur lui-même restent dans l'audit sans ouvrir d'incident.
+        $own = ($row['event'] ?? null) === 'sensitive_change' && ! empty($row['user_id']) && (bool) User::find($row['user_id'])?->hasRole('super-admin');
+        if (! $own) {
+            app(PlatformIncidents::class)->raise($key, $subject, ($row['severity'] ?? null) === self::CRITICAL ? self::CRITICAL : self::WARNING, (string) ($row['event'] ?? 'alerte'));
+        }
         if (! Cache::add('security-alert:'.sha1($key), true, $window)) {
             return;
         }
