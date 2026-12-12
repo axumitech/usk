@@ -586,52 +586,21 @@
     position: relative;
     margin-top: 6px;
 }
-.pf-chart__plot svg {
-    display: block;
-    width: 100%;
-    height: 160px;
-}
-.pf-chart__line {
-    fill: none;
-    stroke: var(--pf-series-0);
-    stroke-width: 2;
-    stroke-linejoin: round;
-    stroke-linecap: round;
-}
-.pf-chart__line--1 {
-    stroke: var(--pf-series-1);
-    stroke-dasharray: 5 3;
-}
-.pf-chart__grid,
-.pf-chart__axis,
-.pf-chart__cross {
+/* Les propriétés CSS l'emportent sur les attributs posés par Recharts : la variante sombre suit le thème. */
+.pf-chart__line--0 .recharts-curve { stroke: var(--pf-series-0); }
+.pf-chart__line--1 .recharts-curve { stroke: var(--pf-series-1); }
+.pf-chart__grid line {
     stroke: var(--ds-border);
-    stroke-width: 1;
-    vector-effect: non-scaling-stroke;
-}
-.pf-chart__grid {
     stroke-dasharray: 2 3;
 }
-.pf-chart__cross {
-    stroke: var(--ds-muted);
+.pf-chart__axis line {
+    stroke: var(--ds-border);
 }
-.pf-chart__max {
-    position: absolute;
-    top: 0;
-    left: 4px;
-    color: var(--ds-muted);
-    font-size: 11px;
-}
-.pf-chart__ticks {
-    display: flex;
-    justify-content: space-between;
-    color: var(--ds-muted);
+.pf-chart__axis text {
+    fill: var(--ds-muted);
     font-size: 11px;
 }
 .pf-chart__tip {
-    position: absolute;
-    top: 8px;
-    z-index: 2;
     display: grid;
     gap: 2px;
     min-width: 130px;
@@ -642,8 +611,6 @@
     box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
     color: var(--ds-text);
     font-size: 12px;
-    transform: translateX(-50%);
-    pointer-events: none;
 }
 .pf-chart__state {
     margin: 12px 0 4px;
@@ -662,15 +629,10 @@
     overflow: auto;
 }
 .pf-chart__dot {
-    position: absolute;
-    width: 8px;
-    height: 8px;
-    border: 2px solid var(--ds-surface);
-    border-radius: 50%;
-    background: var(--pf-series-0);
-    transform: translate(-50%, -50%);
-    pointer-events: none;
+    fill: var(--pf-series-0);
+    stroke: var(--ds-surface);
+    stroke-width: 2;
 }
 .pf-chart__dot--1 {
-    background: var(--pf-series-1);
+    fill: var(--pf-series-1);
 }
