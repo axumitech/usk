@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 export type ChartData = { buckets: string[]; series: Record<string, (number | null)[]> };
 export type ChartSeries = { key: string; label: string };
+type Row = { bucket: string } & Record<string, number | null | string>;
 
-const WIDTH = 640;
-const HEIGHT = 160;
-const PAD = { top: 12, right: 8, bottom: 22, left: 8 };
+/** Bleu puis orange : paire validée (daltonisme, clair et sombre) ; la feuille de style donne la variante sombre. */
+const COLORS = ['#257de0', '#f47230'];
 
 const number = (value: number) => new Intl.NumberFormat('fr-FR').format(value);
 
@@ -18,17 +18,29 @@ export function bucketLabel(bucket: string, unit: 'hour' | 'day'): string {
         : date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
+/** État à afficher : courbe, source indisponible, jamais mesuré, ou mesuré mais tout à zéro. */
+export function chartState(data: ChartData | null, keys: string[]): 'chart' | 'unavailable' | 'unmeasured' | 'empty' {
+    if (data === null) return 'unavailable';
+    const values = keys.flatMap((key) => data.series[key] ?? []);
+    if (!values.some((v) => v !== null)) return 'unmeasured';
+    return values.some((v) => (v ?? 0) !== 0) ? 'chart' : 'empty';
+}
+
+/** Une mesure entourée de trous ne trace aucun segment : elle reçoit un point pour rester visible. */
+export function isolated(list: (number | null)[], index: number): boolean {
+    return list[index] !== null && list[index] !== undefined && (list[index - 1] ?? null) === null && (list[index + 1] ?? null) === null;
+}
+
 /**
- * Courbes de la vue d'ensemble, une échelle commune, deux séries au plus.
- * `null` : source indisponible (« Indisponible ») ; une case null dans une série : non mesurée, la ligne s'interrompt.
- * Tout à zéro : « Aucune donnée sur la période » (mesure réelle, pas une panne).
+ * Courbes de la vue d'ensemble (Recharts), une échelle commune, deux séries au plus.
+ * `null` : source indisponible ; une case null dans une série : non mesurée, la ligne s'interrompt (jamais un zéro).
  */
 export function OverviewChart({
     title,
     data,
     series,
     unit,
-    unavailable = 'Source indisponible : aucune mesure n’a pu être lue.',
+    unavailable = 'aucune mesure n’a pu être lue.',
 }: {
     title: string;
     data: ChartData | null;
@@ -36,55 +48,31 @@ export function OverviewChart({
     unit: 'hour' | 'day';
     unavailable?: string;
 }) {
-    const [hover, setHover] = useState<number | null>(null);
-
-    if (data === null) {
+    const state = chartState(
+        data,
+        series.map((s) => s.key),
+    );
+    if (state !== 'chart' || data === null) {
+        const message = {
+            unavailable: `Indisponible — ${unavailable}`,
+            unmeasured: 'Aucune mesure sur la période.',
+            empty: 'Aucune donnée sur la période.',
+            chart: '',
+        }[state];
         return (
             <figure className="pf-chart">
                 <figcaption>{title}</figcaption>
-                <p className="pf-chart__state">Indisponible — {unavailable}</p>
+                <p className="pf-chart__state">{message}</p>
             </figure>
         );
     }
 
     const values = series.map((s) => data.series[s.key] ?? []);
     const totals = values.map((list) => list.reduce<number>((sum, v) => sum + (v ?? 0), 0));
-    const measured = values.some((list) => list.some((v) => v !== null));
-    if (!measured || totals.every((total) => total === 0)) {
-        return (
-            <figure className="pf-chart">
-                <figcaption>{title}</figcaption>
-                <p className="pf-chart__state">{measured ? 'Aucune donnée sur la période.' : 'Aucune mesure sur la période.'}</p>
-            </figure>
-        );
-    }
-
-    const count = data.buckets.length;
-    const top = Math.max(1, ...values.flat().map((v) => v ?? 0));
-    const innerW = WIDTH - PAD.left - PAD.right;
-    const innerH = HEIGHT - PAD.top - PAD.bottom;
-    const x = (i: number) => PAD.left + (count <= 1 ? innerW / 2 : (i / (count - 1)) * innerW);
-    const y = (v: number) => PAD.top + innerH - (v / top) * innerH;
-    const path = (list: (number | null)[]) => {
-        let d = '';
-        let open = false;
-        list.forEach((v, i) => {
-            if (v === null) {
-                open = false;
-                return;
-            }
-            d += `${open ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)} `;
-            open = true;
-        });
-        return d.trim();
-    };
-    const ticks = count <= 1 ? [0] : [0, Math.floor((count - 1) / 2), count - 1];
-    const pick = (clientX: number, rect: DOMRect) => {
-        const ratio = (clientX - rect.left) / rect.width;
-        const svgX = ratio * WIDTH;
-        const index = count <= 1 ? 0 : Math.round(((svgX - PAD.left) / innerW) * (count - 1));
-        setHover(Math.min(count - 1, Math.max(0, index)));
-    };
+    const rows: Row[] = data.buckets.map((bucket, index) => ({
+        bucket,
+        ...Object.fromEntries(series.map((s, i) => [s.key, values[i][index] ?? null])),
+    }));
 
     return (
         <figure className="pf-chart">
@@ -99,56 +87,70 @@ export function OverviewChart({
                     ))}
                 </ul>
             </figcaption>
-            <div className="pf-chart__plot">
-                <svg
-                    viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-                    preserveAspectRatio="none"
-                    role="img"
-                    aria-label={`${title} : ${series.map((s, i) => `${s.label} ${number(totals[i])}`).join(', ')} ; maximum ${number(top)} par intervalle`}
-                    onMouseMove={(event) => pick(event.clientX, event.currentTarget.getBoundingClientRect())}
-                    onMouseLeave={() => setHover(null)}
-                >
-                    <line x1={PAD.left} x2={WIDTH - PAD.right} y1={PAD.top} y2={PAD.top} className="pf-chart__grid" />
-                    <line x1={PAD.left} x2={WIDTH - PAD.right} y1={PAD.top + innerH} y2={PAD.top + innerH} className="pf-chart__axis" />
-                    {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={PAD.top + innerH} className="pf-chart__cross" />}
-                    {values.map((list, i) => (
-                        <path
-                            key={series[i].key}
-                            d={path(list)}
-                            className={`pf-chart__line pf-chart__line--${i}`}
-                            vectorEffect="non-scaling-stroke"
+            <div
+                className="pf-chart__plot"
+                role="img"
+                aria-label={`${title} : ${series.map((s, i) => `${s.label} ${number(totals[i])}`).join(', ')}`}
+            >
+                <ResponsiveContainer width="100%" height={180}>
+                    <LineChart data={rows} margin={{ top: 14, right: 12, bottom: 0, left: -12 }}>
+                        <CartesianGrid vertical={false} className="pf-chart__grid" />
+                        <XAxis
+                            dataKey="bucket"
+                            tickFormatter={(bucket: string) => bucketLabel(bucket, unit)}
+                            tickLine={false}
+                            minTickGap={24}
+                            className="pf-chart__axis"
                         />
-                    ))}
-                </svg>
-                {/* Une mesure isolée entre deux trous ne trace pas de segment : un point la rend visible. */}
-                {values.map((list, i) =>
-                    list.map((v, index) =>
-                        v !== null && (list[index - 1] ?? null) === null && (list[index + 1] ?? null) === null ? (
-                            <span
-                                key={`${series[i].key}-${index}`}
-                                className={`pf-chart__dot pf-chart__dot--${i}`}
-                                style={{ left: `${(x(index) / WIDTH) * 100}%`, top: `${y(v)}px` }}
-                                aria-hidden="true"
-                            />
-                        ) : null,
-                    ),
-                )}
-                <span className="pf-chart__max">{number(top)}</span>
-                <div className="pf-chart__ticks" aria-hidden="true">
-                    {ticks.map((i) => (
-                        <span key={i}>{bucketLabel(data.buckets[i], unit)}</span>
-                    ))}
-                </div>
-                {hover !== null && (
-                    <div className="pf-chart__tip" style={{ left: `${(x(hover) / WIDTH) * 100}%` }}>
-                        <strong>{bucketLabel(data.buckets[hover], unit)}</strong>
+                        <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={48} tickFormatter={number} className="pf-chart__axis" />
+                        <Tooltip
+                            isAnimationActive={false}
+                            content={({ active, label }) =>
+                                active && typeof label === 'string' ? (
+                                    <div className="pf-chart__tip">
+                                        <strong>{bucketLabel(label, unit)}</strong>
+                                        {series.map((s, i) => {
+                                            const v = values[i][data.buckets.indexOf(label)];
+                                            return (
+                                                <span key={s.key}>
+                                                    {s.label} : {v === null || v === undefined ? 'non mesuré' : number(v)}
+                                                </span>
+                                            );
+                                        })}
+                                    </div>
+                                ) : null
+                            }
+                        />
                         {series.map((s, i) => (
-                            <span key={s.key}>
-                                {s.label} : {values[i][hover] === null ? 'non mesuré' : number(values[i][hover] ?? 0)}
-                            </span>
+                            <Line
+                                key={s.key}
+                                dataKey={s.key}
+                                name={s.label}
+                                type="linear"
+                                stroke={COLORS[i]}
+                                strokeWidth={2}
+                                strokeDasharray={i === 1 ? '5 3' : undefined}
+                                className={`pf-chart__line pf-chart__line--${i}`}
+                                connectNulls={false}
+                                isAnimationActive={false}
+                                activeDot={{ r: 4 }}
+                                dot={(props: { cx?: number; cy?: number; index?: number }) =>
+                                    props.index !== undefined && isolated(values[i], props.index) ? (
+                                        <circle
+                                            key={`${s.key}-${props.index}`}
+                                            cx={props.cx}
+                                            cy={props.cy}
+                                            r={4}
+                                            className={`pf-chart__dot pf-chart__dot--${i}`}
+                                        />
+                                    ) : (
+                                        <g key={`${s.key}-${props.index}`} />
+                                    )
+                                }
+                            />
                         ))}
-                    </div>
-                )}
+                    </LineChart>
+                </ResponsiveContainer>
             </div>
             <details className="pf-chart__data">
                 <summary>Voir les données</summary>
