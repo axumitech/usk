@@ -2,9 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
-use App\Models\AcademicStructure\AcademicDepartment;
 use App\Models\AcademicStructure\AcademicCycle;
+use App\Models\AcademicStructure\AcademicDepartment;
 use App\Models\AcademicStructure\AcademicProgram;
 use App\Models\AcademicStructure\AcademicPromotion;
 use App\Models\AcademicStructure\University;
@@ -12,12 +11,14 @@ use App\Models\Enrollment;
 use App\Models\Faculty;
 use App\Models\Student\AcademicEnrollment;
 use App\Models\Student\StudentProfile;
+use App\Models\User;
 use App\Modules\Results\Application\ResultsAccess;
+use App\Notifications\PromotionMessage;
+use App\Support\UniversityRoles;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Inertia\Testing\AssertableInertia as Assert;
-use App\Support\UniversityRoles;
 use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 final class AdministrativeRoleAccessTest extends TestCase
@@ -32,7 +33,7 @@ final class AdministrativeRoleAccessTest extends TestCase
         $platform = User::factory()->create()->assignRole('super-admin');
         $this->actingAs($platform)->get(self::DASHBOARD)->assertRedirect(route('dashboard.platform.index'));
         $this->get(route('dashboard.platform.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('dashboard/platform/Index')->has('health')->has('modules', 13)->has('logs')->has('activity')->missing('students')->missing('finance'));
+            ->component('dashboard/platform/Index')->has('health')->has('overview.indicators', 10)->has('logs')->has('activity')->missing('students')->missing('finance'));
         foreach (['finance', 'enrollments', 'academic-results', 'official-documents', 'progression'] as $area) {
             $this->get(self::DASHBOARD.'/admin/'.$area)->assertForbidden();
         }
@@ -188,7 +189,7 @@ final class AdministrativeRoleAccessTest extends TestCase
         DB::table('promotion_representatives')->insert(['user_id' => $representative->id, 'academic_promotion_id' => $promotion->id]);
         $this->get(route('dashboard.delegation'))->assertInertia(fn (Assert $page) => $page->has('promotions', 1)->where('promotions.0.id', $promotion->id));
         $this->post($publish, $parameters)->assertStatus(303);
-        $this->assertSame(1, $members['confirmed']->notifications()->where('type', \App\Notifications\PromotionMessage::class)->count());
+        $this->assertSame(1, $members['confirmed']->notifications()->where('type', PromotionMessage::class)->count());
         $this->assertSame(0, $members['pending_confirmation']->notifications()->count());
         $entry->academicYear->forceFill(['status' => 'closed'])->save();
         $this->post($publish, $parameters)->assertNotFound();

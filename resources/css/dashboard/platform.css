@@ -487,3 +487,190 @@
 .pf-spaced {
     margin-top: 12px;
 }
+/* Vue d'ensemble : indicateurs sourcés et courbes. Séries : bleu puis orange (palette validée clair et sombre). */
+.pf-overview__read {
+    margin: -4px 0 12px;
+    font-size: 13px;
+}
+.pf-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 12px;
+    margin: 0 0 16px;
+}
+.pf-kpi {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    padding: 12px 14px;
+    border: 1px solid var(--ds-border);
+    border-left: 4px solid var(--ds-border);
+    border-radius: var(--ds-radius);
+    background: var(--ds-surface);
+}
+.pf-kpi.is-success { border-left-color: var(--ds-success); }
+.pf-kpi.is-warning { border-left-color: var(--ds-warning); }
+.pf-kpi.is-danger { border-left-color: var(--ds-danger); }
+.pf-kpi dt {
+    color: var(--ds-muted);
+    font-size: 13px;
+}
+.pf-kpi dd {
+    margin: 0;
+    font-size: 13px;
+}
+.pf-kpi .pf-kpi__value {
+    color: var(--ds-text);
+    font-size: 22px;
+    font-weight: 700;
+}
+.pf-kpi .pf-kpi__missing {
+    color: var(--ds-muted);
+    font-size: 17px;
+    font-weight: 600;
+}
+.pf-kpi .pf-kpi__source {
+    margin-top: 4px;
+    color: var(--ds-muted);
+    font-size: 12px;
+}
+.pf-charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 12px;
+    --pf-series-0: #257de0;
+    --pf-series-1: #f47230;
+}
+.usk-dashboard[data-dashboard-theme='dark'] .pf-charts {
+    --pf-series-0: #338ced;
+    --pf-series-1: #e76624;
+}
+.pf-chart {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius);
+}
+.pf-chart figcaption {
+    display: grid;
+    gap: 4px;
+    color: var(--ds-text);
+    font-weight: 600;
+}
+.pf-chart__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ds-muted);
+    font-size: 13px;
+    font-weight: 400;
+}
+.pf-chart__legend strong {
+    color: var(--ds-text);
+}
+.pf-chart__key {
+    display: inline-block;
+    width: 14px;
+    height: 0;
+    margin-right: 6px;
+    vertical-align: middle;
+    border-top: 2px solid var(--pf-series-0);
+}
+.pf-chart__key--1 {
+    border-top: 2px dashed var(--pf-series-1);
+}
+.pf-chart__plot {
+    position: relative;
+    margin-top: 6px;
+}
+.pf-chart__plot svg {
+    display: block;
+    width: 100%;
+    height: 160px;
+}
+.pf-chart__line {
+    fill: none;
+    stroke: var(--pf-series-0);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+.pf-chart__line--1 {
+    stroke: var(--pf-series-1);
+    stroke-dasharray: 5 3;
+}
+.pf-chart__grid,
+.pf-chart__axis,
+.pf-chart__cross {
+    stroke: var(--ds-border);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+.pf-chart__grid {
+    stroke-dasharray: 2 3;
+}
+.pf-chart__cross {
+    stroke: var(--ds-muted);
+}
+.pf-chart__max {
+    position: absolute;
+    top: 0;
+    left: 4px;
+    color: var(--ds-muted);
+    font-size: 11px;
+}
+.pf-chart__ticks {
+    display: flex;
+    justify-content: space-between;
+    color: var(--ds-muted);
+    font-size: 11px;
+}
+.pf-chart__tip {
+    position: absolute;
+    top: 8px;
+    z-index: 2;
+    display: grid;
+    gap: 2px;
+    min-width: 130px;
+    padding: 6px 8px;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius);
+    background: var(--ds-surface);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+    color: var(--ds-text);
+    font-size: 12px;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+.pf-chart__state {
+    margin: 12px 0 4px;
+    color: var(--ds-muted);
+}
+.pf-chart__data {
+    margin-top: 6px;
+    font-size: 13px;
+}
+.pf-chart__data summary {
+    color: var(--ds-muted);
+    cursor: pointer;
+}
+.pf-chart__data .ds-table-wrap {
+    max-height: 240px;
+    overflow: auto;
+}
+.pf-chart__dot {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border: 2px solid var(--ds-surface);
+    border-radius: 50%;
+    background: var(--pf-series-0);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+.pf-chart__dot--1 {
+    background: var(--pf-series-1);
+}
