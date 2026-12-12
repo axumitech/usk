@@ -1071,3 +1071,29 @@ textarea.ds-input {
         justify-self: stretch;
     }
 }
+
+/* Accès d'assistance (PR 11) : bandeau visible pendant l'accès, pour le demandeur comme pour l'université. */
+.usk-support-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    border: 1px solid var(--ds-warning);
+    border-radius: var(--ds-radius);
+    background: var(--ds-warning-soft);
+    color: var(--ds-warning);
+}
+.usk-support-banner p { flex: 1 1 320px; margin: 0; }
+.usk-support-banner__time { font-variant-numeric: tabular-nums; font-weight: 700; }
+.usk-support-banner__link {
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}

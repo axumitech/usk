@@ -11,6 +11,7 @@ use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformOperationsContr
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformOverviewController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformSecurityController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformSettingsController;
+use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformSupportAccessController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -54,6 +55,12 @@ Route::prefix('platform')->name('platform.')->middleware(['role:super-admin', 'c
         Route::post('/accounts/{account}/suspend', 'suspend')->whereNumber('account')->middleware('throttle:10,1')->name('accounts.suspend');
         Route::post('/accounts/{account}/reactivate', 'reactivate')->whereNumber('account')->middleware('throttle:10,1')->name('accounts.reactivate');
         Route::post('/accounts/{account}/sessions/revoke', 'revoke')->whereNumber('account')->middleware('throttle:20,1')->name('accounts.revoke');
+    });
+
+    Route::middleware('can:supervise platform accounts')->controller(PlatformSupportAccessController::class)->group(function () {
+        Route::get('/support', 'index')->name('support');
+        Route::post('/support', 'store')->middleware('throttle:5,1')->name('support.request');
+        Route::post('/support/{grant}/end', 'end')->whereNumber('grant')->middleware('throttle:10,1')->name('support.end');
     });
 
     Route::get('/monitoring', PlatformMonitoringController::class)->middleware('can:view platform monitoring')->name('monitoring');

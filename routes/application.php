@@ -39,6 +39,7 @@ use App\Modules\Identity\Infrastructure\Http\Controllers\TwoFactorConfirmControl
 use App\Modules\Level\Infrastructure\Http\Controllers\LevelController;
 use App\Modules\LevelDetail\Infrastructure\Http\Controllers\CourseCatalogController;
 use App\Modules\LevelDetail\Infrastructure\Http\Controllers\LevelDetailController;
+use App\Modules\Platform\Infrastructure\Http\Controllers\SupportAccessApprovalController;
 use App\Modules\Progression\Infrastructure\Http\ProgressionController;
 use App\Modules\Results\Infrastructure\Http\ResultsController;
 use App\Modules\Results\Infrastructure\Http\StudentResultsController;
@@ -60,8 +61,8 @@ use App\Modules\Student\Infrastructure\Http\Controllers\StudentMaterialsControll
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentNfcCardController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentNotificationsController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentPathwayController;
-use App\Modules\Student\Infrastructure\Http\Controllers\StudentPeersController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentPaymentProofController;
+use App\Modules\Student\Infrastructure\Http\Controllers\StudentPeersController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentPortalController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentProfileController;
 use App\Modules\Student\Infrastructure\Http\Controllers\StudentProgramController;
@@ -79,7 +80,11 @@ use App\Modules\Teaching\Infrastructure\Http\Controllers\ScheduleResourceControl
 use App\Modules\Teaching\Infrastructure\Http\Controllers\TeacherWorkspaceController;
 use App\Modules\Teaching\Infrastructure\Http\Controllers\TeachingController;
 use App\Modules\Teaching\Infrastructure\Http\Middleware\RequireProfessorPhoto;
+use App\Support\RoleGuide;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 Route::middleware('guest')->group(function () {
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register.show');
@@ -103,9 +108,9 @@ Route::post('/logout', [AuthController::class, 'logout'])
 // Notifications push (Whasend). Sans jeton CSRF : le service worker doit pouvoir renouveler l'abonnement ;
 // le contrôleur n'accepte en contrepartie que les requêtes de la même origine.
 Route::middleware('auth')->prefix('push')->name('push.')->controller(PushSubscriptionController::class)->group(function () {
-    Route::post('/subscription', 'store')->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)
+    Route::post('/subscription', 'store')->withoutMiddleware(ValidateCsrfToken::class)
         ->middleware('throttle:20,1')->name('subscription.store');
-    Route::delete('/subscription', 'destroy')->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)
+    Route::delete('/subscription', 'destroy')->withoutMiddleware(ValidateCsrfToken::class)
         ->middleware('throttle:20,1')->name('subscription.destroy');
     Route::get('/notifications/{notification}', 'open')->name('notifications.open');
 });
@@ -182,10 +187,10 @@ Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', 'verified', 
     });
     Route::get('/account/two-factor/verify', [TwoFactorConfirmController::class, 'show'])->name('account.two-factor.verify');
     Route::post('/account/two-factor/verify', [TwoFactorConfirmController::class, 'store'])->middleware('throttle:10,1')->name('account.two-factor.verify.store');
-    Route::get('/guide', function (\Illuminate\Http\Request $request) {
-        [$file, $label] = \App\Support\RoleGuide::for($request->user());
+    Route::get('/guide', function (Request $request) {
+        [$file, $label] = RoleGuide::for($request->user());
 
-        return response()->file($file, ['Content-Disposition' => 'inline; filename="'.\Illuminate\Support\Str::slug('Guide USK '.$label).'.pdf"']);
+        return response()->file($file, ['Content-Disposition' => 'inline; filename="'.Str::slug('Guide USK '.$label).'.pdf"']);
     })->name('guide');
     require __DIR__.'/platform.php';
     Route::get('delegation', [DelegationWorkspaceController::class, 'index'])->middleware('role:rector|department-head|promotion-representative')->name('delegation');
@@ -290,6 +295,15 @@ Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', 'verified', 
             Route::post('/', 'store')->name('store');
             Route::put('/{cardTemplate}', 'update')->name('update');
         });
+
+        // Accès d'assistance (PR 11) : approbation réservée à l'administrateur de l'université (aucune délégation nommée).
+        Route::prefix('support-access')->name('support-access.')->middleware(['can:manage users', EnsureInstitutionWideScope::class])
+            ->controller(SupportAccessApprovalController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/{grant}/approve', 'approve')->whereNumber('grant')->middleware('throttle:10,1')->name('approve');
+                Route::post('/{grant}/refuse', 'refuse')->whereNumber('grant')->middleware('throttle:10,1')->name('refuse');
+                Route::post('/{grant}/revoke', 'revoke')->whereNumber('grant')->middleware('throttle:10,1')->name('revoke');
+            });
 
         Route::prefix('accounts')->name('accounts.')->middleware(['can:manage users', EnsureInstitutionWideScope::class])
             ->controller(InstitutionalAccountController::class)->group(function () {

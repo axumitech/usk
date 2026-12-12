@@ -814,3 +814,10 @@
 }
 .pf-notice.is-warning { background: var(--ds-warning-soft); color: var(--ds-warning); }
 .pf-notice.is-danger { background: var(--ds-danger-soft); color: var(--ds-danger); }
+.pf-bullets {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding-left: 20px;
+    list-style: disc;
+}

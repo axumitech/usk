@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable implements MustVerifyEmailContract
@@ -24,8 +26,30 @@ class User extends Authenticatable implements MustVerifyEmailContract
 
     public const DEACTIVATED = 'Ce compte est désactivé. Adressez-vous à l’administration de l’université.';
 
+    /** Accès d'assistance approuvé (PR 11) : lecture de l'administration, pour la requête en cours seulement, jamais en base. */
+    private bool $supportReading = false;
+
+    /** Réservé à RestrictPlatformWorkspace, après vérification d'un accès approuvé et d'une requête en lecture. */
+    public function enterSupportReading(): void
+    {
+        $this->supportReading = true;
+    }
+
+    public function leaveSupportReading(): void
+    {
+        $this->supportReading = false;
+    }
+
+    public function isSupportReading(): bool
+    {
+        return $this->supportReading;
+    }
+
     public function hasRole($roles, ?string $guard = null): bool
     {
+        if ($this->supportReading && in_array('admin', is_string($roles) ? explode('|', $roles) : (is_array($roles) ? $roles : []), true)) {
+            return true;
+        }
         // Existing assignments remain available for audit. A mixed platform account operates only as platform staff.
         $this->loadMissing('roles');
         if ($this->roles->count() > 1 && $this->hasAssignedRole('super-admin', $guard)) {
@@ -45,6 +69,9 @@ class User extends Authenticatable implements MustVerifyEmailContract
 
     public function hasPermissionTo($permission, $guardName = null): bool
     {
+        if ($this->supportReading && in_array($this->filterPermission($permission, $guardName)->name, UniversityRoles::GRANTS['admin'], true)) {
+            return true;
+        }
         if ($this->hasAssignedRole('super-admin') && ! in_array($this->filterPermission($permission, $guardName)->name, UniversityRoles::GRANTS['super-admin'], true)) {
             return false;
         }
@@ -52,13 +79,17 @@ class User extends Authenticatable implements MustVerifyEmailContract
         return $this->hasAssignedPermission($permission, $guardName);
     }
 
-    public function getAllPermissions(): \Illuminate\Support\Collection
+    public function getAllPermissions(): Collection
     {
         $permissions = $this->allAssignedPermissions();
+        if ($this->hasAssignedRole('super-admin')) {
+            $permissions = $permissions->whereIn('name', UniversityRoles::GRANTS['super-admin'])->values();
+            if ($this->supportReading) {
+                $permissions = $permissions->merge(Permission::query()->whereIn('name', UniversityRoles::GRANTS['admin'])->get())->unique('name')->values();
+            }
+        }
 
-        return $this->hasAssignedRole('super-admin')
-            ? $permissions->whereIn('name', UniversityRoles::GRANTS['super-admin'])->values()
-            : $permissions;
+        return $permissions;
     }
 
     public function scopeAdministrators(Builder $query): Builder
@@ -74,12 +105,15 @@ class User extends Authenticatable implements MustVerifyEmailContract
 
     public function delegatedAreas(): ?array
     {
+        if ($this->supportReading) {
+            return null;
+        }
         $names = $this->getRoleNames();
         if ($names->contains('admin')) {
             return null;
         }
 
-        return $names->flatMap(fn ($name) => \App\Support\UniversityRoles::ADMIN_AREAS[$name] ?? [])->unique()->values()->all();
+        return $names->flatMap(fn ($name) => UniversityRoles::ADMIN_AREAS[$name] ?? [])->unique()->values()->all();
     }
 
     /**

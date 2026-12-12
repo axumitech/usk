@@ -2,6 +2,7 @@ import DetailNavigation from '@/components/admin/DetailNavigation';
 import FeedbackToast from '@/components/admin/FeedbackToast';
 import DashboardHeader from '@/components/layouts/Dashboard/DashboardHeader';
 import Sidebar from '@/components/layouts/Dashboard/Sidebar';
+import SupportAccessBanner from '@/components/platform/SupportAccessBanner';
 import { StudentBottomNav, StudentTopHeader, studentChromeSection, type StudentChromeData } from '@/components/student/StudentChrome';
 import { DashboardArrivalContext, DashboardCurtain, useDashboardArrival } from '@/components/system/DashboardArrival';
 import { DashboardDepartureContext } from '@/components/system/DashboardDeparture';
@@ -13,26 +14,26 @@ import { useDashboardTheme } from '@/hooks/use-dashboard-theme';
 import { usePage } from '@inertiajs/react';
 import { useCallback, useContext, useEffect, useRef, useState, type ComponentProps } from 'react';
 import '../../../../css/dashboard/admin-apps.css';
-import '../../../../css/dashboard/night.css';
-import '../../../../css/dashboard/usk-theme.css';
-import '../../../../css/dashboard/system.css';
 import '../../../../css/dashboard/harmony.css';
+import '../../../../css/dashboard/night.css';
+import '../../../../css/dashboard/system.css';
+import '../../../../css/dashboard/usk-theme.css';
 
 // Composant Dashboard principal
-const Dashboard = ({
-    children,
-    authPage = false,
-}: {
-    children: React.ReactNode;
-    authPage?: boolean;
-}) => {
+const Dashboard = ({ children, authPage = false }: { children: React.ReactNode; authPage?: boolean }) => {
     const [currentActiveMenu, setCurrentActiveMenu] = useState<string | null>(null);
     const [isMobile, setIsMobile] = useState(false);
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
     const [dismissedActionFlash, setDismissedActionFlash] = useState<object | null>(null);
     const { props, component, flash, url } = usePage<{
         auth: {
-            user: { roles?: ComponentProps<typeof Sidebar>['userRole']; administration?: boolean; permissions?: string[]; first_name?: string; last_name?: string } | null;
+            user: {
+                roles?: ComponentProps<typeof Sidebar>['userRole'];
+                administration?: boolean;
+                permissions?: string[];
+                first_name?: string;
+                last_name?: string;
+            } | null;
         };
         section?: string;
         profile_view?: 'overview' | 'personal' | 'photo' | 'settings' | null;
@@ -186,6 +187,7 @@ const Dashboard = ({
                             : `w-full min-w-0 px-4 py-8 sm:px-6 lg:px-8 ${isStudentOverview ? 'student-desktop-container' : isStudentCourse ? 'student-course-container' : isStudentProfile ? 'student-profile-container' : ''}`
                 }
             >
+                {user && !authPage && <SupportAccessBanner />}
                 {user && !authPage && <WorkspaceSwitcher />}
                 {!studentApp && !teacherApp && isAdminApps && <DetailNavigation />}
                 <DashboardArrivalContext.Provider value={arriving}>{children}</DashboardArrivalContext.Provider>
@@ -197,7 +199,9 @@ const Dashboard = ({
         <div
             className={`usk-dashboard ${authPage ? 'usk-auth-page' : ''} ${isAdminApps && !studentApp && !teacherApp ? 'usk-admin-apps' : ''} ${studentApp ? 'usk-student-app' : ''} ${teacherApp ? 'usk-teacher-app' : ''} ${isStudentOverview ? 'usk-student-overview-shell' : ''} ${isStudentCourse ? 'usk-student-course-shell' : ''} ${isStudentProfile ? 'usk-student-profile-shell' : ''} relative min-h-screen overflow-x-clip bg-gray-50`}
             data-dashboard-theme={themeEnabled ? resolved : undefined}
-            data-profile-view={profileView ?? (isStudentDocuments ? 'documents' : isStudentPathway ? 'pathway' : isStudentPeers ? 'peers' : undefined)}
+            data-profile-view={
+                profileView ?? (isStudentDocuments ? 'documents' : isStudentPathway ? 'pathway' : isStudentPeers ? 'peers' : undefined)
+            }
             data-profile-year={profileYear && !profileYear.is_current ? 'archive' : undefined}
             data-dashboard-arrival={arriving ? '' : undefined}
             data-dashboard-departure={leaving ? '' : undefined}

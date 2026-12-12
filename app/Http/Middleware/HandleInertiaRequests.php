@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Modules\Platform\Application\Branding\BrandingService;
 use App\Modules\Platform\Application\FeatureManager;
+use App\Modules\Platform\Application\Support\SupportAccessBanner;
 use App\Modules\Site\Application\UseCases\GetSiteInfo;
 use App\Modules\Student\Application\Services\StudentNotifications;
 use App\Modules\Teaching\Application\Services\LearningAccess;
@@ -103,6 +104,8 @@ class HandleInertiaRequests extends Middleware
             'site' => $this->getSiteInfo->execute(),
             // Identité de l'établissement (nom, devise, logo, coordonnées) : remplace l'ancienne constante `usk` du front.
             'branding' => fn () => app(BrandingService::class)->identity(),
+            // Accès d'assistance (PR 11) : bandeau du super administrateur pendant l'accès, et de l'université tant qu'il dure.
+            'supportAccess' => fn () => $request->user() && $request->is('app/dashboard', 'app/dashboard/*') ? SupportAccessBanner::for($request->user()) : null,
             'studentPortalActive' => fn () => $request->user()?->hasRole('student') && $request->user()->studentProfile()->exists(),
             'teachingProfileActive' => fn () => $teacher() !== null,
             'teachingIdentity' => function () use ($request, $teacher) {

@@ -133,7 +133,10 @@ export const adminNavigation: AdminGroup[] = [
                 'Délibérations et résultats',
                 destination('academic-results', 'manage academic results', 'deliberate academic results', 'publish official results'),
             ],
-            ['Passage en année supérieure', destination('progression', access, publish, 'manage academic progression', 'approve academic progression')],
+            [
+                'Passage en année supérieure',
+                destination('progression', access, publish, 'manage academic progression', 'approve academic progression'),
+            ],
         ],
     },
     {
@@ -166,6 +169,7 @@ export const adminNavigation: AdminGroup[] = [
         icon: Settings,
         items: [
             ['Comptes et fonctions', institutionWide('accounts', 'manage users')],
+            ['Accès d’assistance', institutionWide('support-access', 'manage users')],
             ['Accès aux services étudiants', destination('student-academic?tab=rules', access)],
             ['Paramètres du site', institutionWide('site', settings, 'manage content')],
             ['Référencement et pages légales', institutionWide('seo', settings, 'manage content')],

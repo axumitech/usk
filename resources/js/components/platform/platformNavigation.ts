@@ -3,6 +3,7 @@ import {
     FileWarning,
     Gauge,
     LayoutDashboard,
+    LifeBuoy,
     Palette,
     PauseCircle,
     ShieldCheck,
@@ -102,6 +103,14 @@ export const platformSections: PlatformSection[] = [
         href: `${base}/operations`,
         icon: Wrench,
         permission: 'maintain permission cache',
+    },
+    {
+        id: 'support',
+        label: 'Accès d’assistance',
+        description: 'Lecture seule, approuvée par l’université',
+        href: `${base}/support`,
+        icon: LifeBuoy,
+        permission: 'supervise platform accounts',
     },
     {
         id: 'settings',
