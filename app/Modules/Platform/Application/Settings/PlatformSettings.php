@@ -106,7 +106,17 @@ final class PlatformSettings
     public function overrides(): array
     {
         try {
-            return Cache::rememberForever(self::CACHE, fn () => PlatformSetting::query()->pluck('value', 'key')->all());
+            $cached = Cache::get(self::CACHE);
+            if (is_array($cached)) {
+                return $cached;
+            }
+            $overrides = PlatformSetting::query()->pluck('value', 'key')->all();
+            // Rien n'est mis en cache tant qu'aucune valeur n'est modifiée : aucune clé laissée par les sondes.
+            if ($overrides !== []) {
+                Cache::forever(self::CACHE, $overrides);
+            }
+
+            return $overrides;
         } catch (Throwable) {
             return []; // Table absente (migration non jouée) ou cache indisponible : les valeurs de config/* s'appliquent.
         }
