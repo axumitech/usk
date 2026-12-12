@@ -96,6 +96,10 @@ Schedule::command('usk:security-digest')->dailyAt('07:00')->timezone('Africa/Kin
 Schedule::command('usk:security-prune')->dailyAt('03:30')->timezone('Africa/Kinshasa')->withoutOverlapping();
 
 // Témoin relu par « app:preflight --runtime ».
+// Monitoring maison (PR 6) : collecte et alertes chaque minute, agrégation horaire et purge.
+Schedule::command('usk:metrics-collect')->everyMinute()->withoutOverlapping(5);
+Schedule::command('usk:metrics-aggregate')->hourlyAt(5)->withoutOverlapping(30);
+
 Schedule::call(fn () => Cache::put('usk:scheduler-heartbeat', now()->toIso8601String(), 600))->name('usk-scheduler-heartbeat')->everyMinute();
 
 Schedule::command('assessment:publish-scheduled')->everyMinute()->withoutOverlapping(10);

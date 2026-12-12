@@ -30,7 +30,7 @@ final class SecurityCenter
         'password_reset' => 'Mot de passe réinitialisé', 'new_location_alert' => 'Connexion depuis une nouvelle adresse', 'access_denied' => 'Accès refusé',
         'sensitive_change' => 'Changement de droits ou de protection', 'administrative_operation' => 'Opération administrative',
         'malware_blocked' => 'Fichier malveillant bloqué', 'antivirus_unavailable' => 'Antivirus injoignable', 'admission_submitted' => 'Candidature déposée',
-        'backup_completed' => 'Sauvegarde terminée', 'backup_failed' => 'Échec de la sauvegarde', 'backup_stale' => 'Sauvegarde absente ou ancienne',
+        'backup_completed' => 'Sauvegarde terminée', 'backup_failed' => 'Échec de la sauvegarde', 'backup_stale' => 'Sauvegarde absente ou ancienne', 'platform_health_alert' => 'Alerte de santé de la plateforme',
     ];
 
     /**

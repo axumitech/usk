@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Modules\Platform\Application\Monitoring\MetricsRecorder;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -11,18 +12,32 @@ use Throwable;
 
 final class ObserveHttp
 {
+    public function __construct(private readonly MetricsRecorder $metrics) {}
+
     public function handle(Request $request, Closure $next): Response
     {
-        if (! config('operations.http_log')) {
+        $log = (bool) config('operations.http_log');
+        $measure = $this->metrics->enabled();
+        if (! $log && ! $measure) {
             return $next($request);
         }
 
-        $id = (string) Str::uuid();
         $started = hrtime(true);
         $response = $next($request);
-        $response->headers->set('X-Request-ID', $id);
-        $duration = (int) ((hrtime(true) - $started) / 1_000_000);
+        $elapsed = (hrtime(true) - $started) / 1_000_000;
         $status = $response->getStatusCode();
+        if ($measure) {
+            // Nom de route ou gabarit d'URL, jamais l'URL réelle (elle peut contenir des identifiants).
+            $route = $request->route();
+            $this->metrics->request($status, $elapsed, $route ? ($route->getName() ?? $route->uri()) : null);
+        }
+        if (! $log) {
+            return $response;
+        }
+
+        $id = (string) Str::uuid();
+        $response->headers->set('X-Request-ID', $id);
+        $duration = (int) $elapsed;
         if ($status >= 500 || $duration >= config('operations.http_slow_ms')) {
             try {
                 Log::warning('http.request.threshold', [

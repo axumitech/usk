@@ -41,6 +41,26 @@ final class PlatformIncidents
         }
     }
 
+    /** Un incident non résolu existe-t-il pour cette clé ? */
+    public function isOpen(string $key): bool
+    {
+        return DB::table('platform_incidents')->where('fingerprint', hash('sha256', $key))->where('status', '!=', self::RESOLVED)->exists();
+    }
+
+    /** Résout automatiquement l'incident d'une règle de santé revenue à la normale (sans auteur). */
+    public function clear(string $key, string $note): void
+    {
+        $now = now();
+        $incident = DB::table('platform_incidents')->where('fingerprint', hash('sha256', $key))->where('status', '!=', self::RESOLVED)->first(['id', 'notes']);
+        if ($incident === null) {
+            return;
+        }
+        DB::table('platform_incidents')->where('id', $incident->id)->update([
+            'status' => self::RESOLVED, 'resolved_at' => $now, 'resolved_by' => null, 'updated_at' => $now,
+            'notes' => trim(($incident->notes ? $incident->notes."\n" : '').$now->copy()->setTimezone($this->timezone())->format('d/m/Y H:i').' — Système : '.$note),
+        ]);
+    }
+
     /** Prend en charge (acknowledged) ou résout (resolved) un incident, avec une note inscrite dans l'audit. */
     public function transition(PlatformIncident $incident, string $to, string $note, User $actor): void
     {

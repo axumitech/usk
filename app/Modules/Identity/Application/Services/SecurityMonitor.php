@@ -99,6 +99,8 @@ final class SecurityMonitor
                 ($context['message'] ?? '').' Les dépôts de fichiers sont refusés tant qu’il ne répond pas (SECURITY_CLAMAV_FAIL_CLOSED).', $row),
             'backup_failed', 'backup_stale' => $this->alert($row['event'].':'.now()->format('YmdH'), $row['event'] === 'backup_failed' ? 'Échec de la sauvegarde' : 'Sauvegarde absente, ancienne ou altérée',
                 ($context['message'] ?? '').' Vérifiez sans attendre : sans sauvegarde récente, une attaque par rançongiciel ou une panne serait irréversible.', $row),
+            'platform_health_alert' => $this->alert('health:'.($context['rule'] ?? '?'), 'Santé de la plateforme : '.($context['title'] ?? ''),
+                ($context['message'] ?? '').' Détail sur l’écran Monitoring de la console plateforme ; l’incident se résout seul au retour à la normale.', $row, [], 21600),
             default => null,
         };
     }
