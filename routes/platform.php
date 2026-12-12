@@ -7,6 +7,7 @@ use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformInstitutionCont
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformLogController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformModuleController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformMonitoringController;
+use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformNotificationController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformOperationsController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformOverviewController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformSecurityController;
@@ -61,6 +62,12 @@ Route::prefix('platform')->name('platform.')->middleware(['role:super-admin', 'c
         Route::get('/support', 'index')->name('support');
         Route::post('/support', 'store')->middleware('throttle:5,1')->name('support.request');
         Route::post('/support/{grant}/end', 'end')->whereNumber('grant')->middleware('throttle:10,1')->name('support.end');
+    });
+
+    // Cloche : marquer comme lu ne change aucun réglage, donc pas de code récent exigé (exception listée dans PlatformCoverageTest).
+    Route::controller(PlatformNotificationController::class)->middleware('throttle:60,1')->group(function () {
+        Route::post('/notifications/read-all', 'readAll')->name('notifications.read-all');
+        Route::post('/notifications/{notification}/open', 'open')->name('notifications.open');
     });
 
     Route::get('/monitoring', PlatformMonitoringController::class)->middleware('can:view platform monitoring')->name('monitoring');

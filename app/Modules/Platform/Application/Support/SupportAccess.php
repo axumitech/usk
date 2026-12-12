@@ -6,6 +6,7 @@ use App\Models\Platform\SupportAccessGrant;
 use App\Models\User;
 use App\Modules\Identity\Application\Services\SecurityMonitor;
 use App\Modules\Platform\Application\InstitutionContext;
+use App\Modules\Platform\Application\PlatformNotices;
 use App\Modules\Student\Application\Services\Audit;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -118,6 +119,8 @@ final class SupportAccess
             $actor->full_name.' (super administrateur) demande à consulter l’espace d’administration en lecture seule pendant '.($minutes / 60).' h.'
             ."\nMotif : ".$reason."\n\nRien n’est ouvert tant qu’un administrateur de l’université n’a pas approuvé la demande : "
             .route('dashboard.admin.support-access.index'));
+        app(PlatformNotices::class)->send($this->approvers(), 'Demande d’accès d’assistance à examiner', $actor->full_name.' · '.($minutes / 60).' h en lecture seule',
+            route('dashboard.admin.support-access.index', [], false), $reason);
 
         return $grant;
     }
@@ -137,6 +140,7 @@ final class SupportAccess
             ])->save();
             Audit::record($admin->id, 'support_access_approved', $grant, $reason ?: $grant->reason, ['grant' => $grant->id, 'expires_at' => $grant->expires_at?->toIso8601String()]);
         });
+        $this->tellRequester($grant, 'Accès d’assistance approuvé', 'Approuvé par '.$admin->full_name.' · '.($grant->duration_minutes / 60).' h', $reason);
     }
 
     public function refuse(SupportAccessGrant $grant, User $admin, string $reason): void
@@ -148,6 +152,7 @@ final class SupportAccess
             $grant->forceFill(['refused_by' => $admin->id, 'refused_at' => now(), 'decision_reason' => $reason])->save();
             Audit::record($admin->id, 'support_access_refused', $grant, $reason, ['grant' => $grant->id]);
         });
+        $this->tellRequester($grant, 'Accès d’assistance refusé', 'Refusé par '.$admin->full_name, $reason);
     }
 
     /** Révocation par l'université ou fin anticipée par le demandeur. Fonctionne même fonctionnalité désactivée. */
@@ -162,6 +167,9 @@ final class SupportAccess
             $own = $grant->user_id === $actor->id;
             Audit::record($actor->id, $own ? 'platform_support_access_ended' : 'support_access_revoked', $grant, $reason, ['grant' => $grant->id]);
         });
+        if ($grant->user_id !== $actor->id) {
+            $this->tellRequester($grant, 'Accès d’assistance révoqué', 'Révoqué par '.$actor->full_name, $reason);
+        }
         unset($this->active[$grant->user_id]);
     }
 
@@ -174,6 +182,7 @@ final class SupportAccess
             ->each(function (SupportAccessGrant $grant) use ($reason, $actor, &$count) {
                 $grant->forceFill(['revoked_by' => $actor?->id, 'revoked_at' => now(), 'decision_reason' => $reason])->save();
                 Audit::record($actor?->id, 'support_access_revoked', $grant, $reason, ['grant' => $grant->id, 'bulk' => true]);
+                $this->tellRequester($grant, 'Accès d’assistance révoqué', 'Révoqué par l’exploitation', $reason);
                 $count++;
             });
         $this->active = [];
@@ -218,6 +227,15 @@ final class SupportAccess
     {
         if ($this->status($grant) !== $status) {
             throw ValidationException::withMessages(['reason' => $message]);
+        }
+    }
+
+    /** Cloche du demandeur : la décision de l'université, avec le lien vers l'écran Accès d'assistance. */
+    private function tellRequester(SupportAccessGrant $grant, string $title, string $reference, ?string $comment): void
+    {
+        $requester = User::find($grant->user_id);
+        if ($requester) {
+            app(PlatformNotices::class)->send($requester, $title, $reference, route('dashboard.platform.support', [], false), $comment ?: null);
         }
     }
 

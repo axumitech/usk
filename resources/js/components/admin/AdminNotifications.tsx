@@ -4,25 +4,38 @@ import { Bell, CheckCheck, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import '../../../css/dashboard/admin-notifications.css';
 
-export default function AdminNotifications({ audience = 'admin' }: { audience?: 'admin' | 'student' | 'teacher' }) {
-    const propName = { admin: 'adminNotifications', student: 'studentNotifications', teacher: 'teacherNotifications' } as const;
-    const props = usePage<{ adminNotifications: Notices | null; studentNotifications: Notices | null; teacherNotifications: Notices | null }>().props;
+export default function AdminNotifications({ audience = 'admin' }: { audience?: 'admin' | 'student' | 'teacher' | 'platform' }) {
+    const propName = {
+        admin: 'adminNotifications',
+        student: 'studentNotifications',
+        teacher: 'teacherNotifications',
+        platform: 'platformNotifications',
+    } as const;
+    const props = usePage<{
+        adminNotifications: Notices | null;
+        studentNotifications: Notices | null;
+        teacherNotifications: Notices | null;
+        platformNotifications: Notices | null;
+    }>().props;
     const notices = props[propName[audience]];
     const panelId = `${audience}-notifications-panel`;
     const description = {
         admin: 'Les nouvelles pièces de vos candidats.',
         student: 'Vos inscriptions, démarches et opérations financières.',
         teacher: 'Le suivi de vos séances et de vos enseignements.',
+        platform: 'Incidents, alertes du serveur et accès d’assistance.',
     }[audience];
     const emptyDescription = {
         admin: 'Le remplacement d’un justificatif apparaîtra ici.',
         student: 'Les mises à jour de votre dossier apparaîtront ici.',
         teacher: 'Les mises à jour de vos enseignements apparaîtront ici.',
+        platform: 'Un nouvel incident ou une décision de l’université apparaîtra ici.',
     }[audience];
     const readAllUrl = {
         admin: '/app/dashboard/admin/notifications/read-all',
         student: '/app/dashboard/notifications/read-all',
         teacher: '/app/dashboard/notifications/read-all?audience=teacher',
+        platform: '/app/dashboard/platform/notifications/read-all',
     }[audience];
     const [open, setOpen] = useState(false);
     const panel = useRef<HTMLDivElement>(null);
@@ -68,9 +81,11 @@ export default function AdminNotifications({ audience = 'admin' }: { audience?: 
                     aria-label={
                         audience === 'teacher'
                             ? 'Notifications enseignantes'
-                            : audience === 'admin'
-                              ? 'Notifications des inscriptions'
-                              : 'Notifications étudiantes'
+                            : audience === 'platform'
+                              ? 'Notifications de la plateforme'
+                              : audience === 'admin'
+                                ? 'Notifications des inscriptions'
+                                : 'Notifications étudiantes'
                     }
                 >
                     <header>

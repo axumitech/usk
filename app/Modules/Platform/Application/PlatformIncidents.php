@@ -35,6 +35,13 @@ final class PlatformIncidents
                     'title' => mb_substr($title, 0, 255), 'severity' => $severity, 'status' => self::OPEN, 'source' => mb_substr($source, 0, 64),
                     'fingerprint' => $fingerprint, 'occurrences' => 1, 'opened_at' => $now, 'last_seen_at' => $now, 'created_at' => $now, 'updated_at' => $now,
                 ]);
+                // Un nouvel incident prévient la cloche des super administrateurs ; ses répétitions ne font que l'incrémenter.
+                $health = $source === 'platform_health_alert';
+                app(PlatformNotices::class)->toSuperAdmins(
+                    ($severity === 'critical' ? 'Incident critique : ' : 'Incident : ').$title,
+                    $health ? 'Monitoring' : 'Centre de sécurité',
+                    $health ? '/app/dashboard/platform/monitoring' : '/app/dashboard/platform/security',
+                );
             }
         } catch (\Throwable $exception) {
             report($exception);

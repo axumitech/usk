@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Modules\Platform\Application\Branding\BrandingService;
 use App\Modules\Platform\Application\FeatureManager;
+use App\Modules\Platform\Application\PlatformNotices;
 use App\Modules\Platform\Application\Support\SupportAccessBanner;
 use App\Modules\Site\Application\UseCases\GetSiteInfo;
 use App\Modules\Student\Application\Services\StudentNotifications;
@@ -141,6 +142,10 @@ class HandleInertiaRequests extends Middleware
                     ]),
                 ];
             },
+            // Cloche de la console plateforme (alertes, incidents, décisions d'accès d'assistance).
+            'platformNotifications' => fn () => $request->user()?->hasRole('super-admin') && $request->is('app/dashboard/platform', 'app/dashboard/platform/*')
+                ? app(PlatformNotices::class)->summary($request->user())
+                : null,
             // Pastille de l'icône de l'app installée (API Badging).
             'notificationBadge' => fn () => $request->user() && $request->is('app/*') ? app(StudentNotifications::class)->badgeCount($request->user()) : null,
             'studentNotifications' => function () use ($request) {
