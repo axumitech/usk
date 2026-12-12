@@ -32,6 +32,9 @@ const platformSource = await readFile(new URL('../../resources/js/components/pla
 const platform = { exports: {} };
 vm.runInNewContext(compile(platformSource), { module: platform, exports: platform.exports, require: name => name === 'lucide-react' ? icons : require(name) });
 let page;
+const modulesSource = await readFile(new URL('../../resources/js/lib/modules.ts', import.meta.url), 'utf8');
+const modules = { exports: {} };
+vm.runInNewContext(compile(modulesSource), { module: modules, exports: modules.exports, URL, require: name => name === '@inertiajs/react' ? { usePage: () => page } : require(name) });
 function sidebarModule(react = React, environment = {}) {
     const module = { exports: {} };
     vm.runInNewContext(outputText, {
@@ -44,6 +47,7 @@ function sidebarModule(react = React, environment = {}) {
         if (name === '@/components/student/navigation') return student.exports;
         if (name === '@/components/platform/platformNavigation') return platform.exports;
         if (name === '@/utils/sweetAlert') return {};
+        if (name === '@/lib/modules') return modules.exports;
         if (name === '@inertiajs/react') return { usePage: () => page };
         if (name === 'lucide-react') return icons;
         if (name === 'react') return react;
@@ -247,4 +251,29 @@ test('Le rôle candidate accède au suivi de ses candidatures', () => {
     const markup = sidebar('candidate', 'enrollments');
     assert.match(markup, /href="\/app\/dashboard\/enrollments"/);
     assert.doesNotMatch(markup, /href="\/app\/dashboard\/teacher/);
+});
+
+test('Les entrées d’un module désactivé depuis la console disparaissent, celles des autres restent', () => {
+    const paths = {
+        '*': 'site',
+        'app/dashboard/teacher': 'teaching',
+        'app/dashboard/teacher/assessments': 'results',
+        'app/dashboard/teacher/resources': 'resources',
+        'app/dashboard/admin/finance': 'finance',
+        'app/dashboard/admin/academic-results': 'results',
+    };
+    const professor = sidebar('professor', 'teaching', {
+        props: { teachingProfileActive: true, auth: { user: { permissions: ['manage courses'] } }, moduleAccess: { disabled: ['results'], paths } },
+        url: destinations['dashboard.teaching.index'],
+    });
+    assert.match(professor, /href="\/app\/dashboard\/teacher\/resources"/);
+    assert.doesNotMatch(professor, /href="\/app\/dashboard\/teacher\/assessments"/);
+
+    const { moduleForPath, isPathOpen } = modules.exports;
+    assert.equal(moduleForPath('/app/dashboard/teacher/assessments/12?state=closed', paths), 'results');
+    assert.equal(moduleForPath('https://usk.test/app/dashboard/teacher', paths), 'teaching');
+    assert.equal(moduleForPath('/about', paths), 'site');
+    assert.equal(isPathOpen('/app/dashboard/admin/finance/tariffs', { disabled: ['finance'], paths }), false);
+    assert.equal(isPathOpen('/app/dashboard/admin/finance/tariffs', { disabled: [] }), true);
+    assert.equal(isPathOpen('/app/dashboard/admin/finance', null), true);
 });

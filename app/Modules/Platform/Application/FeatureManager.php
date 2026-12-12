@@ -9,15 +9,30 @@ use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
 /**
- * État des modules du catalogue. En PR 2a seule la maintenance existe (l'ancienne « pause ») :
- * elle ferme les pages du module à tous les comptes sauf au super administrateur, sans toucher aux données.
- * Chaque changement est historisé, et platform_module_pauses est tenue à jour pour un retour arrière sans perte.
+ * État des modules du catalogue.
+ * - ouvert : fonctionnement normal ;
+ * - maintenance : pages fermées à tous sauf au super administrateur, tâches planifiées suspendues ;
+ * - désactivé : pages, actions, téléchargements, menus, tâches et notifications coupés pour tous.
+ * Aucun état ne touche aux données : réactiver rend le module à l'identique.
+ * Chaque changement vérifie la révision lue (deux onglets ne s'écrasent pas), respecte les dépendances
+ * et est historisé ; platform_module_pauses est tenue à jour pour un retour arrière sans ouverture involontaire.
  */
 final class FeatureManager
 {
     public const ENABLED = 'enabled';
 
     public const MAINTENANCE = 'maintenance';
+
+    public const DISABLED = 'disabled';
+
+    public const STATES = [self::ENABLED, self::MAINTENANCE, self::DISABLED];
+
+    /** Action d'audit enregistrée pour chaque état d'arrivée. */
+    public const AUDIT_ACTIONS = [
+        self::ENABLED => 'platform_module_resumed',
+        self::MAINTENANCE => 'platform_module_paused',
+        self::DISABLED => 'platform_module_disabled',
+    ];
 
     private const CACHE = 'platform_module_states';
 
@@ -38,45 +53,78 @@ final class FeatureManager
 
     public function state(string $module): string
     {
-        return $this->states()[$module]['state'] ?? self::ENABLED;
+        return ModuleCatalog::isEssential($module) ? self::ENABLED : ($this->states()[$module]['state'] ?? self::ENABLED);
     }
 
-    /** Maintenance en cours pour ce module, ou null s'il est ouvert. @return array{reason: ?string, changed_by: ?int, updated_at: string}|null */
+    public function revision(string $module): int
+    {
+        return $this->states()[$module]['revision'] ?? 0;
+    }
+
+    /** Le module fonctionne normalement (ses tâches planifiées peuvent tourner). */
+    public function available(string $module): bool
+    {
+        return $this->state($module) === self::ENABLED;
+    }
+
+    public function disabled(string $module): bool
+    {
+        return $this->state($module) === self::DISABLED;
+    }
+
+    /** Maintenance en cours pour ce module, ou null. @return array{state: string, reason: ?string, changed_by: ?int, revision: int, updated_at: string}|null */
     public function maintenance(string $module): ?array
     {
-        $state = $this->states()[$module] ?? null;
-
-        return $state !== null && $state['state'] === self::MAINTENANCE ? $state : null;
+        return $this->state($module) === self::MAINTENANCE ? $this->states()[$module] : null;
     }
 
-    /** Ouvre ou met en maintenance un module activable. Retourne false si l'état était déjà celui demandé. */
-    public function change(string $module, string $to, string $reason, User $actor): bool
+    /** @return list<string> */
+    public function disabledModules(): array
+    {
+        return array_values(array_filter(array_keys(ModuleCatalog::MODULES), fn (string $key) => $this->disabled($key)));
+    }
+
+    /**
+     * Change l'état d'un module activable. Retourne false si l'état était déjà celui demandé.
+     *
+     * @param  int|null  $expectedRevision  révision lue par l'écran ; null pour ne pas la vérifier (usage interne)
+     *
+     * @throws ModuleChangeRefused révision dépassée ou dépendance non respectée
+     */
+    public function change(string $module, string $to, string $reason, User $actor, ?int $expectedRevision = null): bool
     {
         if (! ModuleCatalog::exists($module) || ModuleCatalog::isEssential($module)) {
             throw new InvalidArgumentException("Le module {$module} ne peut pas changer d'état.");
         }
-        if (! in_array($to, [self::ENABLED, self::MAINTENANCE], true)) {
+        if (! in_array($to, self::STATES, true)) {
             throw new InvalidArgumentException("État inconnu : {$to}.");
         }
 
-        $changed = DB::transaction(function () use ($module, $to, $reason, $actor) {
-            $current = DB::table('module_states')->where('module', $module)->lockForUpdate()->first();
+        $changed = DB::transaction(function () use ($module, $to, $reason, $actor, $expectedRevision) {
+            $rows = DB::table('module_states')->lockForUpdate()->get()->keyBy('module');
+            $current = $rows->get($module);
+            $revision = (int) ($current->revision ?? 0);
+            if ($expectedRevision !== null && $expectedRevision !== $revision) {
+                throw new ModuleChangeRefused('Ce module a été modifié entre-temps (dans un autre onglet ou par un autre compte). Rechargez la page avant de recommencer.');
+            }
             $from = $current->state ?? self::ENABLED;
             if ($from === $to) {
                 return false;
             }
+            $this->guardDependencies($module, $to, fn (string $key) => $rows->get($key)->state ?? self::ENABLED);
+
             $now = now();
             DB::table('module_states')->updateOrInsert(['module' => $module], [
                 'state' => $to, 'reason' => $reason, 'changed_by' => $actor->id,
-                'revision' => ($current->revision ?? 0) + 1, 'created_at' => $current->created_at ?? $now, 'updated_at' => $now,
+                'revision' => $revision + 1, 'created_at' => $current->created_at ?? $now, 'updated_at' => $now,
             ]);
             DB::table('module_state_changes')->insert([
                 'module' => $module, 'from_state' => $from, 'to_state' => $to, 'reason' => $reason, 'changed_by' => $actor->id, 'created_at' => $now,
             ]);
-            if ($to === self::MAINTENANCE) {
-                DB::table('platform_module_pauses')->updateOrInsert(['module' => $module], ['reason' => $reason, 'paused_by' => $actor->id, 'created_at' => $now, 'updated_at' => $now]);
-            } else {
+            if ($to === self::ENABLED) {
                 DB::table('platform_module_pauses')->where('module', $module)->delete();
+            } else {
+                DB::table('platform_module_pauses')->updateOrInsert(['module' => $module], ['reason' => $reason, 'paused_by' => $actor->id, 'created_at' => $now, 'updated_at' => $now]);
             }
 
             return true;
@@ -84,6 +132,29 @@ final class FeatureManager
         $this->forget();
 
         return $changed;
+    }
+
+    /**
+     * Un module ne se désactive pas tant qu'un module qui en dépend reste actif,
+     * et ne se rouvre pas tant qu'une de ses dépendances est désactivée.
+     *
+     * @param  callable(string): string  $stateOf
+     */
+    private function guardDependencies(string $module, string $to, callable $stateOf): void
+    {
+        $name = fn (string $key) => '« '.ModuleCatalog::MODULES[$key]['name'].' »';
+        if ($to === self::DISABLED) {
+            $active = array_filter(ModuleCatalog::dependents($module), fn (string $key) => $stateOf($key) !== self::DISABLED);
+            if ($active !== []) {
+                throw new ModuleChangeRefused('Désactivez d’abord les modules qui en dépendent : '.implode(', ', array_map($name, $active)).'.');
+            }
+
+            return;
+        }
+        $missing = array_filter(ModuleCatalog::MODULES[$module]['depends'], fn (string $key) => $stateOf($key) === self::DISABLED);
+        if ($missing !== []) {
+            throw new ModuleChangeRefused('Réactivez d’abord les modules dont il dépend : '.implode(', ', array_map($name, $missing)).'.');
+        }
     }
 
     /** @return list<array{module: string, from: string, to: string, reason: string, by: ?string, at: string}> */
@@ -96,6 +167,28 @@ final class FeatureManager
                 'module' => (string) $row->module, 'from' => (string) $row->from_state, 'to' => (string) $row->to_state, 'reason' => (string) $row->reason,
                 'by' => $row->first_name !== null ? trim($row->first_name.' '.$row->last_name) : null, 'at' => (string) $row->created_at,
             ])->values()->all();
+    }
+
+    /**
+     * Ce que l'interface doit savoir pour masquer les menus d'un module désactivé.
+     * Les chemins du catalogue ne sont envoyés que si un module est désactivé.
+     *
+     * @return array{disabled: list<string>, paths?: array<string, string>}
+     */
+    public function frontend(): array
+    {
+        $disabled = $this->disabledModules();
+        if ($disabled === []) {
+            return ['disabled' => []];
+        }
+        $paths = [];
+        foreach (ModuleCatalog::MODULES as $key => $module) {
+            foreach ($module['paths'] as $path) {
+                $paths[$path] = $key;
+            }
+        }
+
+        return ['disabled' => $disabled, 'paths' => $paths];
     }
 
     public function forget(): void

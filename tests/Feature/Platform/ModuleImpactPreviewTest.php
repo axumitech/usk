@@ -44,9 +44,9 @@ final class ModuleImpactPreviewTest extends TestCase
     {
         $this->actingAs(User::factory()->create()->assignRole('super-admin'));
 
-        $this->post(route('dashboard.platform.module', 'identity'), ['operation' => 'pause', 'reason' => 'Essai de fermeture d’un socle'])
+        $this->post(route('dashboard.platform.module', 'identity'), ['state' => 'maintenance', 'revision' => 0, 'reason' => 'Essai de fermeture d’un socle'])
             ->assertSessionHasErrors('module');
-        $this->post(route('dashboard.platform.module', 'inconnu'), ['operation' => 'pause', 'reason' => 'Module qui n’existe pas'])->assertNotFound();
+        $this->post(route('dashboard.platform.module', 'inconnu'), ['state' => 'maintenance', 'revision' => 0, 'reason' => 'Module qui n’existe pas'])->assertNotFound();
         $this->assertDatabaseCount('module_states', 0);
         $this->assertDatabaseCount('platform_module_pauses', 0);
     }
@@ -56,19 +56,19 @@ final class ModuleImpactPreviewTest extends TestCase
         $platform = User::factory()->create()->assignRole('super-admin');
         $admin = User::factory()->create()->assignRole('admin');
 
-        $this->actingAs($platform)->post(route('dashboard.platform.module', 'results'), ['operation' => 'pause', 'reason' => 'Recalcul des moyennes en cours'])
+        $this->actingAs($platform)->post(route('dashboard.platform.module', 'results'), ['state' => 'maintenance', 'revision' => 0, 'reason' => 'Recalcul des moyennes en cours'])
             ->assertSessionHasNoErrors();
         $this->assertDatabaseHas('module_states', ['module' => 'results', 'state' => 'maintenance', 'revision' => 1, 'changed_by' => $platform->id]);
         $this->assertDatabaseHas('module_state_changes', ['module' => 'results', 'from_state' => 'enabled', 'to_state' => 'maintenance']);
         $this->assertDatabaseHas('platform_module_pauses', ['module' => 'results', 'paused_by' => $platform->id]);
 
-        $this->post(route('dashboard.platform.module', 'results'), ['operation' => 'pause', 'reason' => 'Deuxième demande identique'])->assertSessionHasNoErrors();
+        $this->post(route('dashboard.platform.module', 'results'), ['state' => 'maintenance', 'revision' => 1, 'reason' => 'Deuxième demande identique'])->assertSessionHasNoErrors();
         $this->assertDatabaseCount('module_state_changes', 1);
 
         $this->actingAs($admin)->get('/app/dashboard/admin/assessments')->assertStatus(503);
         $this->get('/app/dashboard/admin/finance')->assertOk();
 
-        $this->actingAs($platform)->post(route('dashboard.platform.module', 'results'), ['operation' => 'resume', 'reason' => 'Moyennes vérifiées et justes'])
+        $this->actingAs($platform)->post(route('dashboard.platform.module', 'results'), ['state' => 'enabled', 'revision' => 1, 'reason' => 'Moyennes vérifiées et justes'])
             ->assertSessionHasNoErrors();
         $this->assertDatabaseHas('module_states', ['module' => 'results', 'state' => 'enabled', 'revision' => 2]);
         $this->assertDatabaseMissing('platform_module_pauses', ['module' => 'results']);

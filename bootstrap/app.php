@@ -49,7 +49,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SeoResponse::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
-            \App\Http\Middleware\BlockPausedModules::class,
+            \App\Http\Middleware\EnsureModuleAvailable::class,
             AddLinkHeadersForPreloadedAssets::using(24),
             // Lot F : analyse antivirus de tout fichier téléversé (si SECURITY_CLAMAV_SOCKET est configuré).
             \App\Http\Middleware\ScanUploadedFiles::class,

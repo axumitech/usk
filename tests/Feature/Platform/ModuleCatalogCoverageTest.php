@@ -4,7 +4,7 @@ namespace Tests\Feature\Platform;
 
 use App\Modules\Platform\Application\ModuleCatalog;
 use App\Modules\Platform\Application\ModuleInventory;
-use Illuminate\Console\Scheduling\CallbackEvent;
+use App\Modules\Platform\Application\ModuleSchedule;
 use Illuminate\Console\Scheduling\Schedule;
 use Symfony\Component\Finder\Finder;
 use Tests\TestCase;
@@ -66,7 +66,7 @@ final class ModuleCatalogCoverageTest extends TestCase
 
         $scheduled = [];
         foreach (app(Schedule::class)->events() as $event) {
-            $name = $event instanceof CallbackEvent ? (string) $event->description : (preg_match('/artisan["\']?\s+["\']?([\w:-]+)/', (string) $event->command, $m) ? $m[1] : (string) $event->command);
+            $name = ModuleSchedule::taskName($event);
             $scheduled[] = $name;
             $this->assertNotNull(ModuleCatalog::forTask($name), "La tâche planifiée « {$name} » n’appartient à aucun module.");
         }
@@ -121,10 +121,10 @@ final class ModuleCatalogCoverageTest extends TestCase
             'app/dashboard/teacher/assessments' => 'results', 'app/dashboard/teacher/resources/3' => 'resources',
             'app/dashboard/teacher' => 'teaching', 'app/dashboard/student' => 'identity', 'app/dashboard/student/card' => 'documents',
             'app/dashboard/admin/card-issuance' => 'documents', 'app/dashboard/platform/modules' => 'platform',
-            'app/login' => 'identity', 'about' => 'site', 'api/site' => 'site', 'app/dashboard/delegation' => 'communication',
+            'app/login' => 'identity', 'about' => 'site', 'app/dashboard/admin/finance?year=2#reports' => 'finance', 'http://usk.test/app/dashboard/teacher/assessments' => 'results', 'api/site' => 'site', 'app/dashboard/delegation' => 'communication',
         ];
         foreach ($expected as $path => $module) {
-            $this->assertSame($module, ModuleCatalog::forPath('/'.$path), $path);
+            $this->assertSame($module, ModuleCatalog::forPath(str_starts_with($path, 'http') ? $path : '/'.$path), $path);
         }
     }
 }

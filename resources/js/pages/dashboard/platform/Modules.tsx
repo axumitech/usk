@@ -1,10 +1,10 @@
 import { Button } from '@/components/design/Button';
 import Field from '@/components/design/Field';
 import { PlatformPage, PlatformSection, platformDate } from '@/components/platform/PlatformPage';
-import { useForm, usePage } from '@inertiajs/react';
-import { Boxes, History, Lock, PauseCircle, PlayCircle } from 'lucide-react';
+import { useForm } from '@inertiajs/react';
+import { Boxes, History, Lock, PauseCircle, PlayCircle, PowerOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import type { ModuleChange, ModuleImpact, PlatformModule } from './types';
+import type { ModuleChange, ModuleImpact, ModuleState, PlatformModule } from './types';
 
 type Props = { modules: PlatformModule[]; impact: Record<string, ModuleImpact>; history: ModuleChange[] };
 
@@ -41,30 +41,91 @@ function ImpactPreview({ impact, labels }: { impact: ModuleImpact; labels: Recor
     );
 }
 
+const actions: Record<
+    ModuleState,
+    { to: ModuleState; label: string; confirm: string; field: string; placeholder: string; tone: 'primary' | 'secondary' | 'danger' }[]
+> = {
+    enabled: [
+        {
+            to: 'maintenance',
+            label: 'Mettre en maintenance',
+            confirm: 'Confirmer la maintenance',
+            field: 'Motif de la maintenance (visible par les utilisateurs)',
+            placeholder: 'Ex. : correction du calcul des soldes, retour vers 15 h',
+            tone: 'secondary',
+        },
+        {
+            to: 'disabled',
+            label: 'Désactiver',
+            confirm: 'Confirmer la désactivation',
+            field: 'Motif de la désactivation',
+            placeholder: 'Ex. : module non utilisé par l’établissement cette année',
+            tone: 'danger',
+        },
+    ],
+    maintenance: [
+        {
+            to: 'enabled',
+            label: 'Rouvrir',
+            confirm: 'Confirmer la réouverture',
+            field: 'Motif de la réouverture',
+            placeholder: 'Ex. : correction terminée et vérifiée',
+            tone: 'primary',
+        },
+        {
+            to: 'disabled',
+            label: 'Désactiver',
+            confirm: 'Confirmer la désactivation',
+            field: 'Motif de la désactivation',
+            placeholder: 'Ex. : module non utilisé par l’établissement cette année',
+            tone: 'danger',
+        },
+    ],
+    disabled: [
+        {
+            to: 'enabled',
+            label: 'Réactiver',
+            confirm: 'Confirmer la réactivation',
+            field: 'Motif de la réactivation',
+            placeholder: 'Ex. : reprise des inscriptions pour la nouvelle année',
+            tone: 'primary',
+        },
+    ],
+};
+const stateTone: Record<ModuleState, string> = { enabled: 'success', maintenance: 'warning', disabled: 'danger' };
+const stateIcon = { enabled: PlayCircle, maintenance: PauseCircle, disabled: PowerOff };
+
 function ModuleRow({ module, impact, labels }: { module: PlatformModule; impact?: ModuleImpact; labels: Record<string, string> }) {
-    const [open, setOpen] = useState(false);
-    const form = useForm({ operation: module.paused ? 'resume' : 'pause', reason: '' });
+    const [target, setTarget] = useState<ModuleState | null>(null);
+    const form = useForm({ state: module.state as ModuleState, reason: '', revision: module.revision });
+    const action = actions[module.state].find((candidate) => candidate.to === target);
+    const choose = (to: ModuleState) => {
+        setTarget((current) => (current === to ? null : to));
+        form.clearErrors();
+    };
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.transform((data) => ({ ...data, operation: module.paused ? 'resume' : 'pause' }));
+        if (!target) return;
+        form.transform((data) => ({ ...data, state: target, revision: module.revision }));
         form.post(`/app/dashboard/platform/modules/${module.key}`, {
             preserveScroll: true,
             onSuccess: () => {
                 form.reset();
-                setOpen(false);
+                setTarget(null);
             },
         });
     };
+    const since = module.state === 'disabled' ? 'Désactivé depuis le' : 'En maintenance depuis le';
     return (
-        <li className={`pf-module${module.paused ? 'is-paused' : ''}`}>
+        <li className={`pf-module is-${module.state}`}>
             <div className="pf-module__main">
                 <div>
                     <strong>{module.name}</strong>
                     <span className="ds-muted">{module.description}</span>
                     {module.depends.length > 0 && <span className="pf-module__meta">Dépend de : {names(module.depends, labels)}</span>}
-                    {module.paused && (
+                    {module.state !== 'enabled' && (
                         <span className="pf-module__pause">
-                            En maintenance depuis le {platformDate(module.since)}
+                            {since} {platformDate(module.since)}
                             {module.by ? ` · ${module.by}` : ''} — « {module.reason} »
                         </span>
                     )}
@@ -74,45 +135,58 @@ function ModuleRow({ module, impact, labels }: { module: PlatformModule; impact?
                         <Lock size={12} aria-hidden="true" /> Socle
                     </span>
                 ) : (
-                    <span className={`ds-badge ds-badge--${module.paused ? 'warning' : 'success'}`}>{module.paused ? 'Maintenance' : 'Ouvert'}</span>
+                    <span className={`ds-badge ds-badge--${stateTone[module.state]}`}>{stateLabels[module.state]}</span>
                 )}
                 {!module.essential && (
-                    <Button
-                        variant={module.paused ? 'primary' : 'secondary'}
-                        size="sm"
-                        onClick={() => setOpen((value) => !value)}
-                        aria-expanded={open}
-                    >
-                        {module.paused ? <PlayCircle size={16} aria-hidden="true" /> : <PauseCircle size={16} aria-hidden="true" />}
-                        {module.paused ? 'Rouvrir' : 'Mettre en maintenance'}
-                    </Button>
+                    <div className="pf-module__actions">
+                        {actions[module.state].map((candidate) => {
+                            const Icon = stateIcon[candidate.to];
+                            return (
+                                <Button
+                                    key={candidate.to}
+                                    variant={candidate.tone === 'danger' ? 'secondary' : candidate.tone}
+                                    size="sm"
+                                    onClick={() => choose(candidate.to)}
+                                    aria-expanded={target === candidate.to}
+                                >
+                                    <Icon size={16} aria-hidden="true" />
+                                    {candidate.label}
+                                </Button>
+                            );
+                        })}
+                    </div>
                 )}
             </div>
             {impact && <ImpactPreview impact={impact} labels={labels} />}
-            {open && (
+            {action && (
                 <form className="pf-inline-form" onSubmit={submit}>
-                    <Field
-                        label={module.paused ? 'Motif de la réouverture' : 'Motif de la maintenance (visible par les utilisateurs)'}
-                        error={form.errors.reason}
-                        required
-                    >
+                    <Field label={action.field} error={form.errors.reason} required>
                         <input
                             className="ds-input"
                             minLength={8}
                             required
                             value={form.data.reason}
-                            placeholder={
-                                module.paused ? 'Ex. : correction terminée et vérifiée' : 'Ex. : correction du calcul des soldes, retour vers 15 h'
-                            }
+                            placeholder={action.placeholder}
                             onChange={(event) => form.setData('reason', event.target.value)}
                         />
                     </Field>
-                    <Button type="submit" variant={module.paused ? 'primary' : 'danger'} loading={form.processing}>
-                        {module.paused ? 'Confirmer la réouverture' : 'Confirmer la maintenance'}
+                    <Button type="submit" variant={action.tone === 'secondary' ? 'danger' : action.tone} loading={form.processing}>
+                        {action.confirm}
                     </Button>
-                    <Button variant="ghost" onClick={() => setOpen(false)}>
+                    <Button variant="ghost" onClick={() => setTarget(null)}>
                         Annuler
                     </Button>
+                    {(form.errors as Record<string, string>).module && (
+                        <p className="ds-alert ds-alert--danger pf-inline-form__note" role="alert">
+                            {(form.errors as Record<string, string>).module}
+                        </p>
+                    )}
+                    {action.to === 'disabled' && (
+                        <p className="pf-inline-form__note">
+                            Pages, actions, téléchargements, menus, tâches planifiées et notifications du module sont coupés pour tous les comptes.
+                            Aucune donnée n’est supprimée : la réactivation rend le module à l’identique.
+                        </p>
+                    )}
                 </form>
             )}
         </li>
@@ -120,24 +194,18 @@ function ModuleRow({ module, impact, labels }: { module: PlatformModule; impact?
 }
 
 export default function Modules({ modules, impact, history }: Props) {
-    const errors = usePage().props.errors as Record<string, string> | undefined;
     const labels = Object.fromEntries(modules.map((module) => [module.key, module.name]));
     const optional = modules.filter((module) => !module.essential);
     const essential = modules.filter((module) => module.essential);
     return (
         <PlatformPage
             title="Modules"
-            description="Le catalogue des modules de l’application, ce que chacun sert, et la maintenance pendant une réparation. Les données ne sont jamais touchées."
+            description="Le catalogue des modules de l’application, ce que chacun sert, sa maintenance pendant une réparation et sa désactivation. Les données ne sont jamais touchées."
         >
-            {errors?.module && (
-                <p className="ds-alert ds-alert--danger" role="alert">
-                    {errors.module}
-                </p>
-            )}
             <PlatformSection
                 icon={<PauseCircle size={20} />}
                 title={`Modules activables (${optional.length})`}
-                description="Une maintenance ferme les pages du module à tous les comptes, sauf au vôtre. Le motif s’affiche aux utilisateurs."
+                description="La maintenance ferme les pages du module à tous les comptes sauf au vôtre, et affiche le motif. La désactivation coupe le module pour tous ; elle suit l’ordre des dépendances."
             >
                 <ul className="pf-modules">
                     {optional.map((module) => (

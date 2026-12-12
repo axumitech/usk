@@ -2,6 +2,7 @@ import { activeAdminDestination, visibleAdminNavigation } from '@/components/lay
 import { visiblePlatformSections } from '@/components/platform/platformNavigation';
 import { studentHref, studentModules, studentSectionAccess } from '@/components/student/navigation';
 import type { Permission } from '@/components/student/types';
+import { useModuleAccess } from '@/lib/modules';
 import Alert from '@/utils/sweetAlert';
 import { router, usePage } from '@inertiajs/react';
 import { BookOpen, ChevronRight, ClipboardCheck, GraduationCap, Home, LogOut, Wrench, X } from 'lucide-react';
@@ -54,6 +55,7 @@ const Sidebar = ({
         };
     }>();
     const isAdministration = page.props.auth?.user?.administration ?? roles.includes('admin');
+    const isOpen = useModuleAccess();
     const adminGroups = isAdministration ? visibleAdminNavigation(page.props.auth?.user) : [];
     const adminActive = isAdministration ? activeAdminDestination(adminGroups, page.url) : null;
     const expandedMenu = isAdministration && isMobile && !isMobileSidebarOpen ? null : currentActiveMenu;
@@ -182,7 +184,7 @@ const Sidebar = ({
           : menuItems.filter((item) => hasPermission(item.id));
 
     // Configuration des sous-menus
-    const subMenuConfig: Record<
+    const allSubMenus: Record<
         string,
         {
             title: string;
@@ -212,7 +214,7 @@ const Sidebar = ({
                         title: module.title,
                         description: module.description,
                         items: module.items.flatMap((item, index) => {
-                            const access = studentSectionAccess(item.section, page.props.permissions);
+                            const access = studentSectionAccess(item.section, page.props.permissions, isOpen);
                             return access.visible
                                 ? [
                                       {
@@ -277,6 +279,10 @@ const Sidebar = ({
                     ],
                 },
             };
+    // Les entrées d’un module désactivé depuis la console plateforme disparaissent ; un groupe vidé disparaît aussi.
+    const subMenuConfig = Object.fromEntries(
+        Object.entries(allSubMenus).map(([id, menu]) => [id, { ...menu, items: menu.items.filter((item) => isOpen(item.href)) }]),
+    );
 
     return (
         <>

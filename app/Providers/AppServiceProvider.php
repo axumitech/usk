@@ -26,6 +26,12 @@ class AppServiceProvider extends ServiceProvider
         $this->limitCredentialAttempts();
         $this->broadcastDataChanges();
         $this->pushNotifications();
+        // Un module désactivé depuis la console plateforme n'envoie plus aucune notification.
+        \Illuminate\Support\Facades\Event::listen(function (\Illuminate\Notifications\Events\NotificationSending $event): ?bool {
+            $module = \App\Modules\Platform\Application\ModuleCatalog::forNotification($event->notification::class);
+
+            return $module !== null && app(\App\Modules\Platform\Application\FeatureManager::class)->disabled($module) ? false : null;
+        });
         // Lot C : toute ouverture de session (mot de passe + MFA, Google, Facebook, inscription) et toute réinitialisation.
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, fn ($event) => app(\App\Modules\Identity\Application\Services\SecurityMonitor::class)
             ->record('login_succeeded', \App\Modules\Identity\Application\Services\SecurityMonitor::INFO, $event->user, ['guard' => $event->guard, 'remember' => $event->remember], $event->user->email ?? null));

@@ -9,8 +9,12 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Ferme un module mis en maintenance par le super administrateur (réparation en cours). */
-final class BlockPausedModules
+/**
+ * Applique l'état des modules à chaque requête, d'après le catalogue (toute route appartient à un module).
+ * Désactivé : 404 pour tous, pages, actions et téléchargements compris.
+ * Maintenance : page de maintenance (503) et écritures refusées, sauf pour le super administrateur qui répare.
+ */
+final class EnsureModuleAvailable
 {
     public function __construct(private readonly FeatureManager $features) {}
 
@@ -19,6 +23,9 @@ final class BlockPausedModules
         $module = ModuleCatalog::forPath($request->path());
         if (ModuleCatalog::isEssential($module)) {
             return $next($request);
+        }
+        if ($this->features->disabled($module)) {
+            abort(404);
         }
         $pause = $this->features->maintenance($module);
         if ($pause === null || $request->user()?->hasRole('super-admin')) {

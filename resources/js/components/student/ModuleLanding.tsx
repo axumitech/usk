@@ -54,15 +54,17 @@ export default function ModuleLanding({
     section,
     academic,
     permissions,
+    isOpen,
 }: {
     section: string;
     academic: number;
     permissions: Record<string, Permission>;
+    isOpen?: (href: string) => boolean;
 }) {
     const module = content[section];
     if (!module) return null;
     const items = module.items
-        .map((item) => ({ ...item, access: studentSectionAccess(item.section, permissions) }))
+        .map((item) => ({ ...item, access: studentSectionAccess(item.section, permissions, isOpen) }))
         .filter((item) => item.access.visible);
     const conditionsUrl = studentHref('fees', academic);
 

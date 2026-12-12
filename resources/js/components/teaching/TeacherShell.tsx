@@ -1,6 +1,7 @@
 import AdminNotifications from '@/components/admin/AdminNotifications';
 import DashboardThemeMenu from '@/components/layouts/Dashboard/DashboardThemeMenu';
 import UserMenu from '@/components/layouts/Dashboard/UserMenu';
+import { useModuleAccess } from '@/lib/modules';
 import { usk } from '@/lib/usk';
 import Alert from '@/utils/sweetAlert';
 import { Link } from '@inertiajs/react';
@@ -73,6 +74,7 @@ export default function TeacherShell({
 }) {
     const [menuOpen, setMenuOpen] = useState(false);
     const mobileMenuTrigger = useRef<HTMLButtonElement | null>(null);
+    const isOpen = useModuleAccess();
     const current = new URL(url, 'https://workspace.local');
     const path = current.pathname.replace(/\/$/, '');
     const query = current.searchParams;
@@ -116,7 +118,11 @@ export default function TeacherShell({
                 return ready ? route(homeRoute, { ...period, view: id }) : null;
         }
     };
-    const entries = destinations.map((entry) => ({ ...entry, href: href(entry.id) }));
+    // Une destination d’un module désactivé depuis la console plateforme disparaît du menu.
+    const entries = destinations.map((entry) => {
+        const target = href(entry.id);
+        return { ...entry, href: target && isOpen(target) ? target : null };
+    });
     const mobileEntries = entries.filter((entry) => mobileDestinations.includes(entry.id));
     const menuItems = entries.flatMap((entry) => (entry.href ? [{ ...entry, href: entry.href }] : []));
     const activeMobile = insideAssessment ? 'assessments' : active;

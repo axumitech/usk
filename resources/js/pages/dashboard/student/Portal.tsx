@@ -27,6 +27,7 @@ import StudentSharingSettings from '@/components/student/StudentSharingSettings'
 import StudentShortcuts from '@/components/student/StudentShortcuts';
 import StudentWelcome from '@/components/student/StudentWelcome';
 import { labels, type AssessmentActivity, type PortalProps, type Resource } from '@/components/student/types';
+import { useModuleAccess } from '@/lib/modules';
 import { formatDate } from '@/lib/studentEnrollment';
 import { Head, Link, useForm, usePage, usePoll } from '@inertiajs/react';
 import { BookOpen, Compass, Download, LockKeyhole, Send } from 'lucide-react';
@@ -346,6 +347,7 @@ function WorkForm({
 }
 export default function Portal(props: PortalProps) {
     const { url } = usePage();
+    const isOpen = useModuleAccess();
     const { academic, section, permissions, balance, resources } = props;
     const isAcademicLanding = section === 'academics';
     const isCourseList = section === 'courses';
@@ -405,7 +407,7 @@ export default function Portal(props: PortalProps) {
     usePoll(30000, { only: ['studentChrome', 'permissions', 'balance', 'academic', ...(sectionPollProps[section] ?? [])] });
     const href = (section = 'overview') => studentHref(section, academic.id);
     const canOpen = (key: string) => {
-        const access = studentSectionAccess(key, permissions);
+        const access = studentSectionAccess(key, permissions, isOpen);
         return access.visible && access.allowed;
     };
     const resourceKind: Record<string, string> = {
@@ -598,20 +600,26 @@ export default function Portal(props: PortalProps) {
                                 announcements={props.overview?.announcements ?? []}
                                 permissions={permissions}
                                 profile={props.profile_completion}
+                                isOpen={isOpen}
                             />
                         </div>
-                        <StudentShortcuts academic={academic.id} permissions={permissions} onGuide={() => setGuideRequest((value) => value + 1)} />
+                        <StudentShortcuts
+                            academic={academic.id}
+                            permissions={permissions}
+                            isOpen={isOpen}
+                            onGuide={() => setGuideRequest((value) => value + 1)}
+                        />
                         {academic.enrollment_status === 'pending_confirmation' && (
                             <div className="portal-alert">
                                 {props.first_installment ? (
-                                    <ActivationSummary
-                                        installment={props.first_installment}
-                                        admitted={academic.application_status === 'validated'}
-                                    />
+                                    <ActivationSummary installment={props.first_installment} admitted={academic.application_status === 'validated'} />
                                 ) : (
                                     <p>Votre inscription est en attente de confirmation.</p>
                                 )}
-                                <Link href={studentHref('fees', academic.id, 'finance-first-installment')} className="ds-btn ds-btn--primary portal-alert__action">
+                                <Link
+                                    href={studentHref('fees', academic.id, 'finance-first-installment')}
+                                    className="ds-btn ds-btn--primary portal-alert__action"
+                                >
                                     Voir mes frais et payer
                                 </Link>
                             </div>
@@ -755,7 +763,7 @@ export default function Portal(props: PortalProps) {
                                 </section>
                             </>
                         )}
-                        {!isResults && <ModuleLanding section={section} academic={academic.id} permissions={permissions} />}
+                        {!isResults && <ModuleLanding section={section} academic={academic.id} permissions={permissions} isOpen={isOpen} />}
                         {props.document_center && <OfficialDocumentCenter data={props.document_center} academic={academic.id} />}
                         {section === 'card' && props.card_eligibility && (
                             <section className="portal-panel">

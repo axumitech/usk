@@ -80,7 +80,7 @@
     border-radius: var(--ds-radius);
     background: var(--ds-surface);
 }
-.pf-module.is-paused {
+.pf-module.is-maintenance {
     border-color: var(--ds-warning);
     background: var(--ds-warning-soft);
 }
@@ -244,4 +244,21 @@
 @media (max-width: 640px) {
     .pf-impact dl,
     .pf-history li { grid-template-columns: 1fr; }
+}
+.pf-module.is-disabled {
+    border-style: dashed;
+    background: var(--ds-surface);
+}
+.pf-module.is-disabled .pf-module__pause { color: var(--ds-danger); }
+.pf-module__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: flex-end;
+}
+.pf-inline-form__note {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--ds-muted);
+    font-size: 12px;
 }

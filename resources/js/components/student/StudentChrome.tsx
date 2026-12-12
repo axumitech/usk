@@ -1,5 +1,6 @@
 import UserMenu from '@/components/layouts/Dashboard/UserMenu';
 import StudentNotificationBell from '@/components/student/StudentNotificationBell';
+import { useModuleAccess } from '@/lib/modules';
 import { usk } from '@/lib/usk';
 import { Link, router } from '@inertiajs/react';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -199,42 +200,45 @@ export function StudentTopHeader({ context, section, layout }: { context: Studen
 export function StudentBottomNav({ context, section }: { context: StudentChromeData; section: string }) {
     const [locked, setLocked] = useState<{ label: string; reason: string | null } | null>(null);
     const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
+    const isOpen = useModuleAccess();
 
     return (
         <>
             <nav className="student-bottom-nav" aria-label="Navigation principale de l’espace étudiant">
                 <div>
-                    {tabs.map(({ section: target, label, icon: Icon }) => {
-                        const access = studentSectionAccess(target, context.permissions);
-                        const active = section === target || tabGroups[target]?.includes(section);
-                        const contents = (
-                            <>
-                                <Icon size={23} strokeWidth={active ? 2.5 : 1.9} aria-hidden="true" />
-                                <span>{label}</span>
-                            </>
-                        );
-                        if (!access.visible || !access.allowed) {
-                            return (
-                                <button
-                                    type="button"
-                                    key={target}
-                                    aria-label={`${label} : accès indisponible`}
-                                    aria-haspopup="dialog"
-                                    onClick={(event) => {
-                                        setTrigger(event.currentTarget);
-                                        setLocked({ label, reason: access.visible ? access.reason : null });
-                                    }}
-                                >
-                                    {contents}
-                                </button>
+                    {tabs
+                        .filter(({ section: target }) => isOpen(studentHref(target)))
+                        .map(({ section: target, label, icon: Icon }) => {
+                            const access = studentSectionAccess(target, context.permissions);
+                            const active = section === target || tabGroups[target]?.includes(section);
+                            const contents = (
+                                <>
+                                    <Icon size={23} strokeWidth={active ? 2.5 : 1.9} aria-hidden="true" />
+                                    <span>{label}</span>
+                                </>
                             );
-                        }
-                        return (
-                            <Link key={target} href={studentChromeHref(target, context.academic_id)} aria-current={active ? 'page' : undefined}>
-                                {contents}
-                            </Link>
-                        );
-                    })}
+                            if (!access.visible || !access.allowed) {
+                                return (
+                                    <button
+                                        type="button"
+                                        key={target}
+                                        aria-label={`${label} : accès indisponible`}
+                                        aria-haspopup="dialog"
+                                        onClick={(event) => {
+                                            setTrigger(event.currentTarget);
+                                            setLocked({ label, reason: access.visible ? access.reason : null });
+                                        }}
+                                    >
+                                        {contents}
+                                    </button>
+                                );
+                            }
+                            return (
+                                <Link key={target} href={studentChromeHref(target, context.academic_id)} aria-current={active ? 'page' : undefined}>
+                                    {contents}
+                                </Link>
+                            );
+                        })}
                 </div>
             </nav>
             <Dialog.Root
