@@ -4,10 +4,10 @@ namespace App\Modules\AcademicStructure\Infrastructure\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\AcademicStructure\AcademicProgram;
-use App\Models\AcademicStructure\University;
 use App\Models\Level;
 use App\Models\Student\AcademicEnrollment;
 use App\Models\Student\AcademicOffering;
+use App\Modules\Platform\Application\InstitutionContext;
 use App\Modules\Student\Application\Services\Audit;
 use App\Modules\Teaching\Application\Services\TeachingScope;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +23,7 @@ class DepartmentOrientationController extends Controller
         Gate::authorize('manage', AcademicProgram::class);
 
         $destination = DB::transaction(function () use ($request, $level) {
-            $institution = University::where('context_key', 'current')->firstOrFail();
+            $institution = InstitutionContext::query()->firstOrFail();
             $target = Level::whereHas('faculty', fn ($q) => $q->where('university_id', $institution->id))->lockForUpdate()->findOrFail($level);
             abort_unless(TeachingScope::allows($request->user(), (int) $target->faculty_id), 403);
             $destination = route('dashboard.admin.faculties.index', ['faculty' => $target->faculty_id]);

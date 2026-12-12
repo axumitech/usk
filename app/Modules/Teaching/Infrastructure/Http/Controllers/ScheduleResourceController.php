@@ -2,12 +2,12 @@
 
 namespace App\Modules\Teaching\Infrastructure\Http\Controllers;
 
-use App\Models\AcademicStructure\University;
 use App\Models\AcademicYear;
 use App\Models\Professor;
 use App\Models\Student\AcademicResourceBlock;
 use App\Models\Student\AcademicRoom;
 use App\Models\Student\AcademicSession;
+use App\Modules\Platform\Application\InstitutionContext;
 use App\Modules\Student\Application\Services\Audit;
 use App\Modules\Teaching\Application\Services\ScheduleService;
 use App\Modules\Teaching\Application\Services\TeachingTeam;
@@ -55,7 +55,7 @@ final class ScheduleResourceController
         DB::transaction(function () use ($request, $data, $room) {
             AcademicYear::orderBy('id')->lockForUpdate()->first();
             if (! $room?->exists) {
-                $room = AcademicRoom::create($data + ['university_id' => University::where('context_key', 'current')->value('id')]);
+                $room = AcademicRoom::create($data + ['university_id' => InstitutionContext::query()->value('id')]);
             } else {
                 $room = AcademicRoom::lockForUpdate()->findOrFail($room->id);
                 if ((! $data['is_active'] || (int) $data['capacity'] < $room->capacity) && $this->reservations($room)->whereNull('cancelled_at')->where('ends_at', '>', now())->exists()) {

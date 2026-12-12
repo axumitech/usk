@@ -7,6 +7,7 @@ use App\Models\AcademicStructure\University;
 use App\Models\Level;
 use App\Models\Student\AcademicEnrollment;
 use App\Modules\AcademicStructure\Application\Services\CurriculumService;
+use App\Modules\Platform\Application\InstitutionContext;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
@@ -121,7 +122,7 @@ final class DepartmentOrientation
     private function institution(): ?University
     {
         if (! $this->loaded) {
-            $this->institution = University::where('context_key', 'current')->first();
+            $this->institution = InstitutionContext::query()->first();
             $this->loaded = true;
         }
 

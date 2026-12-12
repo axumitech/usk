@@ -10,6 +10,7 @@ use App\Models\Enrollment;
 use App\Models\Level;
 use App\Modules\AcademicStructure\Application\Services\AnnualProgramPreparation;
 use App\Modules\AcademicStructure\Application\Services\StructureService;
+use App\Modules\Platform\Application\InstitutionContext;
 use App\Modules\Student\Application\Services\Audit;
 use App\Modules\Teaching\Application\Services\TeachingScope;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ final class AdmissionCampaignController
 {
     public function index(Request $request)
     {
-        $institution = University::where('context_key', 'current')->first();
+        $institution = InstitutionContext::query()->first();
 
         $filters = $request->validate(['level_id' => 'nullable|integer|exists:levels,id']);
         $actor = $request->user();

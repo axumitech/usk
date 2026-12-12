@@ -2,9 +2,9 @@
 
 namespace App\Modules\Student\Application\Services;
 
-use App\Models\AcademicStructure\University;
 use App\Models\Student\AcademicEnrollment;
 use App\Models\Student\EnrollmentChange;
+use App\Modules\Platform\Application\InstitutionContext;
 use App\Notifications\AcademicEnrollmentChanged;
 
 final class EnrollmentFinancialConfirmation
@@ -21,7 +21,7 @@ final class EnrollmentFinancialConfirmation
     {
         $value = config('student.enrollment_activation_percentage');
         try {
-            $institution = University::where('context_key', 'current')->value('enrollment_activation_percentage');
+            $institution = InstitutionContext::query()->value('enrollment_activation_percentage');
             if ($institution !== null) {
                 $value = (int) $institution;
             }

@@ -17,6 +17,7 @@ use App\Models\Site;
 use App\Models\Student\AcademicEnrollment;
 use App\Models\Student\AcademicOffering;
 use App\Models\User;
+use App\Modules\Platform\Application\InstitutionContext;
 use App\Modules\Student\Application\Services\Audit;
 use App\Modules\Teaching\Application\Services\TeachingScope;
 use Illuminate\Database\Eloquent\Model;
@@ -29,7 +30,7 @@ class StructureService
 {
     public function current(): University
     {
-        return University::where('context_key', 'current')->firstOrFail();
+        return InstitutionContext::query()->firstOrFail();
     }
 
     public function program(int $id): AcademicProgram
@@ -91,9 +92,9 @@ class StructureService
         }
 
         return DB::transaction(function () use ($kind, $data, $actor, $id) {
-            $institution = University::where('context_key', 'current')->lockForUpdate()->first();
+            $institution = InstitutionContext::query()->lockForUpdate()->first();
             if ($kind === 'university') {
-                $model = $institution ?? new University(['context_key' => 'current']);
+                $model = $institution ?? InstitutionContext::newInstitution();
                 $fields = ['code', 'name', 'acronym', 'site_id', 'department_choice_year', 'enrollment_activation_percentage', 'is_active'];
             } else {
                 if (! $institution) {

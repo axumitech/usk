@@ -162,3 +162,38 @@
     .pf-logs li { grid-template-columns: auto 1fr; }
     .pf-logs code { grid-column: 1 / -1; }
 }
+.pf-form--narrow {
+    max-width: 560px;
+}
+.pf-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 10px;
+}
+.pf-shortcut {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 14px;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius);
+    background: var(--ds-surface);
+    color: var(--ds-text);
+    text-decoration: none;
+}
+.pf-shortcut > svg {
+    flex: 0 0 auto;
+    color: var(--ds-link);
+}
+.pf-shortcut strong,
+.pf-shortcut .ds-muted {
+    display: block;
+}
+.pf-shortcut .ds-muted {
+    margin-top: 2px;
+    font-size: 13px;
+}
+.pf-shortcut:hover,
+.pf-shortcut:focus-visible {
+    border-color: var(--ds-link);
+}

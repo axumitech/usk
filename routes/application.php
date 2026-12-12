@@ -3,7 +3,6 @@
 use App\Http\Controllers\Account\AccountController;
 use App\Http\Controllers\Account\TwoFactorSettingsController;
 use App\Http\Controllers\DelegationWorkspaceController;
-use App\Http\Controllers\PlatformController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Middleware\AuthorizeLevelManagement;
 use App\Http\Middleware\EnsureAcademicStaffScope;
@@ -188,13 +187,7 @@ Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', 'verified', 
 
         return response()->file($file, ['Content-Disposition' => 'inline; filename="'.\Illuminate\Support\Str::slug('Guide USK '.$label).'.pdf"']);
     })->name('guide');
-    Route::prefix('platform')->name('platform.')->middleware(['role:super-admin', 'can:view platform'])->controller(PlatformController::class)->group(function () {
-        Route::get('/', 'index')->name('index');
-        Route::put('/institution', 'institution')->middleware('can:configure platform institution')->name('institution');
-        Route::post('/administrators', 'delegate')->middleware(['can:delegate institutional administration', 'throttle:5,1'])->name('delegate');
-        Route::post('/modules/{module}', 'module')->middleware(['can:maintain permission cache', 'throttle:10,1'])->name('module');
-        Route::post('/permission-cache', 'refresh')->middleware(['can:maintain permission cache', 'throttle:5,1'])->name('refresh');
-    });
+    require __DIR__.'/platform.php';
     Route::get('delegation', [DelegationWorkspaceController::class, 'index'])->middleware('role:rector|department-head|promotion-representative')->name('delegation');
     Route::post('delegation/promotion', [DelegationWorkspaceController::class, 'publish'])->middleware(['role:promotion-representative', 'can:communicate with own promotion', 'throttle:3,1'])->name('delegation.publish');
     Route::get('/professor-photo/{professor}', [ProfessorProfileController::class, 'photo'])->name('professor-photo');

@@ -17,6 +17,7 @@ use App\Models\Student\StudentPayment;
 use App\Models\Student\StudentProfile;
 use App\Models\User;
 use App\Modules\Enrollment\Domain\Enums\EnrollmentStatus;
+use App\Modules\Platform\Application\InstitutionContext;
 use App\Modules\Results\Application\ResultsAccess;
 use App\Modules\Teaching\Application\Services\TeachingScope;
 use Carbon\CarbonImmutable;
@@ -193,7 +194,7 @@ final class AdminDashboard
         }
         $administrator = $actor->delegatedAreas() === null && $actor->hasRole('admin') && $actor->can('manage users');
         if ($administrator) {
-            if (! University::where('context_key', 'current')->exists()) {
+            if (! InstitutionContext::query()->exists()) {
                 $alerts[] = ['label' => 'Établissement à configurer', 'detail' => 'Renseignez l’identité de l’université et la règle d’orientation.',
                     'href' => route('dashboard.admin.academic-structure.index', ['tab' => 'institution'], false)];
             }
