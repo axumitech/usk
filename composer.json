@@ -91,6 +91,11 @@
         },
         "platform": {
             "php": "8.2.0"
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-dsy9-9bhh-pkx6": "laravel/pint (outil de mise en forme, dev seulement, jamais déployé : composer install --no-dev). Correctif 1.32.2 réservé à PHP 8.3+, plateforme verrouillée en 8.2. À retirer quand la plateforme passera en 8.3."
+            }
         }
     },
     "minimum-stability": "stable",
