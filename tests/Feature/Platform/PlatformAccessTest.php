@@ -37,7 +37,7 @@ final class PlatformAccessTest extends TestCase
                 ->missing('students')->missing('finance')->missing('enrollments'));
         }
         $this->get(route('dashboard.platform.index'))->assertInertia(fn (Assert $page) => $page
-            ->has('institution')->has('health')->has('modules', 6)->has('logs')->has('activity'));
+            ->has('institution')->has('health')->has('modules', 13)->has('logs')->has('activity'));
         $this->get(route('dashboard.platform.logs', ['level' => 'warning']))->assertInertia(fn (Assert $page) => $page->where('logLevel', 'warning'));
         $this->get(route('dashboard.platform.logs', ['level' => 'inconnu']))->assertInertia(fn (Assert $page) => $page->where('logLevel', 'all'));
     }

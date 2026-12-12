@@ -2,36 +2,42 @@
 
 namespace App\Modules\Platform\Infrastructure\Http\Controllers;
 
+use App\Modules\Platform\Application\FeatureManager;
+use App\Modules\Platform\Application\ModuleCatalog;
+use App\Modules\Platform\Application\ModuleInventory;
 use App\Modules\Platform\Application\PlatformActivity;
 use App\Modules\Student\Application\Services\Audit;
-use App\Support\PlatformModules;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
-/** Mise en pause d'un module pendant une réparation ; aucune donnée n'est touchée. */
+/** Catalogue des modules, aperçu d'impact et mise en maintenance pendant une réparation ; aucune donnée n'est touchée. */
 final class PlatformModuleController
 {
-    public function index(PlatformActivity $activity)
+    public function index(PlatformActivity $activity, ModuleInventory $inventory, FeatureManager $features)
     {
-        return Inertia::render('dashboard/platform/Modules', ['modules' => $activity->modules()]);
+        return Inertia::render('dashboard/platform/Modules', [
+            'modules' => $activity->modules(),
+            'impact' => $inventory->impact(),
+            'history' => $features->history(),
+        ]);
     }
 
-    public function update(Request $request, string $module)
+    public function update(Request $request, string $module, FeatureManager $features)
     {
-        abort_unless(isset(PlatformModules::MODULES[$module]), 404);
+        abort_unless(ModuleCatalog::exists($module), 404);
+        $name = ModuleCatalog::MODULES[$module]['name'];
+        if (ModuleCatalog::isEssential($module)) {
+            return back(303)->withErrors(['module' => "« {$name} » est un socle de l’application : il ne peut pas être fermé."]);
+        }
         $data = $request->validate(['operation' => ['required', Rule::in(['pause', 'resume'])], 'reason' => 'required|string|min:8|max:500']);
         $pause = $data['operation'] === 'pause';
-        if ($pause) {
-            DB::table('platform_module_pauses')->updateOrInsert(['module' => $module], ['reason' => $data['reason'], 'paused_by' => $request->user()->id, 'created_at' => now(), 'updated_at' => now()]);
-        } else {
-            DB::table('platform_module_pauses')->where('module', $module)->delete();
+        $changed = $features->change($module, $pause ? FeatureManager::MAINTENANCE : FeatureManager::ENABLED, $data['reason'], $request->user());
+        if (! $changed) {
+            return back(303)->with('success', $pause ? "« {$name} » était déjà en maintenance." : "« {$name} » était déjà ouvert.");
         }
-        PlatformModules::forget();
         Audit::record($request->user()->id, $pause ? 'platform_module_paused' : 'platform_module_resumed', $request->user(), $data['reason'], ['module' => $module]);
-        $name = PlatformModules::MODULES[$module][0];
 
-        return back(303)->with('success', $pause ? "« {$name} » est en pause : les autres comptes voient un message de maintenance." : "« {$name} » est de nouveau ouvert.");
+        return back(303)->with('success', $pause ? "« {$name} » est en maintenance : les autres comptes voient un message de maintenance." : "« {$name} » est de nouveau ouvert.");
     }
 }

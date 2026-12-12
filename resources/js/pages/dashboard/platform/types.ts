@@ -4,11 +4,23 @@ export type PlatformModule = {
     key: string;
     name: string;
     description: string;
+    essential: boolean;
+    depends: string[];
     paused: boolean;
     reason: string | null;
     since: string | null;
     by: string | null;
 };
+export type ModuleImpact = {
+    routes: number;
+    pages: number;
+    actions: number;
+    sample: string[];
+    tasks: string[];
+    notifications: string[];
+    dependents: string[];
+};
+export type ModuleChange = { module: string; from: string; to: string; reason: string; by: string | null; at: string };
 export type LogLevel = 'all' | 'error' | 'warning' | 'info';
 export type LogEntry = { at: string; level: Exclude<LogLevel, 'all'>; message: string };
 export type ActivityRow = { id: number; action: string; actor: string; reason: string | null; at: string | null; platform: boolean };
