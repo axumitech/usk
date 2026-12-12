@@ -15,6 +15,7 @@ use App\Modules\Platform\Application\FeatureManager;
 use App\Modules\Platform\Application\ModuleCatalog;
 use App\Modules\Platform\Application\Monitoring\MetricsCollector;
 use App\Modules\Platform\Application\Operations\ScheduledTaskLedger;
+use App\Modules\Platform\Application\Settings\PlatformSettings;
 use App\Modules\Seo\Application\PublicSsrGateway;
 use App\Modules\Student\Application\Services\StudentNotifications;
 use App\Policies\AcademicEnrollmentPolicy;
@@ -64,6 +65,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Password::defaults(fn () => Password::min(8)->letters()->numbers());
+        // Paramètres globaux modifiés depuis la console (PR 10) : appliqués par-dessus config/*.
+        $this->app->singleton(PlatformSettings::class);
+        $this->app->make(PlatformSettings::class)->apply();
         $this->constrainRouteParameters();
         $this->limitCredentialAttempts();
         $this->broadcastDataChanges();

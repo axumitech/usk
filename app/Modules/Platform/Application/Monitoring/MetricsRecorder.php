@@ -2,6 +2,7 @@
 
 namespace App\Modules\Platform\Application\Monitoring;
 
+use Illuminate\Support\Facades\ParallelTesting;
 use Throwable;
 
 /**
@@ -17,7 +18,10 @@ final class MetricsRecorder
 
     public static function directory(): string
     {
-        return storage_path('framework/metrics');
+        // Tests en parallèle : un dossier par processus, sinon les requêtes des autres tests s'y mêlent.
+        $token = ParallelTesting::token();
+
+        return storage_path('framework/metrics'.($token ? '-'.$token : ''));
     }
 
     public function request(int $status, float $milliseconds, ?string $route): void
