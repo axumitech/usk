@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { LifeBuoy } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { startReadOnly } from './supportReadOnly';
 
 export type SupportAccessState =
     | { role: 'requester'; id: number; scope: string; expires_at: string | null; home: string; end: string }
@@ -42,16 +43,20 @@ export default function SupportAccessBanner() {
         else router.reload();
     }, [expiresAt, left, requester]);
 
+    // Sur les écrans d'administration, les commandes de modification disparaissent pendant l'accès (la console reste intacte).
+    const reading = requester && left !== null && !inConsole;
+    useEffect(() => (reading ? startReadOnly() : undefined), [reading]);
+
     if (!state) return null;
 
     if (state.role === 'requester') {
         if (!left) return null;
         return (
-            <div className="usk-support-banner" role="status" aria-live="polite">
+            <div className="usk-support-banner" role="status" aria-live="polite" data-support-keep>
                 <LifeBuoy size={18} aria-hidden="true" />
                 <p>
-                    <strong>Accès d’assistance en lecture seule</strong> · fin dans <span className="usk-support-banner__time">{left}</span>. Toute
-                    modification est refusée et chaque écran consulté est journalisé.
+                    <strong>Accès d’assistance en lecture seule</strong> · fin dans <span className="usk-support-banner__time">{left}</span>. Les
+                    commandes de modification sont masquées et chaque écran consulté est journalisé.
                 </p>
                 {/* Pendant l'accès, la barre latérale montre l'administration : le bandeau garde le chemin de retour vers la console. */}
                 <Link href={inConsole ? state.home : '/app/dashboard/platform'} className="usk-support-banner__link">

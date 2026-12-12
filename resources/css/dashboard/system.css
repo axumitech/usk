@@ -1073,6 +1073,11 @@ textarea.ds-input {
 }
 
 /* Accès d'assistance (PR 11) : bandeau visible pendant l'accès, pour le demandeur comme pour l'université. */
+/* Accès d'assistance : commandes de modification masquées sur les écrans d'administration (supportReadOnly.ts). */
+[data-support-reading] [data-support-hidden] {
+    display: none !important;
+}
+
 .usk-support-banner {
     display: flex;
     flex-wrap: wrap;
