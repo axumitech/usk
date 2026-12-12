@@ -25,7 +25,8 @@ final class PlatformCoverageTest extends TestCase
 
     public function test_every_platform_write_requires_a_recent_second_factor(): void
     {
-        $stepUp = config('security.mfa.step_up_routes');
+        // Seule la cloche échappe au code récent : marquer une notification comme lue ne change aucun réglage.
+        $stepUp = [...config('security.mfa.step_up_routes'), 'dashboard.platform.notifications.open', 'dashboard.platform.notifications.read-all'];
         $writes = array_filter($this->platformRoutes(), fn (RoutingRoute $route) => array_diff($route->methods(), ['GET', 'HEAD']) !== []);
         $this->assertNotEmpty($writes);
         foreach ($writes as $route) {
@@ -55,7 +56,7 @@ final class PlatformCoverageTest extends TestCase
 
     public function test_every_platform_route_is_reserved_to_super_admin(): void
     {
-        $this->assertCount(31, $this->platformRoutes());
+        $this->assertCount(33, $this->platformRoutes());
         foreach ($this->platformRoutes() as $route) {
             $middleware = $route->gatherMiddleware();
             $this->assertContains('role:super-admin', $middleware, $route->getName());

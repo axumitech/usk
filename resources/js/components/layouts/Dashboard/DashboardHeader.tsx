@@ -1,6 +1,6 @@
 import AdminNotifications from '@/components/admin/AdminNotifications';
 import StudentNotificationBell from '@/components/student/StudentNotificationBell';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
 import React from 'react';
 import DashboardThemeMenu from './DashboardThemeMenu';
@@ -33,6 +33,8 @@ const DashboardHeader = ({
     studentPortal?: boolean;
     themeEnabled?: boolean;
 }) => {
+    // Cloche de la console : rendue seulement quand le serveur la fournit, pour ne pas interroger ailleurs toutes les 30 s.
+    const platformBell = usePage<{ platformNotifications?: unknown }>().props.platformNotifications != null;
     if (adminApps || enrollmentSpace || administration || rectorSpace)
         return (
             <header className="admin-topbar">
@@ -142,6 +144,7 @@ const DashboardHeader = ({
                 </div>
                 <div className="flex items-center gap-3">
                     {themeEnabled && <DashboardThemeMenu />}
+                    {authenticated && platformBell && <AdminNotifications audience="platform" />}
                     {authenticated && <UserMenu />}
                 </div>
             </div>
