@@ -400,3 +400,7 @@
 .pf-export .ds-btn {
     justify-self: start;
 }
+.pf-stats dd.pf-stats__text {
+    font-size: 15px;
+    font-weight: 600;
+}

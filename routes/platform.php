@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformAccountController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformAdministratorController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformInstitutionController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformLogController;
@@ -30,6 +31,14 @@ Route::prefix('platform')->name('platform.')->middleware(['role:super-admin', 'c
         Route::get('/security', 'index')->name('security');
         Route::post('/security/export', 'export')->middleware('throttle:10,1')->name('security.export');
         Route::post('/security/incidents/{incident}', 'incident')->middleware('throttle:20,1')->name('security.incident');
+    });
+
+    Route::middleware('can:supervise platform accounts')->controller(PlatformAccountController::class)->group(function () {
+        Route::get('/accounts', 'index')->name('accounts.index');
+        Route::get('/accounts/{account}', 'show')->whereNumber('account')->name('accounts.show');
+        Route::post('/accounts/{account}/suspend', 'suspend')->whereNumber('account')->middleware('throttle:10,1')->name('accounts.suspend');
+        Route::post('/accounts/{account}/reactivate', 'reactivate')->whereNumber('account')->middleware('throttle:10,1')->name('accounts.reactivate');
+        Route::post('/accounts/{account}/sessions/revoke', 'revoke')->whereNumber('account')->middleware('throttle:20,1')->name('accounts.revoke');
     });
 
     Route::get('/logs', PlatformLogController::class)->middleware('can:view platform monitoring')->name('logs');

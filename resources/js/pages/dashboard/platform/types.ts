@@ -69,6 +69,15 @@ const actionLabels: Record<string, string> = {
     platform_security_exported_full: 'Journaux exportés avec adresses IP',
     platform_incident_updated: 'Incident de sécurité traité',
     security_events_pruned: 'Événements de sécurité purgés',
+    platform_account_suspended: 'Compte suspendu',
+    platform_account_reactivated: 'Compte réactivé',
+    platform_sessions_revoked: 'Sessions fermées',
+    platform_account_recovered: 'Super administrateur récupéré depuis le serveur',
+    institutional_account_activated: 'Compte activé par l’administration',
+    institutional_account_deactivated: 'Compte désactivé par l’administration',
+    institutional_account_access: 'Droits modifiés par l’administration',
+    two_factor_reset: 'Double authentification réinitialisée',
+    two_factor_disabled: 'Double authentification désactivée',
 };
 
 /** Libellé lisible d'une action du journal d'audit. */
@@ -117,3 +126,45 @@ export type Incident = {
     last_seen_at: string;
     handled_by: string | null;
 };
+
+export type BreakGlass = { active: number; with_mfa: number; minimum: number };
+export type AccountRow = {
+    id: number;
+    name: string;
+    email: string;
+    roles: string[];
+    active: boolean;
+    suspended_at: string | null;
+    last_login_at: string | null;
+    mfa: boolean;
+    sessions: number | null;
+};
+export type AccountSession = { reference: string; ip: string | null; device: string | null; last_activity: string; active: boolean };
+export type AccountDetail = Omit<AccountRow, 'sessions'> & {
+    last_login_ip: string | null;
+    created_at: string | null;
+    email_verified: boolean;
+    sessions: AccountSession[];
+    sessionsReadable: boolean;
+    events: { id: number; label: string; severity: 'info' | 'warning' | 'critical'; ip: string | null; device: string | null; at: string }[];
+    history: { id: number; action: string; reason: string | null; actor: string; at: string }[];
+};
+
+export const roleLabels: Record<string, string> = {
+    'super-admin': 'Super administrateur',
+    admin: 'Administrateur',
+    rector: 'Recteur',
+    'academic-secretary': 'Secrétaire académique',
+    dean: 'Doyen',
+    'vice-dean': 'Vice-doyen',
+    registrar: 'Appariteur',
+    'admissions-officer': 'Chargé des admissions',
+    'finance-officer': 'Chargé des finances',
+    'department-head': 'Chef de département',
+    professor: 'Enseignant',
+    student: 'Étudiant',
+    'promotion-representative': 'Délégué de promotion',
+    candidate: 'Candidat',
+    user: 'Utilisateur',
+};
+export const roleLabel = (role: string) => roleLabels[role] ?? role;
