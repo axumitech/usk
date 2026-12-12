@@ -77,7 +77,7 @@ export const platformSections: PlatformSection[] = [
     {
         id: 'operations',
         label: 'Opérations',
-        description: 'Maintenance sans effet sur les données',
+        description: 'Sauvegardes, tâches, déploiements',
         href: `${base}/operations`,
         icon: Wrench,
         permission: 'maintain permission cache',

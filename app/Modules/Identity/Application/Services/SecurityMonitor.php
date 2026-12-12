@@ -38,7 +38,7 @@ final class SecurityMonitor
 
     /** Opérations administratives sensibles : reprises dans le rapport quotidien. */
     public const DIGEST_ACTIONS = [
-        'institutional_account_identity', 'professor_account_link_changed', 'platform_permission_cache_refreshed', 'academic_structure_university_saved', 'platform_incident_updated', 'platform_security_exported',
+        'institutional_account_identity', 'professor_account_link_changed', 'platform_permission_cache_refreshed', 'academic_structure_university_saved', 'platform_incident_updated', 'platform_security_exported', 'platform_backup_requested', 'platform_backup_check_requested', 'platform_restore_test_recorded',
         'enrollment_activation_threshold_changed', 'two_factor_enabled', 'two_factor_recovery_codes_regenerated',
         'finance_tariff_created', 'finance_tariff_updated', 'finance_tariff_activated', 'finance_tariff_repriced', 'finance_tariff_archived',
     ];
