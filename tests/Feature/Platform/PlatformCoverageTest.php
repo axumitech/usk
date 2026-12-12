@@ -33,6 +33,13 @@ final class PlatformCoverageTest extends TestCase
         }
     }
 
+    public function test_every_immediate_alert_has_a_readable_title(): void
+    {
+        foreach (SecurityMonitor::ALERT_ACTIONS as $action) {
+            $this->assertArrayHasKey($action, SecurityMonitor::ALERT_LABELS, $action.' : alerte sans libellé lisible.');
+        }
+    }
+
     public function test_every_dashboard_route_keeps_the_workspace_and_second_factor_guards(): void
     {
         $guards = [RestrictPlatformWorkspace::class, RequireTwoFactorEnrollment::class, RequireRecentTwoFactor::class];

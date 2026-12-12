@@ -36,6 +36,46 @@ final class SecurityMonitor
         'institution_installed', 'audit_pending_rows_sealed',
     ];
 
+    /** Libellés des alertes immédiates : titre lisible du courriel et de l'incident ; la clé technique reste dans le message. */
+    public const ALERT_LABELS = [
+        'institutional_admin_granted' => 'administrateur institutionnel désigné',
+        'institutional_admin_revoked' => 'administrateur institutionnel retiré',
+        'institutional_account_created' => 'compte institutionnel créé',
+        'institutional_account_access' => 'droits d’un compte institutionnel modifiés',
+        'institutional_account_activated' => 'compte institutionnel activé',
+        'institutional_account_deactivated' => 'compte institutionnel désactivé',
+        'academic_access_rule_created' => 'règle d’accès académique créée',
+        'academic_access_rule_disabled' => 'règle d’accès académique désactivée',
+        'two_factor_disabled' => 'double authentification désactivée',
+        'two_factor_reset' => 'double authentification réinitialisée',
+        'two_factor_recovery_code_used' => 'code de secours utilisé',
+        'platform_module_paused' => 'module mis en maintenance',
+        'platform_module_resumed' => 'module rouvert',
+        'platform_module_disabled' => 'module désactivé',
+        'platform_institution_status_changed' => 'statut de l’établissement modifié',
+        'platform_security_exported_full' => 'journaux exportés avec adresses IP',
+        'platform_account_suspended' => 'compte suspendu',
+        'platform_account_reactivated' => 'compte réactivé',
+        'platform_sessions_revoked' => 'sessions fermées',
+        'platform_account_recovered' => 'super administrateur récupéré depuis le serveur',
+        'platform_branding_published' => 'identité visuelle publiée',
+        'platform_branding_rolled_back' => 'identité visuelle ramenée à la version précédente',
+        'platform_settings_updated' => 'paramètres globaux modifiés',
+        'platform_support_access_requested' => 'accès d’assistance demandé',
+        'support_access_approved' => 'accès d’assistance approuvé par l’université',
+        'support_access_revoked' => 'accès d’assistance révoqué',
+        'institution_installed' => 'établissement installé',
+        'audit_pending_rows_sealed' => 'journal d’audit scellé manuellement',
+        'student_account_revoke' => 'sessions d’un compte étudiant fermées',
+        'student_account_verify' => 'vérification d’adresse d’un compte étudiant relancée',
+    ];
+
+    /** Libellé lisible d'une action d'audit alertée ; une action inconnue garde sa clé, jamais un titre vide. */
+    public static function alertLabel(string $action): string
+    {
+        return self::ALERT_LABELS[$action] ?? str_replace('_', ' ', $action);
+    }
+
     /** Opérations administratives sensibles : reprises dans le rapport quotidien. */
     public const DIGEST_ACTIONS = [
         'institutional_account_identity', 'professor_account_link_changed', 'platform_permission_cache_refreshed', 'academic_structure_university_saved', 'platform_incident_updated', 'platform_security_exported', 'platform_backup_requested', 'platform_backup_check_requested', 'platform_restore_test_recorded', 'platform_branding_draft_saved', 'support_access_refused', 'platform_support_access_ended',
@@ -89,8 +129,8 @@ final class SecurityMonitor
                 'Rafale de refus d’accès', 'Un même '.($user ? 'compte ('.$user->email.')' : 'visiteur ('.$row['ip'].')').' a reçu de nombreux refus d’accès : possible balayage de ressources (IDOR) ou compte compromis.'),
             'login_locked', 'two_factor_locked' => $this->alert($row['event'].':'.($row['identifier'] ?? $row['user_id']), 'Compte verrouillé après des échecs répétés',
                 'Le compte '.($row['identifier'] ?? $user?->email ?? '?').' a été temporairement verrouillé ('.$row['event'].') depuis '.$row['ip'].'.', $row),
-            'sensitive_change' => $this->alert('change:'.($context['audit_id'] ?? uniqid()), 'Changement de droits ou de protection : '.($context['action'] ?? ''),
-                ($user?->email ?? 'Exploitation (ligne de commande)').' a effectué « '.($context['action'] ?? '').' » sur '.($context['entity'] ?? '?').'. Motif : '.($context['reason'] ?? '—'), $row),
+            'sensitive_change' => $this->alert('change:'.($context['audit_id'] ?? uniqid()), 'Changement de droits ou de protection : '.self::alertLabel((string) ($context['action'] ?? '')),
+                ($user?->email ?? 'Exploitation (ligne de commande)').' a effectué « '.self::alertLabel((string) ($context['action'] ?? '')).' » ('.($context['action'] ?? '').') sur '.($context['entity'] ?? '?').'. Motif : '.($context['reason'] ?? '—'), $row),
             'password_reset' => $user && $this->privileged($user) ? $this->alert('reset:'.$user->getKey().':'.now()->format('YmdHi'), 'Mot de passe réinitialisé (compte privilégié)',
                 'Le mot de passe de '.$user->email.' a été réinitialisé par lien email depuis '.$row['ip'].'.', $row) : null,
             'malware_blocked' => $this->alert('malware:'.($row['ip'] ?? '').':'.($context['signature'] ?? ''), 'Fichier malveillant bloqué',

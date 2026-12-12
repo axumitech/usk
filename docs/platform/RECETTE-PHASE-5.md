@@ -41,7 +41,7 @@ Recette du 12/12/2026 sur `main` après fusion des PR 0 à 11 (dernier commit `a
 
 ## Points relevés, sans correction
 
-- **Titre des alertes sensibles** : il reprend la clé technique de l'action (« Changement de droits ou de protection : support_access_approved »), dans la vue d'ensemble comme dans l'objet du courriel. Ce format est antérieur à la console et commun à toutes les alertes ; il peut être remplacé par un libellé lisible dans une évolution ultérieure.
+- **Titre des alertes sensibles** : il reprenait la clé technique de l'action (« Changement de droits ou de protection : support_access_approved »). Corrigé après la recette : le titre du courriel et de l'incident affiche un libellé lisible (« … : accès d'assistance approuvé par l'université ») ; la clé reste dans le message. Les incidents déjà ouverts gardent leur ancien titre.
 - **Boutons d'écriture visibles pendant l'accès d'assistance** : ils restent affichés, mais le serveur refuse toute modification et le bandeau l'annonce. Les masquer demanderait de modifier chaque écran d'administration.
 
 ## Hors du périmètre de cette recette
