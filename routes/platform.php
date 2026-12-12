@@ -5,6 +5,7 @@ use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformAdministratorCo
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformInstitutionController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformLogController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformModuleController;
+use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformMonitoringController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformOperationsController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformOverviewController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformSecurityController;
@@ -41,6 +42,7 @@ Route::prefix('platform')->name('platform.')->middleware(['role:super-admin', 'c
         Route::post('/accounts/{account}/sessions/revoke', 'revoke')->whereNumber('account')->middleware('throttle:20,1')->name('accounts.revoke');
     });
 
+    Route::get('/monitoring', PlatformMonitoringController::class)->middleware('can:view platform monitoring')->name('monitoring');
     Route::get('/logs', PlatformLogController::class)->middleware('can:view platform monitoring')->name('logs');
 
     Route::middleware('can:delegate institutional administration')->controller(PlatformAdministratorController::class)->group(function () {

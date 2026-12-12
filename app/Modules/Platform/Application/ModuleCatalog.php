@@ -69,7 +69,7 @@ final class ModuleCatalog
             'description' => 'Console du super administrateur, journal d’audit scellé, sauvegardes et surveillance de sécurité.',
             'essential' => true, 'depends' => [],
             'paths' => [self::D.'platform'],
-            'tasks' => ['usk:audit-anchor', 'usk:backup', 'usk:backup-check', 'usk:security-digest', 'usk:security-prune', 'usk-scheduler-heartbeat'],
+            'tasks' => ['usk:audit-anchor', 'usk:backup', 'usk:backup-check', 'usk:security-digest', 'usk:security-prune', 'usk:metrics-collect', 'usk:metrics-aggregate', 'usk-scheduler-heartbeat'],
             'notifications' => [],
         ],
         'notifications' => [

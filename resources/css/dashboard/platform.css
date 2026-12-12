@@ -404,3 +404,83 @@
     font-size: 15px;
     font-weight: 600;
 }
+.pf-metric {
+    display: grid;
+    gap: 2px;
+}
+.pf-metric--stale {
+    border-color: var(--ds-warning) !important;
+}
+.pf-metric__missing {
+    color: var(--ds-muted);
+    font-size: 15px;
+    font-weight: 600;
+}
+.pf-sparks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+}
+.pf-spark {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius);
+}
+.pf-spark figcaption {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--ds-muted);
+    font-size: 13px;
+}
+.pf-spark figcaption strong {
+    color: var(--ds-text);
+}
+.pf-spark svg {
+    display: block;
+    width: 100%;
+    height: 72px;
+    margin: 6px 0 2px;
+}
+.pf-spark__line {
+    fill: none;
+    stroke: var(--ds-brand);
+    stroke-width: 1.75;
+    stroke-linejoin: round;
+}
+.pf-spark__axis {
+    stroke: var(--ds-border);
+    stroke-width: 1;
+}
+.pf-rules {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.pf-rules li {
+    display: grid;
+    grid-template-columns: 96px minmax(180px, 1fr) 2fr;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--ds-border);
+}
+.pf-rules li > div {
+    display: grid;
+}
+.pf-rules .ds-badge {
+    justify-self: start;
+}
+.pf-strong {
+    font-weight: 700;
+}
+@media (max-width: 720px) {
+    .pf-rules li {
+        grid-template-columns: 1fr;
+        gap: 4px;
+    }
+}

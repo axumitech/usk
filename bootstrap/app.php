@@ -13,6 +13,7 @@ use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SeoResponse;
 use App\Http\Middleware\StartNavigationSession;
 use App\Modules\Identity\Application\Services\SecurityMonitor;
+use App\Modules\Platform\Application\Monitoring\MetricsRecorder;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -63,6 +64,10 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->dontFlash(['email_current_password', 'uid']);
+        // Monitoring (PR 6) : chaque exception rapportée est comptée par type ; le rapport habituel continue.
+        $exceptions->report(function (Throwable $exception) {
+            app(MetricsRecorder::class)->exception($exception);
+        });
         $exceptions->render(function (AuthenticationException $exception, Request $request) {
             if ($request->is('app/*') && $request->header('X-Inertia') && ! $request->isMethodSafe()) {
                 return response()->json(['message' => 'Votre session a expiré. Reconnectez-vous avant de réessayer.'], 401);
