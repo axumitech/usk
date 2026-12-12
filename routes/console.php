@@ -86,8 +86,8 @@ Schedule::command('student:apply-effective-fee-tariffs')->hourly()->withoutOverl
 Schedule::command('usk:audit-anchor')->dailyAt('06:00')->timezone('Africa/Kinshasa')->withoutOverlapping();
 
 // Sauvegardes (lot D) : chiffrées chaque nuit, fraîcheur et empreinte contrôlées le matin (alerte sinon).
-Schedule::command('usk:backup')->dailyAt('02:00')->timezone('Africa/Kinshasa')->withoutOverlapping(120);
-Schedule::command('usk:backup-check')->dailyAt('08:00')->timezone('Africa/Kinshasa');
+Schedule::command('usk:backup --trigger=schedule')->dailyAt('02:00')->timezone('Africa/Kinshasa')->withoutOverlapping(120);
+Schedule::command('usk:backup-check --trigger=schedule')->dailyAt('08:00')->timezone('Africa/Kinshasa');
 
 // Détection d'intrusion (lot C) : rapport quotidien des événements de sécurité.
 Schedule::command('usk:security-digest')->dailyAt('07:00')->timezone('Africa/Kinshasa')->withoutOverlapping();
@@ -99,6 +99,8 @@ Schedule::command('usk:security-prune')->dailyAt('03:30')->timezone('Africa/Kins
 // Monitoring maison (PR 6) : collecte et alertes chaque minute, agrégation horaire et purge.
 Schedule::command('usk:metrics-collect')->everyMinute()->withoutOverlapping(5);
 Schedule::command('usk:metrics-aggregate')->hourlyAt(5)->withoutOverlapping(30);
+// Opérations (PR 7) : sauvegardes et vérifications demandées depuis la console, en arrière-plan.
+Schedule::command('usk:backup-requests')->everyMinute()->runInBackground()->withoutOverlapping(240);
 
 Schedule::call(fn () => Cache::put('usk:scheduler-heartbeat', now()->toIso8601String(), 600))->name('usk-scheduler-heartbeat')->everyMinute();
 

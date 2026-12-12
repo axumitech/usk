@@ -53,5 +53,7 @@ Route::prefix('platform')->name('platform.')->middleware(['role:super-admin', 'c
     Route::middleware('can:maintain permission cache')->controller(PlatformOperationsController::class)->group(function () {
         Route::get('/operations', 'index')->name('operations');
         Route::post('/permission-cache', 'refresh')->middleware('throttle:5,1')->name('refresh');
+        Route::post('/backups', 'backup')->middleware(['can:operate platform backups', 'throttle:5,1'])->name('backups.request');
+        Route::post('/backups/restore-tests', 'restoreTest')->middleware(['can:operate platform backups', 'throttle:10,1'])->name('backups.restore-test');
     });
 });

@@ -14,6 +14,7 @@ use App\Modules\Identity\Application\Services\SecurityMonitor;
 use App\Modules\Platform\Application\FeatureManager;
 use App\Modules\Platform\Application\ModuleCatalog;
 use App\Modules\Platform\Application\Monitoring\MetricsCollector;
+use App\Modules\Platform\Application\Operations\ScheduledTaskLedger;
 use App\Modules\Seo\Application\PublicSsrGateway;
 use App\Modules\Student\Application\Services\StudentNotifications;
 use App\Policies\AcademicEnrollmentPolicy;
@@ -26,6 +27,10 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Events\ScheduledBackgroundTaskFinished;
+use Illuminate\Console\Events\ScheduledTaskFailed;
+use Illuminate\Console\Events\ScheduledTaskFinished;
+use Illuminate\Console\Events\ScheduledTaskStarting;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Events\NotificationSending;
@@ -64,6 +69,12 @@ class AppServiceProvider extends ServiceProvider
         $this->broadcastDataChanges();
         // Signal de vie des workers de file pour l'écran Monitoring (au plus toutes les 30 secondes).
         Queue::looping(fn () => MetricsCollector::workerHeartbeat());
+        // Historique des tâches planifiées pour l'écran Opérations (PR 7).
+        $this->app->singleton(ScheduledTaskLedger::class);
+        Event::listen(ScheduledTaskStarting::class, fn (ScheduledTaskStarting $event) => $this->app->make(ScheduledTaskLedger::class)->starting($event));
+        Event::listen(ScheduledTaskFinished::class, fn (ScheduledTaskFinished $event) => $this->app->make(ScheduledTaskLedger::class)->finished($event));
+        Event::listen(ScheduledTaskFailed::class, fn (ScheduledTaskFailed $event) => $this->app->make(ScheduledTaskLedger::class)->failed($event));
+        Event::listen(ScheduledBackgroundTaskFinished::class, fn (ScheduledBackgroundTaskFinished $event) => $this->app->make(ScheduledTaskLedger::class)->backgroundFinished($event));
         $this->pushNotifications();
         // Un module désactivé depuis la console plateforme n'envoie plus aucune notification.
         Event::listen(function (NotificationSending $event): ?bool {
