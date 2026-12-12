@@ -95,7 +95,9 @@ class StructureService
             $institution = InstitutionContext::query()->lockForUpdate()->first();
             if ($kind === 'university') {
                 $model = $institution ?? InstitutionContext::newInstitution();
-                $fields = ['code', 'name', 'acronym', 'site_id', 'department_choice_year', 'enrollment_activation_percentage', 'is_active'];
+                $fields = ['code', 'name', 'acronym', 'site_id', 'department_choice_year', 'enrollment_activation_percentage', 'is_active',
+                    // Fiche complète, renseignée depuis la console plateforme (PR 3).
+                    'description', 'country', 'city', 'website', 'timezone', 'locale', 'currency', 'date_format', 'academic_system'];
             } else {
                 if (! $institution) {
                     throw ValidationException::withMessages(['university' => 'Configurez d’abord l’identité institutionnelle.']);

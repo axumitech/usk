@@ -2,13 +2,17 @@
 
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureApplicationKey;
+use App\Http\Middleware\EnsureInstitutionAvailable;
+use App\Http\Middleware\EnsureModuleAvailable;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ObserveHttp;
 use App\Http\Middleware\PinApplicationUrl;
+use App\Http\Middleware\ScanUploadedFiles;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SeoResponse;
 use App\Http\Middleware\StartNavigationSession;
+use App\Modules\Identity\Application\Services\SecurityMonitor;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -49,12 +53,13 @@ return Application::configure(basePath: dirname(__DIR__))
             SeoResponse::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
-            \App\Http\Middleware\EnsureModuleAvailable::class,
+            EnsureInstitutionAvailable::class,
+            EnsureModuleAvailable::class,
             AddLinkHeadersForPreloadedAssets::using(24),
             // Lot F : analyse antivirus de tout fichier téléversé (si SECURITY_CLAMAV_SOCKET est configuré).
-            \App\Http\Middleware\ScanUploadedFiles::class,
+            ScanUploadedFiles::class,
         ]);
-        $middleware->api(append: [\App\Http\Middleware\ScanUploadedFiles::class]);
+        $middleware->api(append: [ScanUploadedFiles::class]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->dontFlash(['email_current_password', 'uid']);
@@ -69,7 +74,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
             // Lot C : chaque refus d'accès est enregistré ; une rafale déclenche une alerte (balayage IDOR, compte compromis).
             if ($response->getStatusCode() === 403) {
-                app(\App\Modules\Identity\Application\Services\SecurityMonitor::class)->record('access_denied', 'warning', $request->user(), ['exception' => class_basename($exception)], request: $request);
+                app(SecurityMonitor::class)->record('access_denied', 'warning', $request->user(), ['exception' => class_basename($exception)], request: $request);
             }
 
             if ($request->is('app', 'app/*')) {
