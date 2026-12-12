@@ -38,7 +38,6 @@ Les années : 2025-2026 est clôturée (résultats publiés), 2026-2027 est en c
 
 | Identifiant | Mot de passe | Fonction | Scénario | À montrer |
 |---|---|---|---|---|
-| `plateforme@usk.test` | `password` | Super administrateur | Plateforme | Réglages, comptes, journal |
 | `admin@usk.test` | `password` | Administrateur | Établissement | Structure, année, campagnes, guide de démarrage |
 | `rectorat@usk.test` | `password` | Recteur | Lecture | Indicateurs de l’université |
 | `academique@usk.test` | `password` | Secrétaire général académique | Programmes | Résultats, documents officiels |

@@ -8,9 +8,11 @@ use App\Models\User;
 /** Demonstration accounts shown on the login page, only on a database filled by the demonstration seeder. */
 final class DemoAccounts
 {
-    /** [group, email, function, scenario: what the account shows]. Same list as the README table. */
+    /**
+     * [group, email, function, scenario: what the account shows]. Same list as the README table.
+     * No platform account: the super administrator is a real, named person created by usk:install.
+     */
     public const LIST = [
-        ['Direction', 'plateforme@usk.test', 'Super administrateur', 'Réglages de la plateforme, comptes, journal.'],
         ['Direction', 'admin@usk.test', 'Administrateur', 'Tout l’établissement : structure, année, campagnes.'],
         ['Direction', 'rectorat@usk.test', 'Recteur', 'Indicateurs de l’université, lecture seule.'],
         ['Direction', 'academique@usk.test', 'Secrétaire général académique', 'Programmes, résultats, documents officiels.'],

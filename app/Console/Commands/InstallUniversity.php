@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\User;
 use App\Modules\Identity\Application\Services\InstitutionalAccounts;
+use App\Modules\Platform\Application\DemoPlatformAccounts;
 use App\Modules\Student\Application\Services\Audit;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Console\Command;
@@ -28,7 +29,7 @@ class InstallUniversity extends Command
 
     protected $description = 'Initialiser les rôles et créer les premiers comptes d’administration, sans donnée de démonstration.';
 
-    public function handle(InstitutionalAccounts $accounts): int
+    public function handle(InstitutionalAccounts $accounts, DemoPlatformAccounts $demo): int
     {
         if (! Schema::hasTable('users') || ! Schema::hasTable('roles')) {
             $this->error('Les tables sont absentes. Exécutez php artisan migrate avant l’initialisation.');
@@ -45,9 +46,14 @@ class InstallUniversity extends Command
             if (! $email) {
                 continue;
             }
-            if (User::whereHas('roles', fn ($roles) => $roles->where('name', $role))->exists()) {
+            $holders = User::whereHas('roles', fn ($roles) => $roles->where('name', $role));
+            // Le super administrateur de démonstration ne compte pas : le vrai responsable le remplace (voir plus bas).
+            if ($role === 'super-admin') {
+                $holders->whereNull('deactivated_at')->where('email', 'not like', '%'.DemoPlatformAccounts::DOMAIN);
+            }
+            if ($holders->exists()) {
                 // Une relance ne doit jamais permettre d'ajouter un administrateur en contournant l'application.
-                $this->warn('Un '.$label.' existe déjà : aucun compte créé. Utilisez l’application pour les suivants.');
+                $this->warn('Un '.$label.' existe déjà : aucun compte créé. Pour les suivants : php artisan usk:platform-admin-add.');
 
                 continue;
             }
@@ -67,17 +73,24 @@ class InstallUniversity extends Command
             }
             $people[$role] = $data;
         }
-        $created = DB::transaction(function () use ($people) {
+        $retired = [];
+        $created = DB::transaction(function () use ($people, $demo, &$retired) {
             $created = [];
             foreach ($people as $role => $data) {
                 $user = User::create($data + ['password' => Str::random(48)]);
                 $user->syncRoles(Role::findByName($role, 'web'));
                 Audit::record($user->id, 'institution_installed', $user, 'Initialisation de la plateforme en ligne de commande.', ['role' => $role]);
                 $created[] = $user;
+                if ($role === 'super-admin') {
+                    $retired = $demo->retire($user);
+                }
             }
 
             return $created;
         });
+        foreach ($retired as $email) {
+            $this->warn('Compte de démonstration '.$email.' désactivé : il ne donne plus accès à la console.');
+        }
         foreach ($created as $user) {
             $link = $accounts->invite($user);
             $this->info('Compte créé pour '.$user->email.'. Une invitation lui a été adressée.');

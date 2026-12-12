@@ -144,7 +144,6 @@ final class UniversitySimulation
                 }
                 $admin = User::where('email', 'admin@usk.test')->sole();
                 $accounts = new UniversityAccounts($password);
-                $accounts->create('plateforme', 'Élise', 'Tshiani', 'super-admin', 'female');
                 $accounts->create('rectorat', 'Albert', 'Nzuzi', 'rector');
                 $accounts->create('academique', 'Nadine', 'Mayele', 'academic-secretary', 'female');
                 $candidate = $accounts->create('candidat', 'Joël', 'Mbemba', 'user');
