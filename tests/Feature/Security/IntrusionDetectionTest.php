@@ -151,8 +151,9 @@ final class IntrusionDetectionTest extends TestCase
         Audit::record($actor->id, 'institutional_admin_granted', $target, 'Délégation du doyen');
         Audit::record($actor->id, 'finance_tariff_updated', $target, 'Barème');
 
-        $this->assertSame(['[Sécurité] Changement de droits ou de protection : institutional_admin_granted'], $this->subjects());
+        $this->assertSame(['[Sécurité] Changement de droits ou de protection : administrateur institutionnel désigné'], $this->subjects());
         $this->assertStringContainsString('Délégation du doyen', $this->mails()[0]->getTextBody());
+        $this->assertStringContainsString('(institutional_admin_granted)', $this->mails()[0]->getTextBody(), 'la clé technique reste dans le message');
         $this->assertTrue(DB::table('security_events')->where('event', 'administrative_operation')->exists(), 'barème : rapport quotidien seulement');
     }
 
