@@ -20,7 +20,9 @@ export function remaining(expiresAt: string | null, now: number): string | null 
 
 /** Bandeau visible pendant un accès d'assistance : compte à rebours, lecture seule, fin anticipée ou révocation. */
 export default function SupportAccessBanner() {
-    const state = usePage<{ supportAccess?: SupportAccessState }>().props.supportAccess ?? null;
+    const page = usePage<{ supportAccess?: SupportAccessState }>();
+    const state = page.props.supportAccess ?? null;
+    const inConsole = page.url.startsWith('/app/dashboard/platform');
     const [now, setNow] = useState(() => Date.now());
     const expiresAt = state?.expires_at ?? null;
 
@@ -31,10 +33,14 @@ export default function SupportAccessBanner() {
     }, [expiresAt]);
 
     const left = remaining(expiresAt, now);
+    const requester = state?.role === 'requester';
     useEffect(() => {
-        // À l'expiration, la page est rechargée : le serveur ferme l'accès de lui-même.
-        if (expiresAt && left === null) router.reload();
-    }, [expiresAt, left]);
+        if (!expiresAt || left !== null) return;
+        // À l'échéance, le demandeur quitte aussitôt l'écran d'administration (aucune donnée ne reste affichée) ;
+        // côté université, un simple rechargement met le bandeau à jour.
+        if (requester) router.visit('/app/dashboard/platform', { replace: true });
+        else router.reload();
+    }, [expiresAt, left, requester]);
 
     if (!state) return null;
 
@@ -47,8 +53,9 @@ export default function SupportAccessBanner() {
                     <strong>Accès d’assistance en lecture seule</strong> · fin dans <span className="usk-support-banner__time">{left}</span>. Toute
                     modification est refusée et chaque écran consulté est journalisé.
                 </p>
-                <Link href={state.home} className="usk-support-banner__link">
-                    Espace d’administration
+                {/* Pendant l'accès, la barre latérale montre l'administration : le bandeau garde le chemin de retour vers la console. */}
+                <Link href={inConsole ? state.home : '/app/dashboard/platform'} className="usk-support-banner__link">
+                    {inConsole ? 'Espace d’administration' : 'Console plateforme'}
                 </Link>
                 <Link
                     href={state.end}

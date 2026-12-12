@@ -73,8 +73,13 @@ final class SupportAccessTest extends TestCase
         $this->assertDatabaseHas('security_events', ['event' => 'sensitive_change']);
 
         $this->actingAs($this->platform->fresh());
+        // Les props partagées suivent la lecture : menus d'administration visibles, rôle réel inchangé.
         $this->get(route('dashboard.admin.faculties.index'))->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('supportAccess.role', 'requester')->where('supportAccess.scope', 'read'));
+            ->assertInertia(fn (Assert $page) => $page->where('supportAccess.role', 'requester')->where('supportAccess.scope', 'read')
+                ->where('auth.user.administration', true)->where('auth.user.roles', ['super-admin'])
+                ->where('auth.user.permissions', fn ($names) => collect($names)->contains('manage users')));
+        $this->get(route('dashboard.admin.academic-structure.index'))->assertOk();
+        $this->get(route('dashboard.platform.index'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('auth.user.administration', false));
         $this->get(route('dashboard.index', ['espace' => 'administration']))->assertOk()->assertInertia(fn (Assert $page) => $page->component('dashboard/index/Index'));
         $this->assertDatabaseHas('security_events', ['event' => 'support_access_used', 'user_id' => $this->platform->id]);
 

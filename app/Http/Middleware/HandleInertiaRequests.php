@@ -81,7 +81,8 @@ class HandleInertiaRequests extends Middleware
             'flash' => fn () => ['success' => $request->session()->get('success')],
             ...($request->is('app/dashboard', 'app/dashboard/*') ? ['uploadLimits' => fn () => DocumentUploadLimit::forForms()] : []),
             'quote' => ['message' => trim($message), 'author' => trim($author)],
-            'auth' => [
+            // Évalué au rendu, après RestrictPlatformWorkspace : pendant un accès d'assistance, les menus d'administration suivent la lecture seule.
+            'auth' => fn () => [
                 'user' => $request->user() ? [
                     'id' => $request->user()->id,
                     'first_name' => $request->user()->first_name,
