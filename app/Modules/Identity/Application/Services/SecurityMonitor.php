@@ -32,13 +32,13 @@ final class SecurityMonitor
         'institutional_account_activated', 'institutional_account_deactivated',
         'academic_access_rule_created', 'academic_access_rule_disabled',
         'two_factor_disabled', 'two_factor_reset', 'two_factor_recovery_code_used',
-        'platform_module_paused', 'platform_module_resumed', 'platform_module_disabled', 'platform_institution_status_changed', 'platform_security_exported_full', 'platform_account_suspended', 'platform_account_reactivated', 'platform_sessions_revoked', 'platform_account_recovered',
+        'platform_module_paused', 'platform_module_resumed', 'platform_module_disabled', 'platform_institution_status_changed', 'platform_security_exported_full', 'platform_account_suspended', 'platform_account_reactivated', 'platform_sessions_revoked', 'platform_account_recovered', 'platform_branding_published', 'platform_branding_rolled_back',
         'institution_installed', 'audit_pending_rows_sealed',
     ];
 
     /** Opérations administratives sensibles : reprises dans le rapport quotidien. */
     public const DIGEST_ACTIONS = [
-        'institutional_account_identity', 'professor_account_link_changed', 'platform_permission_cache_refreshed', 'academic_structure_university_saved', 'platform_incident_updated', 'platform_security_exported', 'platform_backup_requested', 'platform_backup_check_requested', 'platform_restore_test_recorded',
+        'institutional_account_identity', 'professor_account_link_changed', 'platform_permission_cache_refreshed', 'academic_structure_university_saved', 'platform_incident_updated', 'platform_security_exported', 'platform_backup_requested', 'platform_backup_check_requested', 'platform_restore_test_recorded', 'platform_branding_draft_saved',
         'enrollment_activation_threshold_changed', 'two_factor_enabled', 'two_factor_recovery_codes_regenerated',
         'finance_tariff_created', 'finance_tariff_updated', 'finance_tariff_activated', 'finance_tariff_repriced', 'finance_tariff_archived',
     ];

@@ -2,7 +2,7 @@ import AdminNotifications from '@/components/admin/AdminNotifications';
 import DashboardThemeMenu from '@/components/layouts/Dashboard/DashboardThemeMenu';
 import UserMenu from '@/components/layouts/Dashboard/UserMenu';
 import { useModuleAccess } from '@/lib/modules';
-import { usk } from '@/lib/usk';
+import { useInstitution } from '@/lib/useInstitution';
 import Alert from '@/utils/sweetAlert';
 import { Link } from '@inertiajs/react';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -72,6 +72,7 @@ export default function TeacherShell({
     onLogout: () => void;
     children: ReactNode;
 }) {
+    const usk = useInstitution();
     const [menuOpen, setMenuOpen] = useState(false);
     const mobileMenuTrigger = useRef<HTMLButtonElement | null>(null);
     const isOpen = useModuleAccess();

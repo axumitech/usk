@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Modules\Platform\Application\Branding\BrandingService;
+use App\Modules\Platform\Application\FeatureManager;
 use App\Modules\Site\Application\UseCases\GetSiteInfo;
 use App\Modules\Student\Application\Services\StudentNotifications;
 use App\Modules\Teaching\Application\Services\LearningAccess;
@@ -9,6 +11,7 @@ use App\Notifications\AcademicScheduleNotice;
 use App\Notifications\StaffActionNotice;
 use App\Support\AccountIdentity;
 use App\Support\DocumentUploadLimit;
+use App\Support\Push\WhasendPush;
 use App\Support\Workspaces;
 use Closure;
 use Illuminate\Foundation\Inspiring;
@@ -93,11 +96,13 @@ class HandleInertiaRequests extends Middleware
                 ] : null,
             ],
             // Clé publique VAPID (non secrète) : présente seulement si le push Whasend est configuré.
-            'push' => fn () => $request->user() && ($key = app(\App\Support\Push\WhasendPush::class)->publicKey()) ? ['public_key' => $key] : null,
+            'push' => fn () => $request->user() && ($key = app(WhasendPush::class)->publicKey()) ? ['public_key' => $key] : null,
             // Modules désactivés depuis la console plateforme : leurs menus disparaissent.
-            'moduleAccess' => fn () => $request->user() && $request->is('app/dashboard', 'app/dashboard/*') ? app(\App\Modules\Platform\Application\FeatureManager::class)->frontend() : null,
+            'moduleAccess' => fn () => $request->user() && $request->is('app/dashboard', 'app/dashboard/*') ? app(FeatureManager::class)->frontend() : null,
             'workspaces' => fn () => $request->user() && $request->is('app/dashboard', 'app/dashboard/*') ? Workspaces::for($request->user()) : [],
             'site' => $this->getSiteInfo->execute(),
+            // Identité de l'établissement (nom, devise, logo, coordonnées) : remplace l'ancienne constante `usk` du front.
+            'branding' => fn () => app(BrandingService::class)->identity(),
             'studentPortalActive' => fn () => $request->user()?->hasRole('student') && $request->user()->studentProfile()->exists(),
             'teachingProfileActive' => fn () => $teacher() !== null,
             'teachingIdentity' => function () use ($request, $teacher) {

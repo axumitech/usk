@@ -1,7 +1,7 @@
 import App from '@/components/layouts/Home/App';
 import PublicImage from '@/components/seo/PublicImage';
 import Breadcrumb from '@/components/UI/home/Breadcumb';
-import { fields } from '@/lib/usk';
+import { fields } from '@/lib/fields';
 import { Link, usePage } from '@inertiajs/react';
 import { ArrowUpRight } from 'lucide-react';
 import { useState } from 'react';
