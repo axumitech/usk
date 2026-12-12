@@ -33,7 +33,7 @@ final class SecurityMonitor
         'academic_access_rule_created', 'academic_access_rule_disabled',
         'two_factor_disabled', 'two_factor_reset', 'two_factor_recovery_code_used',
         'platform_module_paused', 'platform_module_resumed', 'platform_module_disabled', 'platform_institution_status_changed', 'platform_security_exported_full', 'platform_account_suspended', 'platform_account_reactivated', 'platform_sessions_revoked', 'platform_account_recovered', 'platform_branding_published', 'platform_branding_rolled_back', 'platform_settings_updated', 'platform_support_access_requested', 'support_access_approved', 'support_access_revoked',
-        'institution_installed', 'audit_pending_rows_sealed',
+        'institution_installed', 'audit_pending_rows_sealed', 'platform_demo_account_retired', 'platform_admin_designated',
     ];
 
     /** Libellés des alertes immédiates : titre lisible du courriel et de l'incident ; la clé technique reste dans le message. */
@@ -66,6 +66,8 @@ final class SecurityMonitor
         'support_access_revoked' => 'accès d’assistance révoqué',
         'institution_installed' => 'établissement installé',
         'audit_pending_rows_sealed' => 'journal d’audit scellé manuellement',
+        'platform_demo_account_retired' => 'super administrateur de démonstration désactivé',
+        'platform_admin_designated' => 'super administrateur désigné depuis le serveur',
         'student_account_revoke' => 'sessions d’un compte étudiant fermées',
         'student_account_verify' => 'vérification d’adresse d’un compte étudiant relancée',
     ];

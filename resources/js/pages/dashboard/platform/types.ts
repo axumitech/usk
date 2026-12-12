@@ -82,6 +82,8 @@ const actionLabels: Record<string, string> = {
     support_access_refused: 'Accès d’assistance refusé par l’université',
     support_access_revoked: 'Accès d’assistance révoqué',
     platform_account_recovered: 'Super administrateur récupéré depuis le serveur',
+    platform_demo_account_retired: 'Super administrateur de démonstration désactivé',
+    platform_admin_designated: 'Super administrateur désigné depuis le serveur',
     institutional_account_activated: 'Compte activé par l’administration',
     institutional_account_deactivated: 'Compte désactivé par l’administration',
     institutional_account_access: 'Droits modifiés par l’administration',

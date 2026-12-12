@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Notifications\StaffInvitation;
 use App\Support\SqliteBackups;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -56,6 +57,58 @@ class InstallationAndBackupTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'intrus@universite.cd']);
         $this->artisan('usk:install')->assertSuccessful();
         $this->assertSame(1, User::count());
+    }
+
+    public function test_the_real_platform_manager_replaces_the_demonstration_super_administrator(): void
+    {
+        Notification::fake();
+        $this->seed(RolePermissionSeeder::class);
+        $demo = User::factory()->create(['email' => 'plateforme@usk.test'])->assignRole('super-admin');
+        User::factory()->create(['email' => 'admin@usk.test'])->assignRole('admin');
+
+        $this->artisan('usk:install', ['--platform-email' => 'responsable@universite.cd', '--platform-last-name' => 'Mulela', '--platform-first-name' => 'Espoir'])
+            ->expectsOutputToContain('plateforme@usk.test désactivé')->assertSuccessful();
+
+        $platform = User::where('email', 'responsable@universite.cd')->sole();
+        $this->assertTrue($platform->hasRole('super-admin'));
+        $this->assertNotNull($demo->fresh()->deactivated_at);
+        $this->assertDatabaseHas('academic_audits', ['action' => 'platform_demo_account_retired', 'actor_id' => $platform->id]);
+        $this->assertNull(User::where('email', 'admin@usk.test')->sole()->deactivated_at);
+
+        // Une fois le vrai responsable en place, une relance n'ajoute plus personne.
+        $this->artisan('usk:install', ['--platform-email' => 'autre@universite.cd', '--platform-last-name' => 'X', '--platform-first-name' => 'Y'])->assertSuccessful();
+        $this->assertDatabaseMissing('users', ['email' => 'autre@universite.cd']);
+    }
+
+    public function test_the_two_platform_managers_are_designated_from_the_server(): void
+    {
+        Notification::fake();
+        $this->seed(RolePermissionSeeder::class);
+        $demo = User::factory()->create(['email' => 'plateforme@usk.test'])->assignRole('super-admin');
+        $add = fn (string $email, array $options = []) => $this->artisan('usk:platform-admin-add', ['email' => $email] + $options
+            + ['--first-name' => 'Espoir', '--last-name' => 'Mulela', '--reason' => 'Compte de secours décidé par la direction']);
+
+        $add('premier@universite.cd')->expectsConfirmation('Désigner Espoir Mulela (premier@universite.cd) comme super administrateur ?', 'yes')
+            ->expectsOutputToContain('plateforme@usk.test désactivé')->assertSuccessful();
+        $add('second@universite.cd', ['--first-name' => 'Jean-Michel', '--last-name' => 'Losembe'])
+            ->expectsConfirmation('Désigner Jean-Michel Losembe (second@universite.cd) comme super administrateur ?', 'yes')
+            ->expectsOutputToContain('Super administrateurs réels actifs : 2')->assertSuccessful();
+
+        $first = User::where('email', 'premier@universite.cd')->sole();
+        $second = User::where('email', 'second@universite.cd')->sole();
+        $this->assertSame(['super-admin'], $second->roles->pluck('name')->all());
+        $this->assertFalse(Hash::check('password', $second->password));
+        Notification::assertSentTo([$first, $second], StaffInvitation::class);
+        $this->assertNotNull($demo->fresh()->deactivated_at);
+        $this->assertSame(2, DB::table('academic_audits')->where('action', 'platform_admin_designated')->count());
+        $this->assertDatabaseHas('academic_audits', ['action' => 'platform_demo_account_retired', 'actor_id' => $first->id]);
+
+        // Refus : motif absent, adresse déjà utilisée, adresse de démonstration, confirmation refusée.
+        $add('trois@universite.cd', ['--reason' => 'court'])->assertFailed();
+        $add('second@universite.cd')->assertFailed();
+        $add('nouveau@usk.test')->assertFailed();
+        $add('trois@universite.cd')->expectsConfirmation('Désigner Espoir Mulela (trois@universite.cd) comme super administrateur ?', 'no')->assertFailed();
+        $this->assertDatabaseMissing('users', ['email' => 'trois@universite.cd']);
     }
 
     public function test_the_installation_refuses_incomplete_or_already_used_identities(): void

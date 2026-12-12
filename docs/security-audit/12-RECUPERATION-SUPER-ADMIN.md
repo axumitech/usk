@@ -11,7 +11,15 @@ La plateforme garde **au moins deux super administrateurs actifs**. La console r
 | Super administrateur 1 | Espoir Mulela | Téléphone personnel | À consigner par le titulaire (lieu seulement, jamais les codes) |
 | Super administrateur 2 | Jean-Michel Losembe | Téléphone personnel | À consigner par le titulaire (lieu seulement, jamais les codes) |
 
-Avant la mise en production : chaque titulaire a son propre compte (adresse personnelle, pas de compte partagé), active la double authentification et imprime ses codes de secours. La vue d'ensemble et l'écran « Comptes et sessions » affichent « Compte de secours manquant » tant que ces deux comptes ne sont pas actifs avec double authentification.
+Avant la mise en production : chaque titulaire a son propre compte (adresse personnelle, pas de compte partagé), active la double authentification et imprime ses codes de secours.
+
+Les comptes se créent sur le serveur, un par titulaire (la console ne peut pas créer de super administrateur) :
+
+```
+php artisan usk:platform-admin-add adresse@exemple.org --first-name="Prénom" --last-name="Nom" --reason="Compte de secours décidé par la direction" --show-links
+```
+
+La commande demande confirmation, envoie une invitation (le titulaire choisit lui-même son mot de passe), s'inscrit dans le journal d'audit et déclenche une alerte. Le super administrateur de démonstration (`plateforme@usk.test`), s'il existe, est désactivé au premier compte créé. La vue d'ensemble et l'écran « Comptes et sessions » affichent « Compte de secours manquant » tant que ces deux comptes ne sont pas actifs avec double authentification.
 
 Les deux titulaires sont deux personnes distinctes. Chacune garde ses codes de secours imprimés dans un lieu sûr, séparé de son téléphone.
 
