@@ -2,6 +2,24 @@
 
 namespace App\Modules\Platform\Application;
 
+use App\Notifications\AcademicAssessmentNotice;
+use App\Notifications\AcademicEnrollmentChanged;
+use App\Notifications\AcademicScheduleNotice;
+use App\Notifications\AdmissionStatusNotice;
+use App\Notifications\EnrollmentDocumentReplacement;
+use App\Notifications\EnrollmentDocumentReviewed;
+use App\Notifications\FinancialOperationNotice;
+use App\Notifications\LearningContentNotice;
+use App\Notifications\OfficialDocumentNotice;
+use App\Notifications\OfficialResultNotice;
+use App\Notifications\PromotionMessage;
+use App\Notifications\StaffActionNotice;
+use App\Notifications\StaffInvitation;
+use App\Notifications\StudentAdmissionActivated;
+use App\Notifications\StudentAppointmentNotice;
+use App\Notifications\StudentRequestAnswered;
+use App\Notifications\TeacherAnnouncementNotice;
+
 /**
  * Catalogue des modules de l'application, tenu dans le code (arbitrage 8 validé).
  * Leur état (ouvert, maintenance…) vit en base : voir FeatureManager.
@@ -36,7 +54,7 @@ final class ModuleCatalog
                 self::D.'account', self::D.'guide', self::A.'accounts', '='.self::D.'student', self::S.'overview', self::S.'profile', self::S.'welcome',
             ],
             'tasks' => [],
-            'notifications' => [\App\Notifications\StaffInvitation::class],
+            'notifications' => [StaffInvitation::class],
         ],
         'structure' => [
             'name' => 'Structure académique et années',
@@ -51,7 +69,7 @@ final class ModuleCatalog
             'description' => 'Console du super administrateur, journal d’audit scellé, sauvegardes et surveillance de sécurité.',
             'essential' => true, 'depends' => [],
             'paths' => [self::D.'platform'],
-            'tasks' => ['usk:audit-anchor', 'usk:backup', 'usk:backup-check', 'usk:security-digest', 'usk-scheduler-heartbeat'],
+            'tasks' => ['usk:audit-anchor', 'usk:backup', 'usk:backup-check', 'usk:security-digest', 'usk:security-prune', 'usk-scheduler-heartbeat'],
             'notifications' => [],
         ],
         'notifications' => [
@@ -60,7 +78,7 @@ final class ModuleCatalog
             'essential' => true, 'depends' => [],
             'paths' => ['app/push', 'app/sw.js', self::D.'notifications', self::A.'notifications', self::S.'notifications'],
             'tasks' => [],
-            'notifications' => [\App\Notifications\StaffActionNotice::class],
+            'notifications' => [StaffActionNotice::class],
         ],
         'site' => [
             'name' => 'Site public, SEO et pages légales',
@@ -77,8 +95,8 @@ final class ModuleCatalog
             'paths' => [self::D.'enrollments', self::D.'enrollment', self::A.'enrollments'],
             'tasks' => [],
             'notifications' => [
-                \App\Notifications\AdmissionStatusNotice::class, \App\Notifications\EnrollmentDocumentReplacement::class,
-                \App\Notifications\EnrollmentDocumentReviewed::class, \App\Notifications\StudentAdmissionActivated::class,
+                AdmissionStatusNotice::class, EnrollmentDocumentReplacement::class,
+                EnrollmentDocumentReviewed::class, StudentAdmissionActivated::class,
             ],
         ],
         'enrollments' => [
@@ -90,8 +108,8 @@ final class ModuleCatalog
             ],
             'tasks' => ['student:confirm-covered-enrollments'],
             'notifications' => [
-                \App\Notifications\AcademicEnrollmentChanged::class, \App\Notifications\StudentRequestAnswered::class,
-                \App\Notifications\StudentAppointmentNotice::class,
+                AcademicEnrollmentChanged::class, StudentRequestAnswered::class,
+                StudentAppointmentNotice::class,
             ],
         ],
         'finance' => [
@@ -102,7 +120,7 @@ final class ModuleCatalog
                 self::A.'finance', self::A.'student-academic/payments', self::S.'fees', self::S.'annual-fees', self::S.'transactions', self::S.'payments',
             ],
             'tasks' => ['student:apply-effective-tuition-tariffs', 'student:apply-effective-fee-tariffs'],
-            'notifications' => [\App\Notifications\FinancialOperationNotice::class],
+            'notifications' => [FinancialOperationNotice::class],
         ],
         'teaching' => [
             'name' => 'Cours, horaires et présences',
@@ -114,7 +132,7 @@ final class ModuleCatalog
                 self::S.'academics', self::S.'program', self::S.'attendance', self::S.'absences', self::S.'colleagues', self::S.'teachers',
             ],
             'tasks' => [],
-            'notifications' => [\App\Notifications\AcademicScheduleNotice::class],
+            'notifications' => [AcademicScheduleNotice::class],
         ],
         'resources' => [
             'name' => 'Ressources et travaux',
@@ -125,7 +143,7 @@ final class ModuleCatalog
                 self::S.'resources', self::S.'materials', self::S.'assignments', self::S.'submissions', self::S.'sharing',
             ],
             'tasks' => [],
-            'notifications' => [\App\Notifications\LearningContentNotice::class],
+            'notifications' => [LearningContentNotice::class],
         ],
         'results' => [
             'name' => 'Évaluations et résultats',
@@ -136,7 +154,7 @@ final class ModuleCatalog
                 self::S.'results', self::S.'evaluations', self::S.'assessments',
             ],
             'tasks' => ['assessment:publish-scheduled'],
-            'notifications' => [\App\Notifications\AcademicAssessmentNotice::class, \App\Notifications\OfficialResultNotice::class],
+            'notifications' => [AcademicAssessmentNotice::class, OfficialResultNotice::class],
         ],
         'documents' => [
             'name' => 'Documents officiels et cartes',
@@ -147,7 +165,7 @@ final class ModuleCatalog
                 self::S.'documents', self::S.'official-documents', self::S.'card',
             ],
             'tasks' => [],
-            'notifications' => [\App\Notifications\OfficialDocumentNotice::class],
+            'notifications' => [OfficialDocumentNotice::class],
         ],
         'communication' => [
             'name' => 'Annonces et actualités',
@@ -155,7 +173,7 @@ final class ModuleCatalog
             'essential' => false, 'depends' => [],
             'paths' => [self::A.'posts', self::A.'dashboard/blog', self::S.'announcements', self::T.'announcements', self::D.'delegation'],
             'tasks' => [],
-            'notifications' => [\App\Notifications\TeacherAnnouncementNotice::class, \App\Notifications\PromotionMessage::class],
+            'notifications' => [TeacherAnnouncementNotice::class, PromotionMessage::class],
         ],
     ];
 

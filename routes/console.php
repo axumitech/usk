@@ -2,6 +2,7 @@
 
 use App\Models\Enrollment;
 use App\Models\Student\AcademicEnrollment;
+use App\Modules\Platform\Application\ModuleSchedule;
 use App\Modules\Student\Application\Services\FeeTariffService;
 use App\Modules\Student\Application\Services\StudentAdmissionService;
 use App\Modules\Student\Application\Services\StudentFinanceService;
@@ -91,10 +92,13 @@ Schedule::command('usk:backup-check')->dailyAt('08:00')->timezone('Africa/Kinsha
 // Détection d'intrusion (lot C) : rapport quotidien des événements de sécurité.
 Schedule::command('usk:security-digest')->dailyAt('07:00')->timezone('Africa/Kinshasa')->withoutOverlapping();
 
+// Conservation des événements de sécurité (12 mois par défaut) ; le journal d'audit scellé n'est jamais purgé.
+Schedule::command('usk:security-prune')->dailyAt('03:30')->timezone('Africa/Kinshasa')->withoutOverlapping();
+
 // Témoin relu par « app:preflight --runtime ».
 Schedule::call(fn () => Cache::put('usk:scheduler-heartbeat', now()->toIso8601String(), 600))->name('usk-scheduler-heartbeat')->everyMinute();
 
 Schedule::command('assessment:publish-scheduled')->everyMinute()->withoutOverlapping(10);
 
 // Doit rester en dernier : suspend les tâches d'un module en maintenance ou désactivé depuis la console plateforme.
-\App\Modules\Platform\Application\ModuleSchedule::guard(app(\Illuminate\Console\Scheduling\Schedule::class));
+ModuleSchedule::guard(app(Illuminate\Console\Scheduling\Schedule::class));

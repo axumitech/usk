@@ -179,7 +179,7 @@ test('Le mobile masque un panneau fermé et conserve le lien actif dans le panne
     assert.match(linkTag(opened, '/app/dashboard/admin/finance'), /aria-current="page"/);
 });
 
-const PLATFORM_GRANTS = ['view platform', 'configure platform institution', 'delegate institutional administration', 'maintain permission cache', 'view platform monitoring'];
+const PLATFORM_GRANTS = ['view platform', 'configure platform institution', 'delegate institutional administration', 'maintain permission cache', 'view platform monitoring', 'view platform security'];
 
 test('Le super-admin plateforme ne reçoit pas la navigation institutionnelle', () => {
     const user = actor(PLATFORM_GRANTS, true);
@@ -197,7 +197,7 @@ test('La console plateforme ne montre que les sections dont le compte détient l
     }
     const reader = sidebar('super-admin', 'platform', { props: propsFor(actor(['view platform'])) });
     assert.ok(linkTag(reader, '/app/dashboard/platform/modules'));
-    for (const href of ['/app/dashboard/platform/institution', '/app/dashboard/platform/logs', '/app/dashboard/platform/administrators', '/app/dashboard/platform/operations']) {
+    for (const href of ['/app/dashboard/platform/institution', '/app/dashboard/platform/security', '/app/dashboard/platform/logs', '/app/dashboard/platform/administrators', '/app/dashboard/platform/operations']) {
         assert.equal(linkTag(reader, href), undefined, href);
     }
 });

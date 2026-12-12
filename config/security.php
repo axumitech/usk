@@ -57,7 +57,7 @@ return [
         'step_up_seconds' => (int) env('SECURITY_MFA_STEP_UP_SECONDS', 600),
         'step_up_routes' => [
             // Droits, comptes et plateforme
-            'dashboard.platform.delegate', 'dashboard.platform.module', 'dashboard.platform.institution', 'dashboard.platform.institution.status', 'dashboard.platform.refresh',
+            'dashboard.platform.delegate', 'dashboard.platform.module', 'dashboard.platform.institution', 'dashboard.platform.institution.status', 'dashboard.platform.security.export', 'dashboard.platform.security.incident', 'dashboard.platform.refresh',
             'dashboard.admin.accounts.store', 'dashboard.admin.accounts.access', 'dashboard.admin.accounts.activation', 'dashboard.admin.accounts.identity',
             'dashboard.admin.professors.account', 'dashboard.admin.student-academic.account', 'dashboard.admin.student-academic.profile.password',
             'dashboard.admin.student-academic.rules', 'dashboard.admin.student-academic.rules.deactivate',
@@ -95,6 +95,8 @@ return [
         'failed_logins_per_ip' => ['count' => 10, 'minutes' => 15],
         'failed_logins_per_account' => ['count' => 5, 'minutes' => 15],
         'access_denied_per_actor' => ['count' => 10, 'minutes' => 10],
+        // Conservation des événements de sécurité (arbitrage 3). Le journal d'audit scellé n'est jamais purgé (arbitrage 2).
+        'retention_months' => (int) env('SECURITY_EVENTS_RETENTION_MONTHS', 12),
     ],
 
     /*

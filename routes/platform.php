@@ -6,6 +6,7 @@ use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformLogController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformModuleController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformOperationsController;
 use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformOverviewController;
+use App\Modules\Platform\Infrastructure\Http\Controllers\PlatformSecurityController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -24,6 +25,12 @@ Route::prefix('platform')->name('platform.')->middleware(['role:super-admin', 'c
 
     Route::get('/modules', [PlatformModuleController::class, 'index'])->name('modules.index');
     Route::post('/modules/{module}', [PlatformModuleController::class, 'update'])->middleware(['can:maintain permission cache', 'throttle:10,1'])->name('module');
+
+    Route::middleware('can:view platform security')->controller(PlatformSecurityController::class)->group(function () {
+        Route::get('/security', 'index')->name('security');
+        Route::post('/security/export', 'export')->middleware('throttle:10,1')->name('security.export');
+        Route::post('/security/incidents/{incident}', 'incident')->middleware('throttle:20,1')->name('security.incident');
+    });
 
     Route::get('/logs', PlatformLogController::class)->middleware('can:view platform monitoring')->name('logs');
 
