@@ -1,10 +1,15 @@
 <?php
 
+use App\Http\Middleware\EnsureUniversityDelegation;
+use App\Http\Middleware\RequireRecentTwoFactor;
+use App\Http\Middleware\RequireTwoFactorEnrollment;
+use App\Http\Middleware\RestrictPlatformWorkspace;
 use App\Modules\AcademicStructure\Infrastructure\Http\Controllers\DepartmentOrientationController;
 use App\Modules\AcademicStructure\Infrastructure\Http\Controllers\StructureController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('dashboard/admin/academic-structure')->name('dashboard.admin.academic-structure.')->middleware(['auth', 'verified', \App\Http\Middleware\EnsureUniversityDelegation::class])->controller(StructureController::class)->group(function () {
+// Mêmes gardes que le groupe dashboard de routes/application.php : espace plateforme, double authentification, délégation.
+Route::prefix('dashboard/admin/academic-structure')->name('dashboard.admin.academic-structure.')->middleware(['auth', 'verified', RestrictPlatformWorkspace::class, RequireTwoFactorEnrollment::class, RequireRecentTwoFactor::class, EnsureUniversityDelegation::class])->controller(StructureController::class)->group(function () {
     Route::get('/', 'index')->name('index');
     Route::post('/promotions/{promotion}/groups', 'createGroup')->name('groups.store');
     Route::put('/levels/{level}/department-options', [DepartmentOrientationController::class, 'update'])->name('department-options.update');

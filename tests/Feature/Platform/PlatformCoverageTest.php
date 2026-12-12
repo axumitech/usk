@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Platform;
 
+use App\Http\Middleware\RequireRecentTwoFactor;
+use App\Http\Middleware\RequireTwoFactorEnrollment;
+use App\Http\Middleware\RestrictPlatformWorkspace;
 use App\Modules\Identity\Application\Services\SecurityMonitor;
 use App\Modules\Platform\Application\FeatureManager;
 use App\Modules\Platform\Application\PlatformActivity;
@@ -27,6 +30,19 @@ final class PlatformCoverageTest extends TestCase
         $this->assertNotEmpty($writes);
         foreach ($writes as $route) {
             $this->assertContains($route->getName(), $stepUp, $route->getName().' modifie l’état sans code récent.');
+        }
+    }
+
+    public function test_every_dashboard_route_keeps_the_workspace_and_second_factor_guards(): void
+    {
+        $guards = [RestrictPlatformWorkspace::class, RequireTwoFactorEnrollment::class, RequireRecentTwoFactor::class];
+        $dashboard = array_filter(Route::getRoutes()->getRoutes(), fn (RoutingRoute $route) => Str::startsWith($route->uri(), 'app/dashboard'));
+        $this->assertNotEmpty($dashboard);
+        foreach ($dashboard as $route) {
+            $middleware = $route->gatherMiddleware();
+            foreach ($guards as $guard) {
+                $this->assertContains($guard, $middleware, $route->getName().' échappe à '.class_basename($guard).'.');
+            }
         }
     }
 
