@@ -1,5 +1,6 @@
 import { Button } from '@/components/design/Button';
 import Field from '@/components/design/Field';
+import { usePagedList } from '@/components/design/ListPager';
 import { PlatformPage, PlatformSection, platformDate } from '@/components/platform/PlatformPage';
 import { Link, useForm } from '@inertiajs/react';
 import { History, MonitorSmartphone, ShieldAlert, UserRound } from 'lucide-react';
@@ -65,6 +66,9 @@ function ActionForm({
 
 export default function Account({ account, self, breakGlass }: Props) {
     const [open, setOpen] = useState<string | null>(null);
+    const sessions = usePagedList(account.sessions, 6);
+    const events = usePagedList(account.events, 8);
+    const history = usePagedList(account.history, 8);
     const close = () => setOpen(null);
     const superAdmin = account.roles.includes('super-admin');
     const lastSuperAdmin = superAdmin && account.active && breakGlass.active <= breakGlass.minimum;
@@ -164,35 +168,38 @@ export default function Account({ account, self, breakGlass }: Props) {
                 {account.sessions.length === 0 ? (
                     <p className="pf-empty">Aucune session ouverte.</p>
                 ) : (
-                    <ul className="pf-incidents">
-                        {account.sessions.map((session) => (
-                            <li key={session.reference} className="pf-incident">
-                                <div className="pf-incident__main">
-                                    <span className={`ds-badge ds-badge--${session.active ? 'success' : 'info'}`}>
-                                        {session.active ? 'Active' : 'Expirée'}
-                                    </span>
-                                    <code>{session.ip ?? 'adresse inconnue'}</code>
-                                    <span className="ds-muted">dernière activité le {platformDate(session.last_activity)}</span>
-                                    {open !== session.reference && (
-                                        <Button size="sm" variant="secondary" onClick={() => setOpen(session.reference)}>
-                                            Fermer
-                                        </Button>
+                    <>
+                        <ul className="pf-incidents">
+                            {sessions.visible.map((session) => (
+                                <li key={session.reference} className="pf-incident">
+                                    <div className="pf-incident__main">
+                                        <span className={`ds-badge ds-badge--${session.active ? 'success' : 'info'}`}>
+                                            {session.active ? 'Active' : 'Expirée'}
+                                        </span>
+                                        <code>{session.ip ?? 'adresse inconnue'}</code>
+                                        <span className="ds-muted">dernière activité le {platformDate(session.last_activity)}</span>
+                                        {open !== session.reference && (
+                                            <Button size="sm" variant="secondary" onClick={() => setOpen(session.reference)}>
+                                                Fermer
+                                            </Button>
+                                        )}
+                                    </div>
+                                    {session.device && <small className="ds-muted">{session.device}</small>}
+                                    {open === session.reference && (
+                                        <ActionForm
+                                            account={account}
+                                            action="revoke"
+                                            session={session.reference}
+                                            label="Fermer cette session"
+                                            danger
+                                            onDone={close}
+                                        />
                                     )}
-                                </div>
-                                {session.device && <small className="ds-muted">{session.device}</small>}
-                                {open === session.reference && (
-                                    <ActionForm
-                                        account={account}
-                                        action="revoke"
-                                        session={session.reference}
-                                        label="Fermer cette session"
-                                        danger
-                                        onDone={close}
-                                    />
-                                )}
-                            </li>
-                        ))}
-                    </ul>
+                                </li>
+                            ))}
+                        </ul>
+                        {sessions.pager}
+                    </>
                 )}
             </PlatformSection>
 
@@ -204,15 +211,18 @@ export default function Account({ account, self, breakGlass }: Props) {
                 {account.events.length === 0 ? (
                     <p className="pf-empty">Aucun événement enregistré pour ce compte.</p>
                 ) : (
-                    <ol className="pf-logs">
-                        {account.events.map((event) => (
-                            <li key={event.id}>
-                                <span className={`ds-badge ds-badge--${severityTone[event.severity]}`}>{event.label}</span>
-                                <time>{platformDate(event.at)}</time>
-                                <code>{[event.ip, event.device].filter(Boolean).join(' · ') || '—'}</code>
-                            </li>
-                        ))}
-                    </ol>
+                    <>
+                        <ol className="pf-logs">
+                            {events.visible.map((event) => (
+                                <li key={event.id}>
+                                    <span className={`ds-badge ds-badge--${severityTone[event.severity]}`}>{event.label}</span>
+                                    <time>{platformDate(event.at)}</time>
+                                    <code>{[event.ip, event.device].filter(Boolean).join(' · ') || '—'}</code>
+                                </li>
+                            ))}
+                        </ol>
+                        {events.pager}
+                    </>
                 )}
             </PlatformSection>
 
@@ -224,18 +234,21 @@ export default function Account({ account, self, breakGlass }: Props) {
                 {account.history.length === 0 ? (
                     <p className="pf-empty">Aucune action enregistrée sur ce compte.</p>
                 ) : (
-                    <ol className="pf-logs">
-                        {account.history.map((row) => (
-                            <li key={row.id}>
-                                <span className="ds-badge ds-badge--brand">{readableAction(row.action)}</span>
-                                <time>{platformDate(row.at)}</time>
-                                <code>
-                                    {row.actor}
-                                    {row.reason ? ` — ${row.reason}` : ''}
-                                </code>
-                            </li>
-                        ))}
-                    </ol>
+                    <>
+                        <ol className="pf-logs">
+                            {history.visible.map((row) => (
+                                <li key={row.id}>
+                                    <span className="ds-badge ds-badge--brand">{readableAction(row.action)}</span>
+                                    <time>{platformDate(row.at)}</time>
+                                    <code>
+                                        {row.actor}
+                                        {row.reason ? ` — ${row.reason}` : ''}
+                                    </code>
+                                </li>
+                            ))}
+                        </ol>
+                        {history.pager}
+                    </>
                 )}
             </PlatformSection>
         </PlatformPage>

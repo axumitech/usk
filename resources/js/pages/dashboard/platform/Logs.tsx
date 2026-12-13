@@ -1,3 +1,4 @@
+import { usePagedList } from '@/components/design/ListPager';
 import { PlatformPage, PlatformSection, platformDate } from '@/components/platform/PlatformPage';
 import { Link } from '@inertiajs/react';
 import { FileWarning } from 'lucide-react';
@@ -34,16 +35,20 @@ export default function Logs({ logs, logLevel }: { logs: LogEntry[]; logLevel: L
 }
 
 export function LogList({ logs, empty }: { logs: LogEntry[]; empty: string }) {
+    const { visible, pager } = usePagedList(logs, 15);
     return logs.length ? (
-        <ol className="pf-logs">
-            {logs.map((entry, index) => (
-                <li key={`${entry.at}-${index}`}>
-                    <span className={`ds-badge ds-badge--${levelTone[entry.level]}`}>{levelLabels[entry.level]}</span>
-                    <time>{platformDate(entry.at)}</time>
-                    <code>{entry.message}</code>
-                </li>
-            ))}
-        </ol>
+        <>
+            <ol className="pf-logs">
+                {visible.map((entry, index) => (
+                    <li key={`${entry.at}-${index}`}>
+                        <span className={`ds-badge ds-badge--${levelTone[entry.level]}`}>{levelLabels[entry.level]}</span>
+                        <time>{platformDate(entry.at)}</time>
+                        <code>{entry.message}</code>
+                    </li>
+                ))}
+            </ol>
+            {pager}
+        </>
     ) : (
         <p className="pf-empty">{empty}</p>
     );

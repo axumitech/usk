@@ -1,4 +1,5 @@
 import { Button } from '@/components/design/Button';
+import { usePagedList } from '@/components/design/ListPager';
 import { OverviewChart, type ChartData } from '@/components/platform/OverviewChart';
 import { visiblePlatformSections } from '@/components/platform/platformNavigation';
 import { PlatformPage, PlatformSection, platformDate } from '@/components/platform/PlatformPage';
@@ -33,6 +34,7 @@ const periods: Record<Period, string> = { '24h': '24 h', '7d': '7 jours', '30d':
 const base = '/app/dashboard/platform';
 
 export default function Overview({ institution, overview, health, logs, activity }: Props) {
+    const recent = usePagedList(activity, 8);
     const permissions = usePage<{ auth: { user: { permissions: string[] } } }>().props.auth.user.permissions;
     const sections = visiblePlatformSections(permissions).filter((section) => section.id !== 'overview');
     const read = new Date(overview.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -210,7 +212,7 @@ export default function Overview({ institution, overview, health, logs, activity
                                 </tr>
                             </thead>
                             <tbody>
-                                {activity.map((row) => (
+                                {recent.visible.map((row) => (
                                     <tr key={row.id} className={row.platform ? 'is-platform' : undefined}>
                                         <td>{platformDate(row.at)}</td>
                                         <td>{readable(row.action)}</td>
@@ -221,6 +223,7 @@ export default function Overview({ institution, overview, health, logs, activity
                             </tbody>
                         </table>
                     </div>
+                    {recent.pager}
                 </PlatformSection>
             </div>
         </PlatformPage>

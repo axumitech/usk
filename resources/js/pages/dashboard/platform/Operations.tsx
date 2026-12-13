@@ -1,6 +1,7 @@
 import Alert from '@/components/design/Alert';
 import { Button } from '@/components/design/Button';
 import Field from '@/components/design/Field';
+import { usePagedList } from '@/components/design/ListPager';
 import { PlatformPage, PlatformSection, platformDate } from '@/components/platform/PlatformPage';
 import { Link, useForm } from '@inertiajs/react';
 import { Archive, CalendarClock, GitCommitHorizontal, RefreshCw, ShieldCheck, Wrench } from 'lucide-react';
@@ -161,6 +162,9 @@ function RestoreTestForm({ onDone }: { onDone: () => void }) {
 export default function Operations({ canOperateBackups, backups, tasks, release, maintenance }: Props) {
     const cache = useForm({ reason: '' });
     const [reporting, setReporting] = useState(false);
+    const runs = usePagedList(backups.runs, 8);
+    const taskPages = usePagedList(tasks, 10);
+    const deployments = usePagedList(release.deployments, 5);
     const latestAge = ageOf(backups.latest?.at ?? null);
     const restoreAge = ageOf(backups.lastRestoreTest);
     const restoreDue = restoreAge === null || restoreAge > backups.restoreTestDays * 86400;
@@ -240,47 +244,50 @@ export default function Operations({ canOperateBackups, backups, tasks, release,
                 {backups.runs.length === 0 ? (
                     <p className="pf-empty">Aucune exécution enregistrée pour l’instant.</p>
                 ) : (
-                    <div className="ds-table-wrap">
-                        <table className="ds-table pf-journal">
-                            <caption>Historique</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col">Date</th>
-                                    <th scope="col">Opération</th>
-                                    <th scope="col">État</th>
-                                    <th scope="col">Archive</th>
-                                    <th scope="col">Détail</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {backups.runs.map((run) => (
-                                    <tr key={run.id}>
-                                        <td>{platformDate(run.at)}</td>
-                                        <td>
-                                            {kinds[run.kind]}
-                                            <small className="ds-muted pf-journal__device">
-                                                {triggers[run.trigger] ?? run.trigger}
-                                                {run.by ? ` · ${run.by}` : ''}
-                                            </small>
-                                        </td>
-                                        <td>
-                                            <span className={`ds-badge ds-badge--${statuses[run.status][0]}`}>{statuses[run.status][1]}</span>
-                                            <small className="ds-muted pf-journal__device">{seconds(run.duration_ms)}</small>
-                                        </td>
-                                        <td>
-                                            {run.file ? <code>{run.file}</code> : '—'}
-                                            {run.size !== null && <small className="ds-muted pf-journal__device">{megabytes(run.size)}</small>}
-                                        </td>
-                                        <td>
-                                            {run.tables !== null &&
-                                                `${run.tables} tables${run.files !== null ? `, ${run.files} fichiers` : ''}${run.engine ? ` (${run.engine})` : ''}. `}
-                                            {run.message ?? run.reason ?? ''}
-                                        </td>
+                    <>
+                        <div className="ds-table-wrap">
+                            <table className="ds-table pf-journal">
+                                <caption>Historique</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Date</th>
+                                        <th scope="col">Opération</th>
+                                        <th scope="col">État</th>
+                                        <th scope="col">Archive</th>
+                                        <th scope="col">Détail</th>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                                </thead>
+                                <tbody>
+                                    {runs.visible.map((run) => (
+                                        <tr key={run.id}>
+                                            <td>{platformDate(run.at)}</td>
+                                            <td>
+                                                {kinds[run.kind]}
+                                                <small className="ds-muted pf-journal__device">
+                                                    {triggers[run.trigger] ?? run.trigger}
+                                                    {run.by ? ` · ${run.by}` : ''}
+                                                </small>
+                                            </td>
+                                            <td>
+                                                <span className={`ds-badge ds-badge--${statuses[run.status][0]}`}>{statuses[run.status][1]}</span>
+                                                <small className="ds-muted pf-journal__device">{seconds(run.duration_ms)}</small>
+                                            </td>
+                                            <td>
+                                                {run.file ? <code>{run.file}</code> : '—'}
+                                                {run.size !== null && <small className="ds-muted pf-journal__device">{megabytes(run.size)}</small>}
+                                            </td>
+                                            <td>
+                                                {run.tables !== null &&
+                                                    `${run.tables} tables${run.files !== null ? `, ${run.files} fichiers` : ''}${run.engine ? ` (${run.engine})` : ''}. `}
+                                                {run.message ?? run.reason ?? ''}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                        {runs.pager}
+                    </>
                 )}
             </PlatformSection>
 
@@ -301,7 +308,7 @@ export default function Operations({ canOperateBackups, backups, tasks, release,
                             </tr>
                         </thead>
                         <tbody>
-                            {tasks.map((task) => (
+                            {taskPages.visible.map((task) => (
                                 <tr key={task.task}>
                                     <td>
                                         <code>{task.task}</code>
@@ -330,6 +337,7 @@ export default function Operations({ canOperateBackups, backups, tasks, release,
                         </tbody>
                     </table>
                 </div>
+                {taskPages.pager}
             </PlatformSection>
 
             <PlatformSection
@@ -349,20 +357,23 @@ export default function Operations({ canOperateBackups, backups, tasks, release,
                 {release.deployments.length === 0 ? (
                     <p className="pf-empty">Aucun déploiement inscrit : le prochain déploiement automatique s’inscrira ici.</p>
                 ) : (
-                    <ul className="pf-logs">
-                        {release.deployments.map((deployment) => (
-                            <li key={deployment.id}>
-                                <span className={`ds-badge ds-badge--${deployment.status === 'succeeded' ? 'success' : 'danger'}`}>
-                                    {deployment.status === 'succeeded' ? 'Déployé' : 'Annulé, version précédente rétablie'}
-                                </span>
-                                <time>{platformDate(deployment.at)}</time>
-                                <code>
-                                    {deployment.commit.slice(0, 12)} · {deployment.source === 'ci' ? 'GitHub Actions' : 'manuel'}
-                                    {deployment.actor ? ` · ${deployment.actor}` : ''}
-                                </code>
-                            </li>
-                        ))}
-                    </ul>
+                    <>
+                        <ul className="pf-logs">
+                            {deployments.visible.map((deployment) => (
+                                <li key={deployment.id}>
+                                    <span className={`ds-badge ds-badge--${deployment.status === 'succeeded' ? 'success' : 'danger'}`}>
+                                        {deployment.status === 'succeeded' ? 'Déployé' : 'Annulé, version précédente rétablie'}
+                                    </span>
+                                    <time>{platformDate(deployment.at)}</time>
+                                    <code>
+                                        {deployment.commit.slice(0, 12)} · {deployment.source === 'ci' ? 'GitHub Actions' : 'manuel'}
+                                        {deployment.actor ? ` · ${deployment.actor}` : ''}
+                                    </code>
+                                </li>
+                            ))}
+                        </ul>
+                        {deployments.pager}
+                    </>
                 )}
             </PlatformSection>
 

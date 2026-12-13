@@ -1,3 +1,4 @@
+import Pagination from '@/components/admin/Pagination';
 import Alert from '@/components/design/Alert';
 import { Button } from '@/components/design/Button';
 import Field from '@/components/design/Field';
@@ -121,27 +122,7 @@ export default function Accounts({ filters, accounts, roles, breakGlass }: Props
                         </table>
                     </div>
                 )}
-                {accounts.last_page > 1 && (
-                    <nav className="pf-pager" aria-label="Pagination">
-                        {accounts.prev_page_url ? (
-                            <Link href={accounts.prev_page_url} preserveScroll>
-                                Précédent
-                            </Link>
-                        ) : (
-                            <span aria-disabled="true">Précédent</span>
-                        )}
-                        <span>
-                            Page {accounts.current_page} sur {accounts.last_page}
-                        </span>
-                        {accounts.next_page_url ? (
-                            <Link href={accounts.next_page_url} preserveScroll>
-                                Suivant
-                            </Link>
-                        ) : (
-                            <span aria-disabled="true">Suivant</span>
-                        )}
-                    </nav>
-                )}
+                <Pagination value={accounts} />
             </PlatformSection>
         </PlatformPage>
     );
