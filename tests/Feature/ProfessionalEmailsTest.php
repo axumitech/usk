@@ -42,7 +42,8 @@ class ProfessionalEmailsTest extends TestCase
             $this->assertStringStartsWith('USK — ', $email->getSubject());
             $this->assertStringContainsString('Université Simon Kimbangu', $email->getHtmlBody());
             $this->assertStringContainsString('Bonjour Alice Mukendi', $email->getHtmlBody());
-            $this->assertStringContainsString('contact@universitesk.net', $email->getHtmlBody());
+            $this->assertStringContainsString(config('mail.from.address'), $email->getHtmlBody());
+            $this->assertSame(config('mail.from.address'), $email->getFrom()[0]->getAddress());
             $this->assertStringContainsString('Alice Mukendi', $email->getTextBody());
             $this->assertStringNotContainsString('<table', $email->getTextBody());
             $this->assertSame('Université Simon Kimbangu', $email->getFrom()[0]->getName());

@@ -111,7 +111,7 @@ return [
     'admissions_address' => env('ADMISSIONS_NOTIFICATION_EMAIL', 'contact@universitesk.net'),
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'contact@universitesk.net'),
+        'address' => env('MAIL_FROM_ADDRESS', 'contact@axumindustries.com'),
         'name' => env('MAIL_FROM_NAME', 'Université Simon Kimbangu'),
     ],
 
