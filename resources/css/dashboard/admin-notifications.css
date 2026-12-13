@@ -13,7 +13,7 @@
     height: 40px;
     cursor: pointer;
 }
-.admin-topbar .admin-notifications-toggle > span {
+.admin-notifications .admin-notifications-toggle > span {
     position: absolute;
     right: -6px;
     top: -7px;
@@ -49,7 +49,7 @@
     border-bottom: 1px solid var(--usk-night-border, #e9eddf);
     background: var(--usk-night-surface, #f6f8ee);
 }
-.admin-topbar .admin-notifications-panel h2 {
+.admin-notifications .admin-notifications-panel h2 {
     font-size: 17px;
     font-weight: 500;
     margin: 0;
@@ -92,7 +92,7 @@
     min-width: 0;
     flex: 1;
 }
-.admin-topbar .admin-notification-icon {
+.admin-notifications .admin-notification-icon {
     display: grid;
     place-items: center;
     flex-shrink: 0;
@@ -103,7 +103,8 @@
     color: var(--usk-night-mint, #8b9c6b);
     margin: 0;
 }
-.admin-topbar .admin-notifications-panel li strong {
+.admin-notifications .admin-notifications-panel li strong {
+    display: block;
     font-size: 12px;
     font-weight: 600;
 }
@@ -130,7 +131,7 @@
     text-align: left;
     cursor: pointer;
 }
-.admin-topbar .admin-notification-dot {
+.admin-notifications .admin-notification-dot {
     width: 6px;
     height: 6px;
     border-radius: 50%;
@@ -155,7 +156,7 @@
     text-align: center;
     color: var(--usk-night-muted, #a6b193);
 }
-.admin-topbar .admin-notifications-empty strong {
+.admin-notifications .admin-notifications-empty strong {
     margin-top: 16px;
     font-size: 14px;
 }
