@@ -14,12 +14,12 @@ use App\Notifications\StaffActionNotice;
 use App\Support\AccountIdentity;
 use App\Support\DocumentUploadLimit;
 use App\Support\Push\WhasendPush;
+use App\Support\Routing\CompactZiggy;
 use App\Support\Workspaces;
 use Closure;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
-use Tighten\Ziggy\Ziggy;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -118,10 +118,12 @@ class HandleInertiaRequests extends Middleware
 
                 return ['name' => $profile->full_name, 'photo_url' => $profile->portraitUrl()];
             },
-            'ziggy' => fn (): array => [
-                ...(new Ziggy)->toArray(),
+            // Seul le rendu serveur (SSR) des pages publiques lit cette liste : côté navigateur, `route()` utilise
+            // celle de la directive @routes. L'envoyer à chaque visite alourdissait chaque changement de page.
+            ...(! $request->inertia() && ! $request->is('app/*') ? ['ziggy' => fn (): array => [
+                ...CompactZiggy::toArray(),
                 'location' => $request->url(),
-            ],
+            ]] : []),
             'adminNotifications' => function () use ($request) {
                 if (! $request->user()?->hasRole('admin')
                     || ! $request->user()->canAny(StudentNotifications::STAFF_PERMISSIONS)) {
