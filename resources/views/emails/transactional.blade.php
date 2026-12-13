@@ -48,7 +48,7 @@
         <p style="margin:29px 0 0;font-size:13px;line-height:1.9;color:#71815f;">Bien cordialement,<br><strong style="font-weight:bold;color:#4e6b3f;">{{ $signature }}</strong><br>Université Simon Kimbangu</p>
     </td></tr>
     <tr><td class="email-footer" style="padding:25px 40px;background-color:#f4f6ee;border-top:1px solid #e0e7d5;">
-        <p style="margin:0 0 10px;font-size:11px;line-height:1.9;color:#687a58;">Une question ? <a href="mailto:contact@universitesk.net" style="color:#607e4a;text-decoration:underline;">contact@universitesk.net</a><br>N° 44, avenue Bongolo, Kauka, Kalamu · Kinshasa, RDC</p>
+        <p style="margin:0 0 10px;font-size:11px;line-height:1.9;color:#687a58;">Une question ? <a href="mailto:{{ config('mail.from.address') }}" style="color:#607e4a;text-decoration:underline;">{{ config('mail.from.address') }}</a><br>N° 44, avenue Bongolo, Kauka, Kalamu · Kinshasa, RDC</p>
         <p style="margin:0;font-size:10px;line-height:1.9;color:#6f7d60;">Cet email automatique accompagne vos démarches auprès de l’USK.<br><a href="{{ url('/contact') }}" style="color:#81976d;text-decoration:underline;">Contacter l’université</a> &nbsp;·&nbsp; <a href="{{ url('/') }}" style="color:#81976d;text-decoration:underline;">Visiter le site</a></p>
     </td></tr>
 </table>

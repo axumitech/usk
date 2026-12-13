@@ -3,12 +3,14 @@
 namespace App\Modules\Teaching\Infrastructure\Http\Controllers;
 
 use App\Models\Professor;
+use App\Mail\TransactionalEmail;
 use App\Models\User;
+use App\Notifications\ProfessorInvitationNotice;
 use App\Modules\Student\Application\Services\Audit;
 use App\Modules\Teaching\Application\Services\TeachingScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -48,9 +50,8 @@ final class ProfessorInvitationController
 
         $url = route('professor-invitation.show', [$profile, $token]);
         try {
-            Mail::raw("Bonjour {$profile->first_name},\n\nVous êtes invité à activer votre espace enseignant. Ouvrez ce lien valable 48 heures pour choisir votre mot de passe :\n{$url}", function ($message) use ($profile) {
-                $message->to($profile->email)->subject('Invitation à votre espace enseignant');
-            });
+            Notification::route('mail', $profile->email)
+                ->notifyNow(new ProfessorInvitationNotice(TransactionalEmail::recipientName($profile), $url));
         } catch (TransportExceptionInterface $exception) {
             Professor::whereKey($profile->id)->where('invitation_hash', hash('sha256', $token))
                 ->update(['invitation_hash' => null, 'invitation_expires_at' => null]);
