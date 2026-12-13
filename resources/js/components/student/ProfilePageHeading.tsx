@@ -1,5 +1,6 @@
 import DashboardThemeMenu from '@/components/layouts/Dashboard/DashboardThemeMenu';
 import { DashboardDepartureContext } from '@/components/system/DashboardDeparture';
+import { NavigationFeedbackContext } from '@/components/system/NavigationFeedback';
 import { Link } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -53,6 +54,7 @@ export default function ProfilePageHeading({
     context?: StudentChromeData | null;
 }) {
     const { logout, phase } = useContext(DashboardDepartureContext);
+    const { cancelPageTransition } = useContext(NavigationFeedbackContext);
     const [brokenPhoto, setBrokenPhoto] = useState<string>();
     const initials = academic.name
         .trim()
@@ -145,7 +147,11 @@ export default function ProfilePageHeading({
                         className="sp-row sp-logout"
                         type="button"
                         disabled={phase !== null}
-                        onClick={() => logout(false)}
+                        onClick={() => {
+                            // Même fermeture animée que les autres espaces (rideau), sauf si le système demande moins d'animations.
+                            cancelPageTransition();
+                            logout(true);
+                        }}
                     >
                         <span className="sp-row-icon">
                             <LogOut size={20} aria-hidden="true" />

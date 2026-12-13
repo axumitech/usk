@@ -42,11 +42,13 @@ function find(element, predicate) {
 
 async function studentLogout(phase = null) {
     const calls = [];
+    const cancelled = [];
     const Heading = await load('components/student/ProfilePageHeading', {
-        react: { ...React, useContext: () => ({ phase, logout: (animate) => calls.push(animate) }), useState: () => [undefined, () => {}] },
+        react: { ...React, useContext: () => ({ phase, logout: (animate) => calls.push(animate), cancelPageTransition: () => cancelled.push(true) }), useState: () => [undefined, () => {}] },
         '@inertiajs/react': { Link: () => null },
         '@/components/layouts/Dashboard/DashboardThemeMenu': { default: () => null },
         '@/components/system/DashboardDeparture': { DashboardDepartureContext: {} },
+        '@/components/system/NavigationFeedback': { NavigationFeedbackContext: {} },
         './navigation': { studentHref: (section, academic) => `/app/dashboard/student/${section}?academic=${academic}` },
         './StudentChrome': { StudentYearSelect: () => null },
         './types': { labels: {} },
@@ -54,14 +56,15 @@ async function studentLogout(phase = null) {
     const tree = Heading({ academic: { id: 7, name: 'Étudiant de test', level: 'Licence 1', year: '2026-2027', student_status: 'active', enrollment_status: 'confirmed' }, yearCount: 1 });
     const button = find(tree, (element) => element.type === 'button' && element.props.className === 'sp-row sp-logout');
     assert.ok(button, 'Le bouton étudiant doit rester accessible dans le profil.');
-    return { button, calls };
+    return { button, calls, cancelled };
 }
 
-test('Le bouton étudiant déclenche immédiatement la déconnexion partagée sans dialogue', async () => {
-    const { button, calls } = await studentLogout();
+test('Le bouton étudiant déclenche la déconnexion animée partagée, sans dialogue', async () => {
+    const { button, calls, cancelled } = await studentLogout();
     assert.equal(button.props.disabled, false);
     button.props.onClick();
-    assert.deepEqual(calls, [false]);
+    assert.deepEqual(cancelled, [true], 'La transition de page en cours est annulée avant le rideau.');
+    assert.deepEqual(calls, [true], 'Même rideau de fermeture que les autres espaces.');
 });
 
 test('Le bouton étudiant est désactivé pendant la déconnexion', async () => {
