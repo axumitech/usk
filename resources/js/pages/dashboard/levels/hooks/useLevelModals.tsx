@@ -139,6 +139,7 @@ export function useLevelModals(level: LevelDetails, returnTab = 'infos') {
                 Alert.error("Erreur lors de la suppression de la condition d'admission");
                 console.error("Erreur lors de la suppression de la condition d'admission:", errors);
             },
+            onFinish: () => Alert.close(),
         });
     };
 

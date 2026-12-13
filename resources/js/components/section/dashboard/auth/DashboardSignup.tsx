@@ -47,6 +47,8 @@ const DashboardSignup = ({ nationalities }: { nationalities: Record<string, stri
             onError: () => {
                 Alert.error('Une erreur est survenue lors de l\'inscription.');
             },
+            // Le loader modal doit se fermer quelle que soit l'issue (succès, erreur, annulation).
+            onFinish: () => Alert.close(),
         });
     };
 
