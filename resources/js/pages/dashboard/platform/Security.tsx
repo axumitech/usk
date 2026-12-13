@@ -1,5 +1,7 @@
+import Pagination from '@/components/admin/Pagination';
 import { Button } from '@/components/design/Button';
 import Field from '@/components/design/Field';
+import { usePagedList } from '@/components/design/ListPager';
 import { PlatformPage, PlatformSection, platformDate } from '@/components/platform/PlatformPage';
 import { Link, router, useForm } from '@inertiajs/react';
 import { Download, ShieldAlert, ShieldCheck } from 'lucide-react';
@@ -121,6 +123,7 @@ function ExportForm({ filters }: { filters: SecurityFilters }) {
 
 export default function Security({ filters, rows, summary, choices, incidents, retentionMonths }: Props) {
     const [draft, setDraft] = useState(filters);
+    const openIncidents = usePagedList(incidents, 6);
     const audit = filters.tab === 'audit';
     const apply = (event: FormEvent) => {
         event.preventDefault();
@@ -163,11 +166,14 @@ export default function Security({ filters, rows, summary, choices, incidents, r
                 }
             >
                 {incidents.length ? (
-                    <ul className="pf-incidents">
-                        {incidents.map((incident) => (
-                            <IncidentItem key={incident.id} incident={incident} />
-                        ))}
-                    </ul>
+                    <>
+                        <ul className="pf-incidents">
+                            {openIncidents.visible.map((incident) => (
+                                <IncidentItem key={incident.id} incident={incident} />
+                            ))}
+                        </ul>
+                        {openIncidents.pager}
+                    </>
                 ) : (
                     <p className="pf-empty">Aucun incident enregistré.</p>
                 )}
@@ -306,27 +312,7 @@ export default function Security({ filters, rows, summary, choices, incidents, r
                         </table>
                     </div>
                 )}
-                {rows.last_page > 1 && (
-                    <nav className="pf-pager" aria-label="Pagination">
-                        {rows.prev_page_url ? (
-                            <Link href={rows.prev_page_url} preserveScroll>
-                                Précédent
-                            </Link>
-                        ) : (
-                            <span aria-disabled="true">Précédent</span>
-                        )}
-                        <span>
-                            Page {rows.current_page} sur {rows.last_page}
-                        </span>
-                        {rows.next_page_url ? (
-                            <Link href={rows.next_page_url} preserveScroll>
-                                Suivant
-                            </Link>
-                        ) : (
-                            <span aria-disabled="true">Suivant</span>
-                        )}
-                    </nav>
-                )}
+                <Pagination value={rows} />
                 {rows.total > 0 && <ExportForm filters={filters} />}
             </PlatformSection>
         </PlatformPage>

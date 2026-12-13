@@ -1,5 +1,6 @@
 import { Button } from '@/components/design/Button';
 import Field from '@/components/design/Field';
+import { usePagedList } from '@/components/design/ListPager';
 import { PlatformPage, PlatformSection, platformDate } from '@/components/platform/PlatformPage';
 import { useForm } from '@inertiajs/react';
 import { Boxes, History, Lock, PauseCircle, PlayCircle, PowerOff } from 'lucide-react';
@@ -194,6 +195,7 @@ function ModuleRow({ module, impact, labels }: { module: PlatformModule; impact?
 }
 
 export default function Modules({ modules, impact, history }: Props) {
+    const changes = usePagedList(history, 8);
     const labels = Object.fromEntries(modules.map((module) => [module.key, module.name]));
     const optional = modules.filter((module) => !module.essential);
     const essential = modules.filter((module) => module.essential);
@@ -232,18 +234,21 @@ export default function Modules({ modules, impact, history }: Props) {
                 {history.length === 0 ? (
                     <p className="ds-muted">Aucun changement enregistré.</p>
                 ) : (
-                    <ul className="pf-history">
-                        {history.map((change, index) => (
-                            <li key={`${change.module}-${change.at}-${index}`}>
-                                <time>{platformDate(change.at)}</time>
-                                <span>
-                                    <strong>{labels[change.module] ?? change.module}</strong> : {stateLabels[change.from] ?? change.from} →{' '}
-                                    {stateLabels[change.to] ?? change.to}
-                                    {change.by ? ` · ${change.by}` : ''} — « {change.reason} »
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
+                    <>
+                        <ul className="pf-history">
+                            {changes.visible.map((change, index) => (
+                                <li key={`${change.module}-${change.at}-${index}`}>
+                                    <time>{platformDate(change.at)}</time>
+                                    <span>
+                                        <strong>{labels[change.module] ?? change.module}</strong> : {stateLabels[change.from] ?? change.from} →{' '}
+                                        {stateLabels[change.to] ?? change.to}
+                                        {change.by ? ` · ${change.by}` : ''} — « {change.reason} »
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                        {changes.pager}
+                    </>
                 )}
             </PlatformSection>
         </PlatformPage>

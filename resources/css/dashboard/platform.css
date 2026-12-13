@@ -821,3 +821,13 @@
     padding-left: 20px;
     list-style: disc;
 }
+
+/* Respiration régulière entre les blocs d'une section (alerte, chiffres, formulaires, tableaux) :
+   aucun bloc ne touche le précédent, quel que soit l'ordre dans lequel la page les empile. */
+.pf-section > * + * { margin-top: 16px; }
+.pf-section > .ds-card__header { margin-bottom: 0; }
+.pf-section > * + .pf-inline-form__note { margin-top: 8px; }
+.pf-stats > div { padding: 14px 16px; }
+/* Pagination des listes de la console : même bouton que l'administration, sans marge doublée. */
+.pf-section > .admin-pagination,
+.pf-page .admin-pagination { padding: 4px 0 0; }

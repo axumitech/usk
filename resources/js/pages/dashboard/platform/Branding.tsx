@@ -1,5 +1,6 @@
 import { Button } from '@/components/design/Button';
 import Field from '@/components/design/Field';
+import { usePagedList } from '@/components/design/ListPager';
 import { PlatformPage, PlatformSection, platformDate } from '@/components/platform/PlatformPage';
 import { contrastRatio, isHexColor } from '@/lib/contrast';
 import { useForm } from '@inertiajs/react';
@@ -253,6 +254,7 @@ function RollbackForm({ current, target }: { current: number; target: Version | 
 export default function Branding({ published, draft, history, defaults, palette, rules, identity }: Props) {
     const previous =
         published.version === null ? null : (history.find((row) => row.status === 'archived' && row.version < (published.version ?? 0)) ?? null);
+    const versions = usePagedList(history, 5);
     const initial = draft ? { colors: draft.colors, motto: draft.motto } : { colors: published.colors, motto: published.motto };
 
     return (
@@ -320,47 +322,50 @@ export default function Branding({ published, draft, history, defaults, palette,
                 {history.length === 0 ? (
                     <p className="pf-empty">Aucune version publiée : l’identité par défaut est en place depuis l’origine.</p>
                 ) : (
-                    <div className="ds-table-wrap">
-                        <table className="ds-table">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Version</th>
-                                    <th scope="col">Couleurs</th>
-                                    <th scope="col">Publiée</th>
-                                    <th scope="col">Motif</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {history.map((row) => (
-                                    <tr key={row.version}>
-                                        <td>
-                                            n° {row.version}
-                                            {row.status === 'published' && (
-                                                <span className="ds-badge ds-badge--success pf-spaced-left">En ligne</span>
-                                            )}
-                                            {row.restored_from && <small className="ds-muted"> (reprise du n° {row.restored_from})</small>}
-                                        </td>
-                                        <td>
-                                            <span className="pf-swatches">
-                                                {(Object.keys(palette) as ColorKey[]).map((key) => (
-                                                    <span
-                                                        key={key}
-                                                        style={{ background: row.colors[key] }}
-                                                        title={`${palette[key].label} ${row.colors[key]}`}
-                                                    />
-                                                ))}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            {platformDate(row.published_at)}
-                                            {row.by ? ` · ${row.by}` : ''}
-                                        </td>
-                                        <td className="ds-muted">{row.reason}</td>
+                    <>
+                        <div className="ds-table-wrap">
+                            <table className="ds-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Version</th>
+                                        <th scope="col">Couleurs</th>
+                                        <th scope="col">Publiée</th>
+                                        <th scope="col">Motif</th>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                                </thead>
+                                <tbody>
+                                    {versions.visible.map((row) => (
+                                        <tr key={row.version}>
+                                            <td>
+                                                n° {row.version}
+                                                {row.status === 'published' && (
+                                                    <span className="ds-badge ds-badge--success pf-spaced-left">En ligne</span>
+                                                )}
+                                                {row.restored_from && <small className="ds-muted"> (reprise du n° {row.restored_from})</small>}
+                                            </td>
+                                            <td>
+                                                <span className="pf-swatches">
+                                                    {(Object.keys(palette) as ColorKey[]).map((key) => (
+                                                        <span
+                                                            key={key}
+                                                            style={{ background: row.colors[key] }}
+                                                            title={`${palette[key].label} ${row.colors[key]}`}
+                                                        />
+                                                    ))}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                {platformDate(row.published_at)}
+                                                {row.by ? ` · ${row.by}` : ''}
+                                            </td>
+                                            <td className="ds-muted">{row.reason}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                        {versions.pager}
+                    </>
                 )}
                 <p className="ds-muted pf-spaced">
                     Identité par défaut : {(Object.keys(defaults.colors) as ColorKey[]).map((key) => defaults.colors[key]).join(' · ')} · «{' '}

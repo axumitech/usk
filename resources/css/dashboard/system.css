@@ -1102,3 +1102,6 @@ textarea.ds-input {
     text-decoration: underline;
     cursor: pointer;
 }
+
+/* Une alerte suivie d'un autre bloc (cartes, tableau, formulaire) garde toujours un écart. */
+.ds-alert + :is(div, dl, form, section, table, ul, ol, p) { margin-top: 16px; }
