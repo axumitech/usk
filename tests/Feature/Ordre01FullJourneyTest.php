@@ -28,12 +28,12 @@ use App\Models\Student\FinanceTariff;
 use App\Models\Student\StudentPaymentProof;
 use App\Models\User;
 use App\Modules\AcademicStructure\Application\Services\CurriculumService;
+use App\Notifications\ProfessorInvitationNotice;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
@@ -187,13 +187,17 @@ final class Ordre01FullJourneyTest extends TestCase
 
     private function teacher(): void
     {
-        config(['mail.default' => 'array']);
         $this->actingAs($this->admin);
         $this->ok($this->post(route('dashboard.admin.professors.store'), ['first_name' => 'Odile', 'last_name' => 'Kasa', 'email' => 'prof@universite.cd', 'is_active' => true, 'send_invitation' => true, 'faculty_ids' => [$this->faculty->id]]));
-        $text = Mail::getSymfonyTransport()->messages()->last()->getOriginalMessage()->getTextBody();
-        $this->assertSame(1, preg_match('~https?://\S+/app/invitation-enseignant/\d+/[A-Za-z0-9]{64}~', $text, $match));
+        $url = null;
+        Notification::assertSentOnDemand(ProfessorInvitationNotice::class, function (ProfessorInvitationNotice $notice, array $channels, object $notifiable) use (&$url) {
+            $url = $notice->toMail($notifiable)->viewData['actionUrl'];
+
+            return $notifiable->routes['mail'] === 'prof@universite.cd';
+        });
+        $this->assertSame(1, preg_match('~^https?://\S+/app/invitation-enseignant/\d+/[A-Za-z0-9]{64}$~', (string) $url));
         Auth::logout();
-        $this->ok($this->post($match[0], ['password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD]));
+        $this->ok($this->post($url, ['password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD]));
         $this->teacher = User::findByEmail('prof@universite.cd');
         $this->ok($this->actingAs($this->teacher)->post(route('dashboard.teaching.profile.photo'), ['photo' => UploadedFile::fake()->image('portrait.png')]));
     }
