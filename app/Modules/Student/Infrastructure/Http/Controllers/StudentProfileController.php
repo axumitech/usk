@@ -63,7 +63,8 @@ class StudentProfileController extends Controller
                         Storage::disk('local')->delete($oldPhoto);
                     }
                     if ($emailChanged) {
-                        $user->sendEmailVerificationNotification();
+                        // Profil déjà enregistré : un échec d'envoi est journalisé, le lien se renvoie depuis la vérification.
+                        rescue(fn () => $user->sendEmailVerificationNotification());
                     }
                 });
             });

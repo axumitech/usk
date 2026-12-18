@@ -28,7 +28,7 @@ final class StudentAccountController extends Controller
                 $credentials->execute($user);
             } else {
                 abort_if($user->hasVerifiedEmail(), 422, 'Cette adresse est déjà vérifiée.');
-                DB::afterCommit(fn () => $user->sendEmailVerificationNotification());
+                DB::afterCommit(fn () => rescue(fn () => $user->sendEmailVerificationNotification()));
             }
             Audit::record($request->user()->id, 'student_account_'.$data['action'], $academic->profile, $data['reason']);
         });
