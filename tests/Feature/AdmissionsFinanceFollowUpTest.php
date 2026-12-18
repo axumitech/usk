@@ -83,7 +83,7 @@ final class AdmissionsFinanceFollowUpTest extends TestCase
         $refusal = $student->notifications()->where('type', FinancialOperationNotice::class)->sole();
         $this->assertSame('proof_rejected', $refusal->data['status']);
         $this->assertSame('La référence sur le justificatif est illisible.', $refusal->data['comment']);
-        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\StudentUpdate::class, fn ($mail) => $mail->kind === 'proof_rejected'
+        \Illuminate\Support\Facades\Mail::assertQueued(\App\Mail\StudentUpdate::class, fn ($mail) => $mail->kind === 'proof_rejected'
             && $mail->hasTo($student->email) && $mail->context['Motif'] === 'La référence sur le justificatif est illisible.');
         $this->actingAs($student)->post(route('dashboard.notifications.open', $refusal->id))
             ->assertRedirect(route('dashboard.student.index', ['section' => 'transactions', 'academic' => $entry->id]));

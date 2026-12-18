@@ -103,21 +103,14 @@ class SubmitEnrollmentUseCase
 
             // Send only after the persisted submission has committed.
             DB::afterCommit(function () use ($savedEnrollment) {
+                // Mis en file : le worker journalise « email_sent » ou « email_failed » (RecordsEnrollmentDelivery).
                 try {
                     Mail::to($savedEnrollment->student->email)->send(new EnrollmentSubmitted($savedEnrollment));
-                    $event = 'email_sent';
                 } catch (\Throwable $exception) {
-                    $event = 'email_failed';
-                    Log::error('Failed to send enrollment confirmation email', [
-                        'enrollment_id' => $savedEnrollment->id,
-                    ]);
-                }
-                try {
-                    $savedEnrollment->events()->create([
-                        'event' => $event, 'payload' => ['notification' => 'submitted'], 'occurred_at' => now(),
-                    ]);
-                } catch (\Throwable) {
-                    Log::warning('Résultat du reçu d’admission non journalisé', ['enrollment_id' => $savedEnrollment->id, 'outcome' => $event]);
+                    Log::error('Failed to queue enrollment confirmation email', ['enrollment_id' => $savedEnrollment->id]);
+                    rescue(fn () => $savedEnrollment->events()->create([
+                        'event' => 'email_failed', 'payload' => ['notification' => 'submitted'], 'occurred_at' => now(),
+                    ]));
                 }
             });
 

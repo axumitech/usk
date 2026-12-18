@@ -53,8 +53,8 @@ class EnrollmentReviewWorkflowTest extends TestCase
         $this->post($url.'/start-analysis')->assertSessionHasNoErrors();
         $this->post($url.'/start-analysis')->assertSessionHasNoErrors();
         $this->assertSame('pending', $entry->fresh()->status->value);
-        Mail::assertSent(EnrollmentReviewUpdated::class, fn ($mail) => $mail->kind === 'analysis_started' && $mail->hasTo($student->email));
-        Mail::assertSentCount(1);
+        Mail::assertQueued(EnrollmentReviewUpdated::class, fn ($mail) => $mail->kind === 'analysis_started' && $mail->hasTo($student->email));
+        Mail::assertQueuedCount(1);
         $this->assertSame(1, $entry->events()->where('event', 'analysis_started')->count());
         $this->post($url.'/validate')->assertSessionHasErrors('decision');
         $this->post($url.'/documents/'.$doc->uuid.'/review', ['verdict' => 'accepted'])->assertSessionHasNoErrors();
@@ -62,7 +62,7 @@ class EnrollmentReviewWorkflowTest extends TestCase
         $this->post($url.'/validate')->assertSessionHasNoErrors();
         $this->assertSame('validated', $entry->fresh()->status->value);
         $this->assertSame('unpaid', $entry->fresh()->payment_status->value);
-        $admissions = Mail::sent(EnrollmentReviewUpdated::class, fn ($mail) => $mail->kind === 'validated');
+        $admissions = Mail::queued(EnrollmentReviewUpdated::class, fn ($mail) => $mail->kind === 'validated');
         $this->assertCount(1, $admissions);
         $admissions->sole()->assertTo($student->email)
             ->assertHasSubject('USK — Votre candidature a été acceptée')
@@ -74,7 +74,7 @@ class EnrollmentReviewWorkflowTest extends TestCase
             ->assertDontSeeInText('Votre espace étudiant est désormais activé');
         $this->post($url.'/documents/'.$doc->uuid.'/review', ['verdict' => 'rejected', 'reason' => 'Test refus'])->assertSessionHasErrors('review');
         $this->post($url.'/start-analysis')->assertSessionHasErrors('review');
-        Mail::assertSentCount(3);
+        Mail::assertQueuedCount(3);
     }
 
     public function test_review_actions_return_to_the_dossier_after_an_inline_preview(): void
@@ -103,8 +103,8 @@ class EnrollmentReviewWorkflowTest extends TestCase
         $this->actingAs($student)->get('/app/dashboard/enrollments/'.$entry->uuid)->assertInertia(fn ($page) => $page->where('enrollment.documents.0.can_replace', true));
         $this->actingAs($admin)->post($url.'/request-corrections')->assertSessionHasNoErrors();
         $this->post($url.'/request-corrections')->assertSessionHasNoErrors();
-        Mail::assertSentCount(3);
-        Mail::assertSent(EnrollmentReviewUpdated::class, fn ($mail) => $mail->kind === 'corrections_requested' && str_contains($mail->render(), 'copie lisible'));
+        Mail::assertQueuedCount(3);
+        Mail::assertQueued(EnrollmentReviewUpdated::class, fn ($mail) => $mail->kind === 'corrections_requested' && str_contains($mail->render(), 'copie lisible'));
         $this->actingAs($other)->post($replace, ['file' => UploadedFile::fake()->create('nouveau.pdf', 10, 'application/pdf')])->assertForbidden();
         $this->actingAs($student)->delete('/app/dashboard/enrollments/documents/'.$doc->uuid)->assertForbidden();
         $this->post($replace, ['file' => UploadedFile::fake()->create('nouveau.pdf', 10, 'application/pdf')])->assertSessionHasNoErrors();
@@ -183,7 +183,7 @@ class EnrollmentReviewWorkflowTest extends TestCase
         $this->post('/app/dashboard/admin/enrollments/'.$second->id.'/documents/'.$doc->uuid.'/review', ['verdict' => 'accepted'])->assertNotFound();
         $this->post($url.'/documents/'.$doc->uuid.'/review', ['verdict' => 'invented'])->assertSessionHasErrors('verdict');
         $this->post($url.'/reject', ['reason' => 'Les conditions d’admission ne sont pas remplies.'])->assertSessionHasNoErrors();
-        Mail::assertSent(EnrollmentReviewUpdated::class, fn ($mail) => $mail->kind === 'rejected' && str_contains($mail->render(), 'conditions d’admission'));
+        Mail::assertQueued(EnrollmentReviewUpdated::class, fn ($mail) => $mail->kind === 'rejected' && str_contains($mail->render(), 'conditions d’admission'));
     }
 
     public function test_mail_failure_keeps_analysis_committed_and_records_delivery_failure(): void
@@ -206,10 +206,10 @@ class EnrollmentReviewWorkflowTest extends TestCase
         $second->save();
         $this->actingAs($admin)->post($url.'/start-analysis')->assertSessionHasNoErrors();
         $this->post($url.'/documents/'.$doc->uuid.'/review', ['verdict' => 'accepted', 'reason' => 'Copie conforme.'])->assertSessionHasNoErrors();
-        Mail::assertNotSent(EnrollmentReviewUpdated::class, fn ($mail) => $mail->kind === 'analysis_completed');
+        Mail::assertNotQueued(EnrollmentReviewUpdated::class, fn ($mail) => $mail->kind === 'analysis_completed');
         $this->assertEmpty($entry->fresh()->meta['analysis_completed_at'] ?? null);
         $this->post($url.'/documents/'.$second->uuid.'/review', ['verdict' => 'correction_requested', 'reason' => 'Merci de transmettre une copie lisible.'])->assertSessionHasNoErrors();
-        Mail::assertSent(EnrollmentReviewUpdated::class, function ($mail) use ($student, $entry) {
+        Mail::assertQueued(EnrollmentReviewUpdated::class, function ($mail) use ($student, $entry) {
             if ($mail->kind !== 'analysis_completed') {
                 return false;
             }
@@ -224,7 +224,7 @@ class EnrollmentReviewWorkflowTest extends TestCase
         $this->assertSame('pending', $entry->fresh()->status->value);
         $this->assertSame('unpaid', $entry->fresh()->payment_status->value);
         $this->post($url.'/documents/'.$second->uuid.'/review', ['verdict' => 'correction_requested', 'reason' => 'Merci de transmettre une copie lisible.'])->assertSessionHasNoErrors();
-        Mail::assertSentCount(2);
+        Mail::assertQueuedCount(2);
         $this->assertSame(1, $entry->events()->where('event', 'analysis_completed')->count());
         $this->actingAs($student)->get('/app/dashboard/enrollments/'.$entry->uuid)->assertInertia(fn ($page) => $page->where('enrollment.analysis_completed_at', $entry->fresh()->meta['analysis_completed_at']));
     }
@@ -240,7 +240,7 @@ class EnrollmentReviewWorkflowTest extends TestCase
         $this->actingAs($student)->post('/app/dashboard/enrollments/documents/'.$doc->uuid.'/replace', ['file' => UploadedFile::fake()->create('corrige.pdf', 10, 'application/pdf')])->assertSessionHasNoErrors();
         $this->assertNull($entry->fresh()->meta['analysis_completed_at']);
         $this->actingAs($admin)->post($review, ['verdict' => 'accepted'])->assertSessionHasNoErrors();
-        $reports = Mail::sent(EnrollmentReviewUpdated::class, fn ($mail) => $mail->kind === 'analysis_completed');
+        $reports = Mail::queued(EnrollmentReviewUpdated::class, fn ($mail) => $mail->kind === 'analysis_completed');
         $this->assertCount(2, $reports);
         $html = $reports->last()->render();
         $this->assertStringContainsString('corrige.pdf (v2)', $html);
@@ -255,7 +255,7 @@ class EnrollmentReviewWorkflowTest extends TestCase
         $this->actingAs($admin)->post($url.'/start-analysis');
         DB::beginTransaction();
         app(\App\Modules\Enrollment\Application\UseCases\ReviewEnrollment::class)->document($entry->id, $doc->uuid, $admin->id, 'accepted', null);
-        Mail::assertNotSent(EnrollmentReviewUpdated::class, fn ($mail) => $mail->kind === 'analysis_completed');
+        Mail::assertNotQueued(EnrollmentReviewUpdated::class, fn ($mail) => $mail->kind === 'analysis_completed');
         DB::rollBack();
         $this->assertNull($entry->fresh()->meta['analysis_completed_at'] ?? null);
         $this->assertSame('pending', $doc->fresh()->review_status);
@@ -297,7 +297,7 @@ class EnrollmentReviewWorkflowTest extends TestCase
             ->post($replace, ['file' => UploadedFile::fake()->create('corrige.pdf', 10, 'application/pdf')])
             ->assertStatus(303)->assertRedirect($studentUrl.'?document='.$doc->uuid)
             ->assertSessionHasNoErrors()->assertSessionHas('success', 'Votre nouveau justificatif a été transmis pour examen.');
-        Mail::assertSent(\App\Mail\EnrollmentDocumentReplaced::class, function ($mail) use ($entry, $student) {
+        Mail::assertQueued(\App\Mail\EnrollmentDocumentReplaced::class, function ($mail) use ($entry, $student) {
             return $mail->hasTo('admissions@example.test') && ! $mail->hasTo($student->email)
                 && $mail->document['version'] === 2 && str_contains($mail->render(), $entry->reference)
                 && str_contains($mail->render(), '/app/dashboard/admin/enrollments/'.$entry->id)
@@ -314,7 +314,7 @@ class EnrollmentReviewWorkflowTest extends TestCase
         $this->post($url.'/reject', ['reason' => 'Décision définitive.'])->assertSessionHasNoErrors();
         $this->get($url)->assertInertia(fn ($page) => $page->where('enrollment.documents.0.needs_reexamination', false));
         $this->get('/app/dashboard/admin/enrollments')->assertInertia(fn ($page) => $page->where('enrollments.data.0.reexamination_count', 0));
-        $this->assertSame(1, Mail::sent(EnrollmentDocumentReplaced::class)->count());
+        $this->assertSame(1, Mail::queued(EnrollmentDocumentReplaced::class)->count());
     }
 
     public function test_notification_failure_keeps_the_replacement_file_and_version(): void
@@ -340,10 +340,10 @@ class EnrollmentReviewWorkflowTest extends TestCase
         $replace = '/app/dashboard/enrollments/documents/'.$doc->uuid.'/replace';
         $this->actingAs($student)->post($replace)->assertSessionHasErrors('file');
         $this->post($replace, ['file' => UploadedFile::fake()->create('bad.txt', 1, 'text/plain')])->assertSessionHasErrors('file');
-        Mail::assertNotSent(\App\Mail\EnrollmentDocumentReplaced::class);
+        Mail::assertNotQueued(\App\Mail\EnrollmentDocumentReplaced::class);
         $this->assertSame(1, $doc->fresh()->version);
         $this->post($replace, ['file' => UploadedFile::fake()->create('bon.pdf', 10, 'application/pdf')])->assertSessionHasNoErrors();
-        Mail::assertSent(\App\Mail\EnrollmentDocumentReplaced::class, 1);
+        Mail::assertQueued(\App\Mail\EnrollmentDocumentReplaced::class, 1);
         $this->assertSame(2, $doc->fresh()->version);
     }
 

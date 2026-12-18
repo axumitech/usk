@@ -114,7 +114,7 @@ class StudentManagementTest extends TestCase
         $this->actingAs($this->staff(['manage academic access']))->post($url, ['action' => 'verify', 'reason' => 'Demande de vérification.'])->assertForbidden();
         $this->actingAs($this->staff(['manage academic access', 'manage users']))->post($url, ['action' => 'verify'])->assertSessionHasErrors('reason');
         $this->post($url, ['action' => 'verify', 'reason' => 'Demande de vérification.'])->assertSessionHasNoErrors();
-        Notification::assertSentTo($student, VerifyEmail::class);
+        Notification::assertSentTo($student, \App\Notifications\QueuedVerifyEmail::class);
         $this->assertDatabaseHas('academic_audits', ['entity_type' => 'student_profiles', 'entity_id' => $entry->student_profile_id, 'action' => 'student_account_verify']);
         $this->get('/app/dashboard/admin/student-academic/'.$entry->id.'?section='.urlencode('Compte et sécurité'))->assertInertia(fn (Assert $page) => $page
             ->where('account.email', $student->email)->missing('account.password')->missing('student.password')->missing('account.remember_token'));

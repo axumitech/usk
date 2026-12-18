@@ -29,7 +29,7 @@ class PasswordResetTest extends TestCase
             ->post('/app/forgot-password', ['email' => $user->email], ['X-Inertia' => 'true'])
             ->assertStatus(303)->assertRedirectToRoute('password.request')
             ->assertSessionHas('status', 'Si un compte correspond à cette adresse, vous recevrez un lien de réinitialisation.');
-        Notification::assertSentTo($user, ResetPassword::class);
+        Notification::assertSentTo($user, \App\Notifications\QueuedResetPassword::class);
 
         $this->get('/app/forgot-password')->assertInertia(fn ($page) => $page
             ->component('dashboard/auth/ForgotPassword')
@@ -44,7 +44,7 @@ class PasswordResetTest extends TestCase
 
         $this->post('/app/forgot-password', ['email' => $user->email]);
 
-        Notification::assertSentTo($user, ResetPassword::class, function ($notification) {
+        Notification::assertSentTo($user, \App\Notifications\QueuedResetPassword::class, function ($notification) {
             $response = $this->get('/app/reset-password/'.$notification->token);
 
             $response->assertStatus(200);
@@ -61,7 +61,7 @@ class PasswordResetTest extends TestCase
 
         $this->post('/app/forgot-password', ['email' => $user->email]);
 
-        Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
+        Notification::assertSentTo($user, \App\Notifications\QueuedResetPassword::class, function ($notification) use ($user) {
             $response = $this->post('/app/reset-password', [
                 'token' => $notification->token,
                 'email' => $user->email,

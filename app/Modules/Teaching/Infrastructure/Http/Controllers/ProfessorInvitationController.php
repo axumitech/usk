@@ -16,7 +16,6 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Spatie\Permission\Models\Role;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 final class ProfessorInvitationController
 {
@@ -49,15 +48,9 @@ final class ProfessorInvitationController
         }, 3);
 
         $url = route('professor-invitation.show', [$profile, $token]);
-        try {
-            Notification::route('mail', $profile->email)
-                ->notifyNow(new ProfessorInvitationNotice(TransactionalEmail::recipientName($profile), $url));
-        } catch (TransportExceptionInterface $exception) {
-            Professor::whereKey($profile->id)->where('invitation_hash', hash('sha256', $token))
-                ->update(['invitation_hash' => null, 'invitation_expires_at' => null]);
-            report($exception);
-            throw ValidationException::withMessages(['invitation' => 'L’envoi de l’e-mail a échoué. Réessayez depuis la fiche de l’enseignant.']);
-        }
+        // Mise en file : la page ne dépend plus du SMTP. En cas d'échec définitif, l'invitation se renvoie depuis la fiche.
+        Notification::route('mail', $profile->email)
+            ->notify(new ProfessorInvitationNotice(TransactionalEmail::recipientName($profile), $url));
 
         Audit::record($actor->id, 'professor_invitation_sent', $profile);
     }

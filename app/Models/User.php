@@ -26,6 +26,16 @@ class User extends Authenticatable implements MustVerifyEmailContract
 
     public const DEACTIVATED = 'Ce compte est désactivé. Adressez-vous à l’administration de l’université.';
 
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new \App\Notifications\QueuedVerifyEmail);
+    }
+
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new \App\Notifications\QueuedResetPassword($token));
+    }
+
     /** Accès d'assistance approuvé (PR 11) : lecture de l'administration, pour la requête en cours seulement, jamais en base. */
     private bool $supportReading = false;
 
