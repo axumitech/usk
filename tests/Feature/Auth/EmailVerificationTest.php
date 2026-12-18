@@ -76,4 +76,17 @@ class EmailVerificationTest extends TestCase
             ->component('dashboard/auth/VerifyEmail')
             ->where('status', 'verification-link-sent'));
     }
+
+    public function test_resending_verification_reports_a_mail_failure_instead_of_crashing(): void
+    {
+        config([
+            'mail.default' => 'unreachable',
+            'mail.mailers.unreachable' => ['transport' => 'smtp', 'host' => '127.0.0.1', 'port' => 1, 'timeout' => 2],
+        ]);
+        $user = User::factory()->unverified()->create();
+
+        $this->actingAs($user)->post('/app/email/verification-notification')
+            ->assertRedirectToRoute('verification.notice')
+            ->assertSessionHasErrors('email');
+    }
 }

@@ -29,7 +29,10 @@ final class RegisterUser
         $user->assignRole('user');
         $saved = $this->repo->save($user);
 
-        $this->notifier->sendVerificationLink($saved);
+        // Le compte existe déjà : un serveur mail injoignable ou qui refuse l'expéditeur ne doit pas faire échouer
+        // l'inscription (sinon 500, et la nouvelle tentative répond « adresse déjà utilisée »). Le lien reste
+        // renvoyable depuis la page de vérification ; l'échec est journalisé.
+        rescue(fn () => $this->notifier->sendVerificationLink($saved));
 
         return $saved;
     }

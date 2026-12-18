@@ -5,7 +5,9 @@ namespace App\Modules\Identity\Infrastructure\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class EmailVerificationController extends Controller
 {
@@ -34,7 +36,15 @@ class EmailVerificationController extends Controller
      */
     public function send(Request $request)
     {
-        $request->user()->sendEmailVerificationNotification();
+        try {
+            $request->user()->sendEmailVerificationNotification();
+        } catch (TransportExceptionInterface $exception) {
+            report($exception);
+
+            throw ValidationException::withMessages([
+                'email' => "L'email n'a pas pu être envoyé pour le moment. Réessayez dans quelques minutes.",
+            ])->redirectTo(route('verification.notice'));
+        }
 
         return to_route('verification.notice')->with('status', 'verification-link-sent');
     }
