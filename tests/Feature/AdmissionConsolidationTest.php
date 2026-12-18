@@ -107,7 +107,7 @@ class AdmissionConsolidationTest extends TestCase
         $this->assertNotEmpty($entry->meta['submitted_at']);
         $this->assertSame($program->id, $entry->form_snapshot['academic_program_id']);
         $this->assertSame(1, $entry->events()->where('event', 'submitted')->count());
-        Mail::assertSent(EnrollmentSubmitted::class, 1);
+        Mail::assertQueued(EnrollmentSubmitted::class, 1);
         $this->get('/app/dashboard/enrollments/'.$draft)->assertInertia(fn (Assert $page) => $page->where('enrollment.requested_program', $program->name)->where('enrollment.submitted_at', $entry->meta['submitted_at']));
 
         $adminUrl = '/app/dashboard/admin/enrollments/'.$entry->id;
@@ -172,7 +172,7 @@ class AdmissionConsolidationTest extends TestCase
         $this->post($url.'/'.$new.'/withdraw')->assertSessionHasNoErrors();
         $this->assertSame(1, Enrollment::where('uuid', $new)->firstOrFail()->events()->where('event', 'cancelled')->count());
         $this->assertDatabaseCount('enrollments', 2);
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     }
 
     public function test_requirements_are_read_from_the_actual_level_and_faculty_and_admin_permission_is_enforced(): void

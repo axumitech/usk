@@ -13,6 +13,8 @@ use App\Notifications\LearningContentNotice;
 use App\Notifications\OfficialDocumentNotice;
 use App\Notifications\OfficialResultNotice;
 use App\Notifications\ProfessorInvitationNotice;
+use App\Notifications\QueuedResetPassword;
+use App\Notifications\QueuedVerifyEmail;
 use App\Notifications\PromotionMessage;
 use App\Notifications\StaffActionNotice;
 use App\Notifications\StaffInvitation;
@@ -55,7 +57,7 @@ final class ModuleCatalog
                 self::D.'account', self::D.'guide', self::A.'accounts', self::A.'support-access', '='.self::D.'student', self::S.'overview', self::S.'profile', self::S.'welcome',
             ],
             'tasks' => [],
-            'notifications' => [StaffInvitation::class, ProfessorInvitationNotice::class],
+            'notifications' => [StaffInvitation::class, ProfessorInvitationNotice::class, QueuedVerifyEmail::class, QueuedResetPassword::class],
         ],
         'structure' => [
             'name' => 'Structure académique et années',

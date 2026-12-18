@@ -102,7 +102,7 @@ class CompleteAcademicYearSeederTest extends TestCase
         $this->assertDatabaseHas('academic_enrollments', ['id' => $entry->id, 'student_profile_id' => $profile->id, 'enrollment_status' => 'confirmed']);
         $this->assertSame('Cours existant', $custom->fresh()->title);
         $this->assertFalse(Level::where('id', '!=', $level->id)->where('is_active', true)->exists());
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
         Notification::assertNothingSent();
     }
 }

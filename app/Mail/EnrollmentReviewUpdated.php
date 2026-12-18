@@ -4,16 +4,23 @@ namespace App\Mail;
 
 use App\Models\Enrollment;
 use App\Modules\Student\Application\Services\EnrollmentFinancialConfirmation;
+use App\Mail\Concerns\RecordsEnrollmentDelivery;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class EnrollmentReviewUpdated extends Mailable
+class EnrollmentReviewUpdated extends Mailable implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use Queueable, RecordsEnrollmentDelivery, SerializesModels;
+
+    protected function deliveryPayload(): array
+    {
+        return ['notification' => $this->kind];
+    }
 
     public function __construct(public Enrollment $enrollment, public string $kind, public array $remarks = []) {}
 

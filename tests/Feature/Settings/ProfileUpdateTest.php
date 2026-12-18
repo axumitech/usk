@@ -25,7 +25,7 @@ class ProfileUpdateTest extends TestCase
             ->assertSessionHasNoErrors()->assertRedirect(route('verification.notice'));
         $this->assertSame('updated@example.test', $user->fresh()->email);
         $this->assertNull($user->fresh()->email_verified_at);
-        Notification::assertSentTo($user, VerifyEmail::class);
+        Notification::assertSentTo($user, \App\Notifications\QueuedVerifyEmail::class);
     }
 
     public function test_identity_change_preserves_verification_when_email_is_unchanged(): void

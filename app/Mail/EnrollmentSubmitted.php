@@ -3,7 +3,9 @@
 namespace App\Mail;
 
 use App\Models\Enrollment;
+use App\Mail\Concerns\RecordsEnrollmentDelivery;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Attachment;
@@ -12,9 +14,14 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Carbon;
 
-class EnrollmentSubmitted extends Mailable
+class EnrollmentSubmitted extends Mailable implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use Queueable, RecordsEnrollmentDelivery, SerializesModels;
+
+    protected function deliveryPayload(): array
+    {
+        return ['notification' => 'submitted'];
+    }
 
     /**
      * Create a new message instance.

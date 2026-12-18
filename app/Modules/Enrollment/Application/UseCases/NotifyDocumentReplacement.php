@@ -17,14 +17,13 @@ final class NotifyDocumentReplacement
             if (! $entry) {
                 return;
             }
+            // Mis en file : le worker journalise « email_sent » ou « email_failed » (RecordsEnrollmentDelivery).
             try {
                 Mail::to(config('mail.admissions_address'))->send(new EnrollmentDocumentReplaced($entry, $document));
-                $event = 'email_sent';
             } catch (\Throwable $exception) {
                 Log::error('Échec de notification administrative du justificatif', ['enrollment_id' => $id, 'document_uuid' => $document['uuid'], 'error' => $exception->getMessage()]);
-                $event = 'email_failed';
+                $entry->events()->create(['event' => 'email_failed', 'payload' => ['notification' => 'document_replaced_admin', 'document_uuid' => $document['uuid'], 'document_name' => $document['filename'], 'version' => $document['version']], 'occurred_at' => now()]);
             }
-            $entry->events()->create(['event' => $event, 'payload' => ['notification' => 'document_replaced_admin', 'document_uuid' => $document['uuid'], 'document_name' => $document['filename'], 'version' => $document['version']], 'occurred_at' => now()]);
         });
     }
 }

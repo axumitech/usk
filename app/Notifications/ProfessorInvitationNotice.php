@@ -3,11 +3,25 @@
 namespace App\Notifications;
 
 use App\Mail\TransactionalEmail;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
-final class ProfessorInvitationNotice extends Notification
+/** Envoyée par la file d'attente ; le lien d'activation (jeton) voyage chiffré dans la table des jobs. */
+final class ProfessorInvitationNotice extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
-    public function __construct(private readonly string $recipientName, private readonly string $url) {}
+    use Queueable;
+
+    public int $tries = 3;
+
+    /** @var list<int> */
+    public array $backoff = [60, 300];
+
+    public function __construct(private readonly string $recipientName, private readonly string $url)
+    {
+        $this->afterCommit();
+    }
 
     public function via(object $notifiable): array
     {

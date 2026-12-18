@@ -3,11 +3,24 @@
 namespace App\Notifications;
 
 use App\Mail\TransactionalEmail;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
-final class StaffInvitation extends Notification
+final class StaffInvitation extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
-    public function __construct(private readonly string $token) {}
+    use Queueable;
+
+    public int $tries = 3;
+
+    /** @var list<int> */
+    public array $backoff = [60, 300];
+
+    public function __construct(private readonly string $token)
+    {
+        $this->afterCommit();
+    }
 
     public function via(object $notifiable): array
     {

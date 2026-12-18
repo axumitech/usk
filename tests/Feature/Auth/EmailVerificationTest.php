@@ -71,7 +71,7 @@ class EmailVerificationTest extends TestCase
             'X-Requested-With' => 'XMLHttpRequest',
         ])->assertRedirectToRoute('verification.notice')->assertSessionHas('status', 'verification-link-sent');
 
-        Notification::assertSentToTimes($user, VerifyEmail::class, 1);
+        Notification::assertSentToTimes($user, \App\Notifications\QueuedVerifyEmail::class, 1);
         $this->get('/app/email/verify')->assertInertia(fn (Assert $page) => $page
             ->component('dashboard/auth/VerifyEmail')
             ->where('status', 'verification-link-sent'));

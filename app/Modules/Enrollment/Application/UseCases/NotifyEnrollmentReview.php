@@ -23,14 +23,13 @@ final class NotifyEnrollmentReview
                     'comment' => $remarks['Motif de la décision'] ?? null,
                 ]));
             }
+            // Mis en file : le worker journalise « email_sent » ou « email_failed » (RecordsEnrollmentDelivery).
             try {
                 Mail::to($enrollment->student->email)->send(new EnrollmentReviewUpdated($enrollment, $kind, $remarks));
-                $event = 'email_sent';
             } catch (\Throwable $exception) {
                 Log::error('Échec de notification du dossier', ['enrollment_id' => $id, 'kind' => $kind]);
-                $event = 'email_failed';
+                $enrollment->events()->create(['event' => 'email_failed', 'payload' => ['notification' => $kind], 'occurred_at' => now()]);
             }
-            $enrollment->events()->create(['event' => $event, 'payload' => ['notification' => $kind], 'occurred_at' => now()]);
         });
     }
 }

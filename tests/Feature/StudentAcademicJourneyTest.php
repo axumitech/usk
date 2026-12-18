@@ -150,7 +150,7 @@ class StudentAcademicJourneyTest extends TestCase
         $this->assertSame(1, $student->notifications()->where('type', StudentAdmissionActivated::class)->count());
         $this->post('/app/dashboard/admin/enrollments/'.$application->id.'/validate')->assertSessionHasErrors('decision');
         $this->assertDatabaseCount('academic_enrollments', 1);
-        Mail::assertSent(EnrollmentReviewUpdated::class, fn ($m) => $m->kind === 'validated' && str_contains($m->render(), '/app/dashboard/student?application='));
+        Mail::assertQueued(EnrollmentReviewUpdated::class, fn ($m) => $m->kind === 'validated' && str_contains($m->render(), '/app/dashboard/student?application='));
     }
 
     public static function nationalitiesForAdmission(): array
@@ -298,11 +298,11 @@ class StudentAcademicJourneyTest extends TestCase
         DB::beginTransaction();
         app(RecordEnrollmentDecision::class)->execute($application->id, $admin->id, EnrollmentStatus::VALIDATED);
         $this->assertSame(0, $student->notifications()->where('type', StudentAdmissionActivated::class)->count());
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
         DB::rollBack();
         $this->assertDatabaseCount('academic_enrollments', 0);
         $this->assertSame(0, $student->notifications()->count());
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     }
 
     public function test_unpaid_student_can_open_dashboard_and_published_courses(): void
@@ -489,7 +489,7 @@ class StudentAcademicJourneyTest extends TestCase
         $this->artisan('student:activate-validated')->assertExitCode(0);
         $this->artisan('student:activate-validated')->assertExitCode(0);
         $this->assertDatabaseCount('academic_enrollments', 1);
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     }
 
     public function test_scholarship_and_independent_fee_types_do_not_mix_payment_permissions(): void
@@ -1254,7 +1254,7 @@ class StudentAcademicJourneyTest extends TestCase
         $this->post('/app/dashboard/student/profile', array_merge($payload, ['email_current_password' => 'password']))->assertSessionHasNoErrors()->assertRedirect(route('verification.notice'));
         $this->assertNull($student->fresh()->email_verified_at);
         $this->assertSame('new-profile@example.test', $student->fresh()->email);
-        Notification::assertSentTo($student->fresh(), VerifyEmail::class);
+        Notification::assertSentTo($student->fresh(), \App\Notifications\QueuedVerifyEmail::class);
     }
 
     public function test_profile_validates_birth_date_other_province_and_emergency_contact(): void

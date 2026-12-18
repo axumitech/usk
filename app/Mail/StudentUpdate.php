@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\Student\AcademicEnrollment;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
@@ -15,9 +16,14 @@ use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /** E-mail à l'étudiant aux trois moments où il doit agir ou est attendu : justificatif rejeté, inscription confirmée, résultats publiés. */
-class StudentUpdate extends Mailable
+class StudentUpdate extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
+
+    public int $tries = 3;
+
+    /** @var list<int> */
+    public array $backoff = [60, 300];
 
     public function __construct(public AcademicEnrollment $entry, public string $kind, public array $context = []) {}
 
