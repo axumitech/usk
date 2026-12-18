@@ -1,7 +1,8 @@
 /.phpunit.cache
 /bootstrap/ssr
 /node_modules
-!public/build
+# Compilé par la CI et au déploiement (npm run build) : jamais versionné.
+/public/build
 /public/hot
 /public/storage
 /storage/*.key
