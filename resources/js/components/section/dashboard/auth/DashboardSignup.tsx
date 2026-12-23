@@ -44,8 +44,12 @@ const DashboardSignup = ({ nationalities }: { nationalities: Record<string, stri
             onSuccess: () => {
                 Alert.success('Inscription réussie !');
             },
-            onError: () => {
-                Alert.error('Une erreur est survenue lors de l\'inscription.');
+            onError: (errors) => {
+                const messages = Object.values(errors);
+                Alert.error(
+                    messages.length === 1 ? messages[0] : 'Corrigez les champs signalés dans le formulaire.',
+                    'Inscription non enregistrée',
+                );
             },
             // Le loader modal doit se fermer quelle que soit l'issue (succès, erreur, annulation).
             onFinish: () => Alert.close(),
@@ -85,7 +89,7 @@ const DashboardSignup = ({ nationalities }: { nationalities: Record<string, stri
                     {/* Champs de nom en grille */}
                     <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
                         <div className="relative">
-                            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <div className="absolute top-0 left-0 h-12 pl-4 flex items-center pointer-events-none">
                                 <svg className={`h-5 w-5 transition-colors duration-300 ${focusedField === 'last_name' ? 'text-emerald-500' : 'text-gray-400'}`} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                                 </svg>
@@ -111,7 +115,7 @@ const DashboardSignup = ({ nationalities }: { nationalities: Record<string, stri
                         </div>
 
                         <div className="relative">
-                            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <div className="absolute top-0 left-0 h-12 pl-4 flex items-center pointer-events-none">
                                 <svg className={`h-5 w-5 transition-colors duration-300 ${focusedField === 'first_name' ? 'text-emerald-500' : 'text-gray-400'}`} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                                 </svg>
@@ -138,7 +142,7 @@ const DashboardSignup = ({ nationalities }: { nationalities: Record<string, stri
                     </div>
 
                     <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <div className="absolute top-0 left-0 h-12 pl-4 flex items-center pointer-events-none">
                             <svg className={`h-5 w-5 transition-colors duration-300 ${focusedField === 'post_name' ? 'text-emerald-500' : 'text-gray-400'}`} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                             </svg>
@@ -180,7 +184,7 @@ const DashboardSignup = ({ nationalities }: { nationalities: Record<string, stri
                     />
 
                     <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <div className="absolute top-0 left-0 h-12 pl-4 flex items-center pointer-events-none">
                             <svg className={`h-5 w-5 transition-colors duration-300 ${focusedField === 'email' ? 'text-emerald-500' : 'text-gray-400'}`} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
                             </svg>
@@ -209,7 +213,7 @@ const DashboardSignup = ({ nationalities }: { nationalities: Record<string, stri
                     <p className="text-xs text-gray-600">Mot de passe : au moins 8 caractères, avec des lettres et des chiffres.</p>
                     <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
                         <div className="relative">
-                            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <div className="absolute top-0 left-0 h-12 pl-4 flex items-center pointer-events-none">
                                 <svg className={`h-5 w-5 transition-colors duration-300 ${focusedField === 'password' ? 'text-emerald-500' : 'text-gray-400'}`} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                                 </svg>
@@ -235,7 +239,7 @@ const DashboardSignup = ({ nationalities }: { nationalities: Record<string, stri
                         </div>
 
                         <div className="relative">
-                            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <div className="absolute top-0 left-0 h-12 pl-4 flex items-center pointer-events-none">
                                 <svg className={`h-5 w-5 transition-colors duration-300 ${focusedField === 'password_confirmation' ? 'text-emerald-500' : 'text-gray-400'}`} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                                 </svg>

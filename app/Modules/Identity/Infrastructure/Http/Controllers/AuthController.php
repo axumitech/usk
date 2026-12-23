@@ -21,6 +21,12 @@ use Inertia\Inertia;
 
 class AuthController extends Controller
 {
+    private const EMAIL_TAKEN = 'Cette adresse email existe déjà. Connectez-vous ou utilisez une autre adresse.';
+
+    private const EMAIL_UNKNOWN = 'Cette adresse email est introuvable. Vérifiez-la ou créez un compte.';
+
+    private const WRONG_PASSWORD = 'Mot de passe incorrect. Réessayez ou utilisez « Mot de passe oublié ? ».';
+
     public function register(Request $request, RegisterUser $useCase)
     {
         if (is_string($request->input('email'))) {
@@ -35,7 +41,7 @@ class AuthController extends Controller
                 'nationality_code' => Nationality::rules(),
                 'email' => ['required', 'email', 'max:255', function ($attribute, $value, $fail) {
                     if (is_string($value) && User::whereRaw('lower(email) = ?', [$value])->exists()) {
-                        $fail('Cette adresse email ne peut pas être utilisée.');
+                        $fail(self::EMAIL_TAKEN);
                     }
                 }],
                 'password' => ['required', 'string', 'confirmed', Password::defaults()],
@@ -74,7 +80,7 @@ class AuthController extends Controller
         );
         } catch (UniqueConstraintViolationException) {
             // Deux envois simultanés du même formulaire : un seul compte est créé.
-            throw ValidationException::withMessages(['email' => 'Cette adresse email ne peut pas être utilisée.'])->redirectTo(route('register.show'));
+            throw ValidationException::withMessages(['email' => self::EMAIL_TAKEN])->redirectTo(route('register.show'));
         }
 
         Auth::loginUsingId($user->id());
@@ -124,7 +130,9 @@ class AuthController extends Controller
         } catch (UserNotFoundException|InvalidCredentialsException $e) {
             $monitor->record('login_failed', SecurityMonitor::WARNING, null, ['reason' => $e instanceof UserNotFoundException ? 'unknown_account' : 'bad_password'], (string) $request->input('email'), $request);
 
-            return to_route('login.show')->withErrors(['email' => 'Identifiants invalides']);
+            return to_route('login.show')->withErrors($e instanceof UserNotFoundException
+                ? ['email' => self::EMAIL_UNKNOWN]
+                : ['password' => self::WRONG_PASSWORD]);
         }
     }
 

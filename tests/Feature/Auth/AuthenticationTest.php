@@ -13,6 +13,10 @@ class AuthenticationTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const EMAIL_UNKNOWN = 'Cette adresse email est introuvable. Vérifiez-la ou créez un compte.';
+
+    private const WRONG_PASSWORD = 'Mot de passe incorrect. Réessayez ou utilisez « Mot de passe oublié ? ».';
+
     public function test_login_screen_can_be_rendered()
     {
         $response = $this->get('/app/login');
@@ -52,18 +56,22 @@ class AuthenticationTest extends TestCase
 
         $this->get('/app/login')->assertOk()->assertHeader('Referrer-Policy', 'no-referrer');
 
-        foreach ([$user->email, 'inconnu@example.test'] as $email) {
+        foreach ([
+            [$user->email, 'password', self::WRONG_PASSWORD, 'email'],
+            ['inconnu@example.test', 'email', self::EMAIL_UNKNOWN, 'password'],
+        ] as [$email, $field, $message, $otherField]) {
             // A public page opened in another tab becomes the session's previous URL.
             $this->get('/')->assertOk();
             $this->post('/app/login', ['email' => $email, 'password' => 'wrong-password'], [
                 'X-Inertia' => 'true',
                 'X-Requested-With' => 'XMLHttpRequest',
             ])->assertRedirectToRoute('login.show')
-                ->assertSessionHasErrors(['email' => 'Identifiants invalides']);
+                ->assertSessionHasErrors([$field => $message])
+                ->assertSessionDoesntHaveErrors($otherField);
 
             $this->get('/app/login')->assertInertia(fn (Assert $page) => $page
                 ->component('dashboard/auth/Login')
-                ->where('errors.email', 'Identifiants invalides'));
+                ->where('errors.'.$field, $message));
         }
 
         $this->assertGuest();
@@ -89,7 +97,7 @@ class AuthenticationTest extends TestCase
 
         for ($attempt = 0; $attempt < 5; $attempt++) {
             $this->post('/app/login', ['email' => $user->email, 'password' => 'wrong-password'])
-                ->assertRedirectToRoute('login.show')->assertSessionHasErrors(['email' => 'Identifiants invalides']);
+                ->assertRedirectToRoute('login.show')->assertSessionHasErrors(['password' => self::WRONG_PASSWORD]);
         }
 
         $this->post('/app/login', ['email' => $user->email, 'password' => 'password'])

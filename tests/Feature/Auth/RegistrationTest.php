@@ -78,6 +78,25 @@ class RegistrationTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => $account['email']]);
     }
 
+    public function test_registration_says_when_the_email_already_exists(): void
+    {
+        User::factory()->create(['email' => 'deja@example.com']);
+
+        $this->post('/app/register', [
+            'first_name' => 'Test',
+            'last_name' => 'User',
+            'gender' => 'other',
+            'nationality_code' => 'CD',
+            'email' => ' Deja@Example.com ',
+            'password' => 'Recette2026',
+            'password_confirmation' => 'Recette2026',
+        ])->assertRedirectToRoute('register.show')
+            ->assertSessionHasErrors(['email' => 'Cette adresse email existe déjà. Connectez-vous ou utilisez une autre adresse.']);
+
+        $this->assertGuest();
+        $this->assertDatabaseCount('users', 1);
+    }
+
     public function test_registration_validation_returns_to_the_form_when_the_previous_page_is_public(): void
     {
         $this->get('/app/register')->assertOk();

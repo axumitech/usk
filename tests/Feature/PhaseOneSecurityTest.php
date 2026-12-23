@@ -25,15 +25,16 @@ class PhaseOneSecurityTest extends TestCase
         $this->assertDatabaseCount('sites', 0);
     }
 
-    public function test_login_errors_do_not_disclose_account_existence(): void
+    /** L'écran distingue adresse inconnue et mot de passe erroné, mais l'état du compte reste réservé à son titulaire. */
+    public function test_login_does_not_disclose_a_deactivated_account_without_its_password(): void
     {
         $user = User::factory()->create();
-        $known = $this->from('/app/login')->post('/app/login', ['email' => $user->email, 'password' => 'wrong']);
-        $message = session('errors')->first('email');
-        $unknown = $this->from('/app/login')->post('/app/login', ['email' => 'absent@example.test', 'password' => 'wrong']);
-        $known->assertRedirect('/app/login');
-        $unknown->assertRedirect('/app/login');
-        $this->assertSame($message, session('errors')->first('email'));
+        $user->forceFill(['deactivated_at' => now()])->save();
+
+        $this->post('/app/login', ['email' => $user->email, 'password' => 'wrong'])
+            ->assertRedirect('/app/login')->assertSessionHasErrors('password')->assertSessionDoesntHaveErrors('email');
+        $this->post('/app/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect('/app/login')->assertSessionHasErrors(['email' => User::DEACTIVATED]);
         $this->assertGuest();
     }
 

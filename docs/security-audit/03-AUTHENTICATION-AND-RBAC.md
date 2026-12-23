@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Force brute | `CacheLoginRateLimiter` : 5 échecs → 15 min, +3 → 30 min, clé = email normalisé ; `throttle:login-ip` 60/min/IP. Verrou de cache atomique. | Conforme. Voir SEC-V07 (blocage ciblé possible). |
 | Bourrage d'identifiants | Limite par IP + par compte ; hachage factice pour un compte inexistant (temps constant). | Conforme ; pas de détection inter-comptes depuis une même IP au-delà de 60/min. |
-| Énumération | Connexion : « Identifiants invalides » unique. Mot de passe oublié : message identique. Inscription : message distinct (SEC-V08). | Acceptable. |
+| Énumération | Connexion : messages distincts « adresse introuvable » / « mot de passe incorrect » (choix produit du 23/12/2026). Mot de passe oublié : message identique. Inscription : message distinct (SEC-V08). | Risque accepté ; limitation en place. |
 | Politique de mot de passe | `Password::min(8)->letters()->numbers()` ; anciens comptes conservés. | Minimum acceptable ; renforcer pour les privilégiés (SEC-V13). |
 | Réinitialisation | Broker Laravel, jeton expirant, révocation de toutes les sessions et jetons, `email_verified_at` posé. **Lien désormais construit sur APP_URL** (SEC-V02). | Conforme après correctif. |
 | Connexion Google/Facebook | Email exigé vérifié par le fournisseur (Facebook refusé) ; un compte existant non vérifié n'est pas relié ; état OAuth contrôlé. | Conforme. |
