@@ -11,7 +11,7 @@ Une suite de tests verte et un audit sans constat critique **ne prouvent pas** q
 | SEC-V02 | HIGH → résiduel LOW | Si le serveur web transmet un `Host` arbitraire | Corrigé dans l'application ; la configuration nginx n'a pas été vue | Serveur par défaut 444 (checklist) | Exploitation |
 | SEC-V05 | LOW | Radiation newsletter sans preuve de possession de l'adresse | Le frontend n'utilise pas ces routes ; la limitation réduit l'abus | Lien de désinscription signé, ou retrait des routes si inutilisées | Communication |
 | SEC-V07 | LOW | Blocage ciblé d'une connexion (verrou par email, 15–30 min) | Contrepartie de la protection contre le bourrage d'identifiants | Surveiller ; MFA réduirait le besoin de verrou agressif | — |
-| SEC-V08 | LOW | Énumération des adresses à l'inscription | Message explicite utile aux candidats ; limitation en place | Accepté | — |
+| SEC-V08 | LOW | Énumération des adresses à l'inscription et à la connexion | Messages explicites utiles aux utilisateurs ; limitation en place | Accepté | — |
 | SEC-V11 | INFO | Certaines routes valident avant d'autoriser (422 au lieu de 403) | Aucune fuite ; autorisation garantie par les services | Autoriser en premier lors des prochaines évolutions | Équipe technique |
 | SEC-V12 | INFO | Pas de durée absolue de session (chiffrement activé par défaut en production, lot A) | Configuration d'environnement | Durée réduite pour le personnel | Exploitation |
 | SEC-V13 | INFO | Mots de passe : 8 caractères minimum, pas de contrôle des mots de passe compromis | Changement visible par les utilisateurs | 12 caractères pour les comptes privilégiés, `Password::uncompromised()` | Direction |
